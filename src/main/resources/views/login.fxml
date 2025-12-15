@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.*?>
+
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.groupX.ems.view_controllers.LoginViewController" spacing="10" alignment="CENTER" styleClass="outer-box" stylesheets="@../css/style.css">
+
+    <Label text="Login" styleClass="title"/>
+
+    <HBox styleClass="input-box">
+        <TextField fx:id="usernameField" promptText="Username" styleClass="username-box"/>
+    </HBox>
+
+    <HBox styleClass="input-box">
+        <PasswordField fx:id="passwordField" promptText="Password" styleClass="password-box"/>
+    </HBox>
+
+    <Hyperlink text="Don't have an account?" onAction="#switchToRegister" styleClass="register-hyperlink"/>
+
+    <Button text="Login" onAction="#handleLogin" fx:id="loginButton" styleClass="login-btn"/>
+
+    <Button text="Back to Dashboard" onAction="#backToMainDashboard" styleClass="back-btn"/>
+
+</VBox>

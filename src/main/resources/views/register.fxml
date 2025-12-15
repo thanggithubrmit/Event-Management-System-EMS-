@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.*?>
+
+<?import javafx.collections.FXCollections?>
+<?import java.lang.String?>
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.groupX.ems.view_controllers.RegisterViewController" spacing="10" alignment="CENTER" styleClass="outer-box" stylesheets="@../css/style.css">
+    <Label text="Register" styleClass="re-title"/>
+
+    <HBox styleClass="input-box">
+        <TextField fx:id="fullNameField" promptText="Full Name" styleClass="fullname-box"/>
+    </HBox>
+
+    <HBox styleClass="date-box">
+        <DatePicker fx:id="dobPicker" promptText="Date of Birth" styleClass="date-box"/>
+    </HBox>
+
+    <HBox styleClass="input-box">
+        <TextField fx:id="emailField" promptText="Email" styleClass="email-box"/>
+    </HBox>
+
+    <HBox styleClass="input-box">
+        <TextField fx:id="phoneField" promptText="Phone" styleClass="email-box"/>
+    </HBox>
+
+    <HBox styleClass="input-box">
+        <TextField fx:id="usernameField" promptText="Username" styleClass="re-username-box"/>
+    </HBox>
+
+    <HBox styleClass="input-box">
+        <PasswordField fx:id="passwordField" promptText="Password" styleClass="re-password-box"/>
+    </HBox>
+
+    <HBox styleClass="input-box">
+        <PasswordField fx:id="confirmPasswordField" promptText="Confirm Password" styleClass="re-password-box"/>
+    </HBox>
+
+    <HBox styleClass="input-box">
+        <ComboBox fx:id="roleComboBox" styleClass="role-box" promptText="Select Role">
+            <items>
+                <FXCollections fx:factory="observableArrayList">
+                    <String fx:value="Attendee"/>
+                    <String fx:value="Presenter"/>
+                    <String fx:value="Event Admin"/>
+                    <String fx:value="System Admin"/>
+                </FXCollections>
+            </items>
+        </ComboBox>
+    </HBox>
+
+
+    <Button text="Register" onAction="#handleRegister" fx:id="registerButton" styleClass="register-btn"/>
+
+    <Button text="Back to Login" onAction="#switchToLogin" fx:id="backButton" styleClass="back-btn"/>
+</VBox>
