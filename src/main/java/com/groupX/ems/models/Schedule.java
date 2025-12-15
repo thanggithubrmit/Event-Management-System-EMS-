@@ -3,27 +3,35 @@ package com.groupX.ems.models;
 import java.time.LocalDateTime;
 
 public class Schedule {
-    private long personId;
+    private long id;
+    private long attendeeId;
     private long sessionId;
-    private LocalDateTime startTime;
-    private LocalDateTime endTime;
+    private LocalDateTime createdAt;
 
     public Schedule() {
     }
 
-    public Schedule(long personId, long sessionId, LocalDateTime startTime, LocalDateTime endTime) {
-        this.personId = personId;
+    public Schedule(long id, long attendeeId, long sessionId, LocalDateTime createdAt) {
+        this.id = id;
+        this.attendeeId = attendeeId;
         this.sessionId = sessionId;
-        this.startTime = startTime;
-        this.endTime = endTime;
+        this.createdAt = createdAt;
     }
 
-    public long getPersonId() {
-        return personId;
+    public long getId() {
+        return id;
     }
 
-    public void setPersonId(long personId) {
-        this.personId = personId;
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public long getAttendeeId() {
+        return attendeeId;
+    }
+
+    public void setAttendeeId(long attendeeId) {
+        this.attendeeId = attendeeId;
     }
 
     public long getSessionId() {
@@ -34,20 +42,12 @@ public class Schedule {
         this.sessionId = sessionId;
     }
 
-    public LocalDateTime getStartTime() {
-        return startTime;
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
-    public void setStartTime(LocalDateTime startTime) {
-        this.startTime = startTime;
-    }
-
-    public LocalDateTime getEndTime() {
-        return endTime;
-    }
-
-    public void setEndTime(LocalDateTime endTime) {
-        this.endTime = endTime;
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }
 

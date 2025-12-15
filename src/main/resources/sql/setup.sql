@@ -1,125 +1,248 @@
--- WARNING: This schema is for context only and is not meant to be run.
--- Table order and constraints may not be valid for execution.
+-- =========================================================
+--  ENUM TYPES
+-- =========================================================
 
-CREATE TABLE public.attendees (
-  person_id bigint NOT NULL,
-  notes text,
-  CONSTRAINT attendees_pkey PRIMARY KEY (person_id),
-  CONSTRAINT attendees_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.persons(id)
+CREATE TYPE user_role AS ENUM (
+    'ATTENDEE',
+    'PRESENTER',
+    'EVENT_ADMIN',
+    'SYSTEM_ADMIN',
+    'VISITOR'
 );
-CREATE TABLE public.audit_logs (
-  id bigint NOT NULL DEFAULT nextval('audit_logs_id_seq'::regclass),
-  actor_person_id bigint,
-  action_type character varying NOT NULL,
-  entity_type character varying NOT NULL,
-  entity_id bigint,
-  details jsonb,
-  created_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT audit_logs_pkey PRIMARY KEY (id),
-  CONSTRAINT audit_logs_actor_person_id_fkey FOREIGN KEY (actor_person_id) REFERENCES public.persons(id)
+
+-- [NEW] Added Presenter Role Enum
+CREATE TYPE presenter_role AS ENUM (
+    'KEYNOTE_SPEAKER',
+    'PANELIST',
+    'MODERATOR',
+    'SPEAKER',
+    'OTHER'
 );
-CREATE TABLE public.event_admins (
-  person_id bigint NOT NULL,
-  CONSTRAINT event_admins_pkey PRIMARY KEY (person_id),
-  CONSTRAINT event_admins_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.persons(id)
+
+CREATE TYPE event_status AS ENUM (
+    'SCHEDULED',
+    'ONGOING',
+    'COMPLETED',
+    'CANCELLED'
 );
-CREATE TABLE public.events (
-  id bigint NOT NULL DEFAULT nextval('events_id_seq'::regclass),
-  name character varying NOT NULL,
-  type USER-DEFINED NOT NULL,
-  description text,
-  start_date date NOT NULL,
-  end_date date NOT NULL,
-  location character varying NOT NULL,
-  status USER-DEFINED NOT NULL DEFAULT 'SCHEDULED'::event_status,
-  capacity integer CHECK (capacity IS NULL OR capacity >= 0),
-  image_data bytea,
-  created_at timestamp with time zone NOT NULL DEFAULT now(),
-  updated_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT events_pkey PRIMARY KEY (id)
+
+CREATE TYPE event_type AS ENUM (
+    'CONFERENCE',
+    'WORKSHOP',
+    'SEMINAR',
+    'MEETUP',
+    'WEBINAR',
+    'OTHER'
 );
-CREATE TABLE public.persons (
-  id bigint NOT NULL DEFAULT nextval('persons_id_seq'::regclass),
-  full_name character varying NOT NULL,
-  date_of_birth date,
-  email character varying NOT NULL UNIQUE,
-  phone character varying,
-  username character varying NOT NULL UNIQUE,
-  password_hash text NOT NULL,
-  role USER-DEFINED NOT NULL,
-  created_at timestamp with time zone NOT NULL DEFAULT now(),
-  updated_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT persons_pkey PRIMARY KEY (id)
+
+CREATE TYPE ticket_status AS ENUM (
+    'ACTIVE',
+    'USED',
+    'CANCELLED'
 );
-CREATE TABLE public.presenters (
-  person_id bigint NOT NULL,
-  bio text,
-  role_title character varying,
-  CONSTRAINT presenters_pkey PRIMARY KEY (person_id),
-  CONSTRAINT presenters_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.persons(id)
+
+CREATE TYPE ticket_type AS ENUM (
+    'STANDARD',
+    'VIP',
+    'STUDENT',
+    'FREE',
+    'OTHER'
 );
-CREATE TABLE public.schedules (
-  id bigint NOT NULL DEFAULT nextval('schedules_id_seq'::regclass),
-  attendee_id bigint NOT NULL,
-  session_id bigint NOT NULL,
-  created_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT schedules_pkey PRIMARY KEY (id),
-  CONSTRAINT schedules_attendee_id_fkey FOREIGN KEY (attendee_id) REFERENCES public.attendees(person_id),
-  CONSTRAINT schedules_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.sessions(id)
+
+CREATE TYPE session_status AS ENUM (
+    'SCHEDULED',
+    'ONGOING',
+    'COMPLETED',
+    'CANCELLED'
 );
-CREATE TABLE public.session_materials (
-  id bigint NOT NULL DEFAULT nextval('session_materials_id_seq'::regclass),
-  session_id bigint NOT NULL,
-  uploaded_by bigint NOT NULL,
-  file_name character varying NOT NULL,
-  mime_type character varying NOT NULL,
-  file_data bytea NOT NULL,
-  uploaded_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT session_materials_pkey PRIMARY KEY (id),
-  CONSTRAINT session_materials_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.sessions(id),
-  CONSTRAINT session_materials_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.presenters(person_id)
+
+--  CORE PERSON / ROLE TABLES
+
+CREATE TABLE persons (
+    id              BIGSERIAL PRIMARY KEY,
+    full_name       VARCHAR(200)        NOT NULL,
+    date_of_birth   DATE,
+    email           VARCHAR(255)        NOT NULL UNIQUE,
+    phone           VARCHAR(50),
+    username        VARCHAR(100)        NOT NULL UNIQUE,
+    password_hash   TEXT                NOT NULL,
+    role            user_role           NOT NULL,
+    created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW()
 );
-CREATE TABLE public.session_presenters (
-  session_id bigint NOT NULL,
-  presenter_id bigint NOT NULL,
-  CONSTRAINT session_presenters_pkey PRIMARY KEY (session_id, presenter_id),
-  CONSTRAINT session_presenters_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.sessions(id),
-  CONSTRAINT session_presenters_presenter_id_fkey FOREIGN KEY (presenter_id) REFERENCES public.presenters(person_id)
+
+CREATE TABLE attendees (
+    person_id       BIGINT PRIMARY KEY
+                    REFERENCES persons(id) ON DELETE CASCADE
+    -- [REMOVED] notes column
 );
-CREATE TABLE public.sessions (
-  id bigint NOT NULL DEFAULT nextval('sessions_id_seq'::regclass),
-  event_id bigint NOT NULL,
-  title character varying NOT NULL,
-  description text,
-  start_time timestamp with time zone NOT NULL,
-  end_time timestamp with time zone NOT NULL,
-  venue character varying NOT NULL,
-  capacity integer NOT NULL CHECK (capacity >= 0),
-  status USER-DEFINED NOT NULL DEFAULT 'SCHEDULED'::session_status,
-  materials_note text,
-  created_at timestamp with time zone NOT NULL DEFAULT now(),
-  updated_at timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT sessions_pkey PRIMARY KEY (id),
-  CONSTRAINT sessions_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.events(id)
+
+CREATE TABLE presenters (
+    person_id       BIGINT PRIMARY KEY
+                    REFERENCES persons(id) ON DELETE CASCADE,
+    bio             TEXT,
+    role            presenter_role      -- [CHANGED] from role_title (varchar) to role (enum)
 );
-CREATE TABLE public.system_admins (
-  person_id bigint NOT NULL,
-  CONSTRAINT system_admins_pkey PRIMARY KEY (person_id),
-  CONSTRAINT system_admins_person_id_fkey FOREIGN KEY (person_id) REFERENCES public.persons(id)
+
+CREATE TABLE event_admins (
+    person_id       BIGINT PRIMARY KEY
+                    REFERENCES persons(id) ON DELETE CASCADE
 );
-CREATE TABLE public.tickets (
-  id bigint NOT NULL DEFAULT nextval('tickets_id_seq'::regclass),
-  ticket_code character varying NOT NULL UNIQUE,
-  ticket_type USER-DEFINED NOT NULL DEFAULT 'STANDARD'::ticket_type,
-  price numeric NOT NULL DEFAULT 0,
-  status USER-DEFINED NOT NULL DEFAULT 'ACTIVE'::ticket_status,
-  attendee_id bigint NOT NULL,
-  session_id bigint NOT NULL,
-  qr_code_data bytea NOT NULL,
-  issued_at timestamp with time zone NOT NULL DEFAULT now(),
-  used_at timestamp with time zone,
-  cancelled_at timestamp with time zone,
-  CONSTRAINT tickets_pkey PRIMARY KEY (id),
-  CONSTRAINT tickets_attendee_id_fkey FOREIGN KEY (attendee_id) REFERENCES public.attendees(person_id),
-  CONSTRAINT tickets_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.sessions(id)
+
+CREATE TABLE system_admins (
+    person_id       BIGINT PRIMARY KEY
+                    REFERENCES persons(id) ON DELETE CASCADE
 );
+
+--  EVENTS & SESSIONS
+
+CREATE TABLE events (
+    id              BIGSERIAL PRIMARY KEY,
+    name            VARCHAR(255)        NOT NULL,
+    type            event_type          NOT NULL,
+    description     TEXT,
+    start_date      DATE                NOT NULL,
+    end_date        DATE                NOT NULL,
+    location        VARCHAR(255)        NOT NULL,
+    status          event_status        NOT NULL DEFAULT 'SCHEDULED',
+    capacity        INTEGER,            -- optional overall event capacity
+    image_data      BYTEA,              -- event image (optional)
+    created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_event_date_range CHECK (end_date >= start_date),
+    CONSTRAINT chk_event_capacity_nonnegative CHECK (capacity IS NULL OR capacity >= 0)
+);
+
+CREATE TABLE sessions (
+    id              BIGSERIAL PRIMARY KEY,
+    event_id        BIGINT              NOT NULL
+                    REFERENCES events(id) ON DELETE CASCADE,
+    title           VARCHAR(255)        NOT NULL,
+    description     TEXT,
+    start_time      TIMESTAMPTZ         NOT NULL,
+    end_time        TIMESTAMPTZ         NOT NULL,
+    venue           VARCHAR(255)        NOT NULL,
+    capacity        INTEGER             NOT NULL,
+    status          session_status      NOT NULL DEFAULT 'SCHEDULED',
+    materials_note  TEXT,               -- optional description of materials
+    created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_session_time_range CHECK (end_time > start_time),
+    CONSTRAINT chk_session_capacity_nonnegative CHECK (capacity >= 0)
+);
+
+CREATE TABLE session_presenters (
+    session_id      BIGINT NOT NULL
+                    REFERENCES sessions(id) ON DELETE CASCADE,
+    presenter_id    BIGINT NOT NULL
+                    REFERENCES presenters(person_id) ON DELETE CASCADE,
+    PRIMARY KEY (session_id, presenter_id)
+);
+
+--  SESSION MATERIALS (binary files)
+
+CREATE TABLE session_materials (
+    id              BIGSERIAL PRIMARY KEY,
+    session_id      BIGINT NOT NULL
+                    REFERENCES sessions(id) ON DELETE CASCADE,
+    uploaded_by     BIGINT NOT NULL     -- presenter who uploaded
+                    REFERENCES presenters(person_id) ON DELETE SET NULL,
+    file_name       VARCHAR(255)        NOT NULL,
+    mime_type       VARCHAR(100)        NOT NULL,
+    file_data       BYTEA               NOT NULL,
+    uploaded_at     TIMESTAMPTZ         NOT NULL DEFAULT NOW()
+);
+
+--  TICKETS & SCHEDULE
+
+CREATE TABLE tickets (
+    id              BIGSERIAL PRIMARY KEY,
+    -- [REMOVED] ticket_code column
+    ticket_type     ticket_type         NOT NULL DEFAULT 'STANDARD',
+    price           NUMERIC(10, 2)      NOT NULL DEFAULT 0,
+    status          ticket_status       NOT NULL DEFAULT 'ACTIVE',
+    attendee_id     BIGINT              NOT NULL
+                    REFERENCES attendees(person_id) ON DELETE CASCADE,
+    session_id      BIGINT              NOT NULL
+                    REFERENCES sessions(id) ON DELETE CASCADE,
+    qr_code_data    BYTEA               NOT NULL,
+    -- [REMOVED] issued_at column
+    used_at         TIMESTAMPTZ,
+    cancelled_at    TIMESTAMPTZ,
+    CONSTRAINT uq_ticket_attendee_session UNIQUE (attendee_id, session_id)
+);
+
+CREATE TABLE schedules (
+    id              BIGSERIAL PRIMARY KEY,
+    attendee_id     BIGINT NOT NULL
+                    REFERENCES attendees(person_id) ON DELETE CASCADE,
+    session_id      BIGINT NOT NULL
+                    REFERENCES sessions(id) ON DELETE CASCADE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_schedule_attendee_session UNIQUE (attendee_id, session_id)
+);
+
+--  AUDIT LOGS (for System Admin history)
+
+CREATE TABLE audit_logs (
+    id              BIGSERIAL PRIMARY KEY,
+    actor_person_id BIGINT
+                    REFERENCES persons(id) ON DELETE SET NULL,
+    action_type     VARCHAR(100)        NOT NULL,
+    entity_type     VARCHAR(100)        NOT NULL,
+    entity_id       BIGINT,
+    details         JSONB,
+    created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW()
+);
+
+--  REPORTING VIEWS
+
+CREATE OR REPLACE VIEW v_session_audience AS
+SELECT
+    s.id            AS session_id,
+    s.title,
+    s.event_id,
+    COUNT(t.id) FILTER (WHERE t.status = 'ACTIVE' OR t.status = 'USED') AS audience_size
+FROM sessions s
+LEFT JOIN tickets t ON t.session_id = s.id
+GROUP BY s.id, s.title, s.event_id;
+
+CREATE OR REPLACE VIEW v_presenter_activity AS
+SELECT
+    p.person_id                     AS presenter_id,
+    per.full_name,
+    COUNT(DISTINCT sp.session_id)   AS session_count,
+    COUNT(DISTINCT e.id)            AS event_count
+FROM presenters p
+JOIN persons per ON per.id = p.person_id
+LEFT JOIN session_presenters sp ON sp.presenter_id = p.person_id
+LEFT JOIN sessions s ON s.id = sp.session_id
+LEFT JOIN events e ON e.id = s.event_id
+GROUP BY p.person_id, per.full_name;
+
+--  INDEXES FOR PERFORMANCE
+
+CREATE INDEX idx_events_type ON events(type);
+CREATE INDEX idx_events_status ON events(status);
+CREATE INDEX idx_events_date_range ON events(start_date, end_date);
+CREATE INDEX idx_events_location ON events(location);
+
+CREATE INDEX idx_sessions_event_id ON sessions(event_id);
+CREATE INDEX idx_sessions_time ON sessions(start_time, end_time);
+CREATE INDEX idx_sessions_status ON sessions(status);
+
+CREATE INDEX idx_tickets_attendee ON tickets(attendee_id);
+CREATE INDEX idx_tickets_session ON tickets(session_id);
+CREATE INDEX idx_tickets_status ON tickets(status);
+-- [REMOVED] idx_tickets_issued_at (column deleted)
+
+CREATE INDEX idx_schedules_attendee ON schedules(attendee_id);
+
+CREATE INDEX idx_audit_logs_actor ON audit_logs(actor_person_id);
+CREATE INDEX idx_audit_logs_action_type ON audit_logs(action_type);
+CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at);
+
+CREATE INDEX idx_persons_role ON persons(role);
+
+
+

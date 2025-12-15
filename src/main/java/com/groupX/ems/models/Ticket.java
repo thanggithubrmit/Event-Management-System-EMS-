@@ -8,34 +8,30 @@ import java.time.LocalDateTime;
 
 public class Ticket {
     private long id;
-    private String ticketCode;
     private TicketType type;
     private BigDecimal price;
     private TicketStatus status;
     private long attendeeId;
-    private long eventId;
     private long sessionId;
-    private String qrCodeData;
-    private LocalDateTime issuedAt;
+    private byte[] qrCodeData;
     private LocalDateTime usedAt;
+    private LocalDateTime cancelledAt;
 
     public Ticket() {
     }
 
-    public Ticket(long id, String ticketCode, TicketType type, BigDecimal price, TicketStatus status,
-                  long attendeeId, long eventId, long sessionId, String qrCodeData,
-                  LocalDateTime issuedAt, LocalDateTime usedAt) {
+    public Ticket(long id, TicketType type, BigDecimal price, TicketStatus status,
+                  long attendeeId, long sessionId, byte[] qrCodeData,
+                  LocalDateTime usedAt, LocalDateTime cancelledAt) {
         this.id = id;
-        this.ticketCode = ticketCode;
         this.type = type;
         this.price = price;
         this.status = status;
         this.attendeeId = attendeeId;
-        this.eventId = eventId;
         this.sessionId = sessionId;
         this.qrCodeData = qrCodeData;
-        this.issuedAt = issuedAt;
         this.usedAt = usedAt;
+        this.cancelledAt = cancelledAt;
     }
 
     public long getId() {
@@ -44,14 +40,6 @@ public class Ticket {
 
     public void setId(long id) {
         this.id = id;
-    }
-
-    public String getTicketCode() {
-        return ticketCode;
-    }
-
-    public void setTicketCode(String ticketCode) {
-        this.ticketCode = ticketCode;
     }
 
     public TicketType getType() {
@@ -86,14 +74,6 @@ public class Ticket {
         this.attendeeId = attendeeId;
     }
 
-    public long getEventId() {
-        return eventId;
-    }
-
-    public void setEventId(long eventId) {
-        this.eventId = eventId;
-    }
-
     public long getSessionId() {
         return sessionId;
     }
@@ -102,20 +82,12 @@ public class Ticket {
         this.sessionId = sessionId;
     }
 
-    public String getQrCodeData() {
+    public byte[] getQrCodeData() {
         return qrCodeData;
     }
 
-    public void setQrCodeData(String qrCodeData) {
+    public void setQrCodeData(byte[] qrCodeData) {
         this.qrCodeData = qrCodeData;
-    }
-
-    public LocalDateTime getIssuedAt() {
-        return issuedAt;
-    }
-
-    public void setIssuedAt(LocalDateTime issuedAt) {
-        this.issuedAt = issuedAt;
     }
 
     public LocalDateTime getUsedAt() {
@@ -124,6 +96,14 @@ public class Ticket {
 
     public void setUsedAt(LocalDateTime usedAt) {
         this.usedAt = usedAt;
+    }
+
+    public LocalDateTime getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public void setCancelledAt(LocalDateTime cancelledAt) {
+        this.cancelledAt = cancelledAt;
     }
 }
 

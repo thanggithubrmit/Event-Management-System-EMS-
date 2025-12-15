@@ -1,5 +1,7 @@
 package com.groupX.ems.models;
 
+import com.groupX.ems.models.enums.SessionStatus;
+
 import java.time.LocalDateTime;
 
 public class Session {
@@ -11,12 +13,17 @@ public class Session {
     private LocalDateTime endTime;
     private String venue;
     private int capacity;
+    private SessionStatus status;
+    private String materialsNote;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public Session() {
     }
 
     public Session(long id, long eventId, String title, String description, LocalDateTime startTime,
-                   LocalDateTime endTime, String venue, int capacity) {
+                   LocalDateTime endTime, String venue, int capacity, SessionStatus status, String materialsNote,
+                   LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.eventId = eventId;
         this.title = title;
@@ -25,6 +32,10 @@ public class Session {
         this.endTime = endTime;
         this.venue = venue;
         this.capacity = capacity;
+        this.status = status;
+        this.materialsNote = materialsNote;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
     public long getId() {
@@ -89,6 +100,38 @@ public class Session {
 
     public void setCapacity(int capacity) {
         this.capacity = capacity;
+    }
+
+    public SessionStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(SessionStatus status) {
+        this.status = status;
+    }
+
+    public String getMaterialsNote() {
+        return materialsNote;
+    }
+
+    public void setMaterialsNote(String materialsNote) {
+        this.materialsNote = materialsNote;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }
 

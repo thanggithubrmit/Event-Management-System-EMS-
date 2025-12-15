@@ -1,7 +1,7 @@
 package com.groupX.ems.models.enums;
 
 public enum Role {
-    ANONYMOUS,
+    VISITOR,
     ATTENDEE,
     PRESENTER,
     EVENT_ADMIN,

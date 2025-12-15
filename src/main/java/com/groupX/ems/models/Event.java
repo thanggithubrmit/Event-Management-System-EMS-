@@ -4,6 +4,7 @@ import com.groupX.ems.models.enums.EventStatus;
 import com.groupX.ems.models.enums.EventType;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class Event {
     private long id;
@@ -14,13 +15,17 @@ public class Event {
     private LocalDate endDate;
     private String location;
     private EventStatus status;
-    private String imageUrl;
+    private Integer capacity;
+    private byte[] imageData;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public Event() {
     }
 
     public Event(long id, String name, EventType type, String description, LocalDate startDate, LocalDate endDate,
-                 String location, EventStatus status, String imageUrl) {
+                 String location, EventStatus status, Integer capacity, byte[] imageData,
+                 LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.type = type;
@@ -29,7 +34,18 @@ public class Event {
         this.endDate = endDate;
         this.location = location;
         this.status = status;
-        this.imageUrl = imageUrl;
+        this.capacity = capacity;
+        this.imageData = imageData;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    /**
+     * Convenience constructor matching legacy call sites (image as URL stub, no capacity or timestamps).
+     */
+    public Event(long id, String name, EventType type, String description, LocalDate startDate, LocalDate endDate,
+                 String location, EventStatus status, String imageUrl) {
+        this(id, name, type, description, startDate, endDate, location, status, null, null, null, null);
     }
 
     public long getId() {
@@ -96,12 +112,36 @@ public class Event {
         this.status = status;
     }
 
-    public String getImageUrl() {
-        return imageUrl;
+    public Integer getCapacity() {
+        return capacity;
     }
 
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl;
+    public void setCapacity(Integer capacity) {
+        this.capacity = capacity;
+    }
+
+    public byte[] getImageData() {
+        return imageData;
+    }
+
+    public void setImageData(byte[] imageData) {
+        this.imageData = imageData;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }
 

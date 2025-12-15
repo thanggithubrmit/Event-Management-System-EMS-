@@ -156,7 +156,7 @@ public class PersonRepository {
         ps.setString(4, person.getPhone());
         ps.setString(5, person.getUsername());
         ps.setString(6, person.getPasswordHash());
-        Role role = person.getRole() != null ? person.getRole() : Role.ANONYMOUS;
+        Role role = person.getRole() != null ? person.getRole() : Role.ATTENDEE;
         ps.setString(7, role.name());
     }
 

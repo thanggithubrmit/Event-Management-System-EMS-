@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 
 public class AuditLog {
     private long id;
-    private long userId;
-    private String action;
+    private long actorPersonId;
+    private String actionType;
     private String entityType;
     private long entityId;
     private String details;
@@ -14,11 +14,11 @@ public class AuditLog {
     public AuditLog() {
     }
 
-    public AuditLog(long id, long userId, String action, String entityType, long entityId, String details,
+    public AuditLog(long id, long actorPersonId, String actionType, String entityType, long entityId, String details,
                     LocalDateTime createdAt) {
         this.id = id;
-        this.userId = userId;
-        this.action = action;
+        this.actorPersonId = actorPersonId;
+        this.actionType = actionType;
         this.entityType = entityType;
         this.entityId = entityId;
         this.details = details;
@@ -33,20 +33,20 @@ public class AuditLog {
         this.id = id;
     }
 
-    public long getUserId() {
-        return userId;
+    public long getActorPersonId() {
+        return actorPersonId;
     }
 
-    public void setUserId(long userId) {
-        this.userId = userId;
+    public void setActorPersonId(long actorPersonId) {
+        this.actorPersonId = actorPersonId;
     }
 
-    public String getAction() {
-        return action;
+    public String getActionType() {
+        return actionType;
     }
 
-    public void setAction(String action) {
-        this.action = action;
+    public void setActionType(String actionType) {
+        this.actionType = actionType;
     }
 
     public String getEntityType() {

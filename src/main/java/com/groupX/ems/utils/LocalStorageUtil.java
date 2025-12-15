@@ -48,14 +48,18 @@ public final class LocalStorageUtil {
             List<String> lines = Files.readAllLines(STORAGE_PATH);
             String username = null;
             Long personId = null;
-            Role role = Role.ANONYMOUS;
+            Role role = Role.VISITOR;
             for (String line : lines) {
                 if (line.startsWith("Username:")) {
                     username = line.replace("Username:", "").trim();
                 } else if (line.startsWith("PersonId:")) {
                     personId = Long.parseLong(line.replace("PersonId:", "").trim());
                 } else if (line.startsWith("Role:")) {
-                    role = Role.valueOf(line.replace("Role:", "").trim());
+                    try {
+                        role = Role.valueOf(line.replace("Role:", "").trim());
+                    } catch (IllegalArgumentException ex) {
+                        role = Role.VISITOR;
+                    }
                 }
             }
             if (username != null && personId != null) {
@@ -70,7 +74,7 @@ public final class LocalStorageUtil {
     public static Role getCurrentRoleOrAnonymous() {
         return loadCurrentUser()
                 .map(CurrentUserContext::role)
-                .orElse(Role.ANONYMOUS);
+                .orElse(Role.VISITOR);
     }
 
     public record CurrentUserContext(long personId, String username, Role role) {

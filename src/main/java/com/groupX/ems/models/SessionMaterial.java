@@ -3,24 +3,24 @@ package com.groupX.ems.models;
 public class SessionMaterial {
     private long id;
     private long sessionId;
-    private String title;
+    private long uploadedBy;
     private String fileName;
     private String mimeType;
-    private String storageUrl;
-    private long uploadedBy;
+    private byte[] fileData;
+    private java.time.LocalDateTime uploadedAt;
 
     public SessionMaterial() {
     }
 
-    public SessionMaterial(long id, long sessionId, String title, String fileName, String mimeType, String storageUrl,
-                           long uploadedBy) {
+    public SessionMaterial(long id, long sessionId, long uploadedBy, String fileName, String mimeType, byte[] fileData,
+                           java.time.LocalDateTime uploadedAt) {
         this.id = id;
         this.sessionId = sessionId;
-        this.title = title;
+        this.uploadedBy = uploadedBy;
         this.fileName = fileName;
         this.mimeType = mimeType;
-        this.storageUrl = storageUrl;
-        this.uploadedBy = uploadedBy;
+        this.fileData = fileData;
+        this.uploadedAt = uploadedAt;
     }
 
     public long getId() {
@@ -39,14 +39,6 @@ public class SessionMaterial {
         this.sessionId = sessionId;
     }
 
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
     public String getFileName() {
         return fileName;
     }
@@ -63,20 +55,28 @@ public class SessionMaterial {
         this.mimeType = mimeType;
     }
 
-    public String getStorageUrl() {
-        return storageUrl;
-    }
-
-    public void setStorageUrl(String storageUrl) {
-        this.storageUrl = storageUrl;
-    }
-
     public long getUploadedBy() {
         return uploadedBy;
     }
 
     public void setUploadedBy(long uploadedBy) {
         this.uploadedBy = uploadedBy;
+    }
+
+    public byte[] getFileData() {
+        return fileData;
+    }
+
+    public void setFileData(byte[] fileData) {
+        this.fileData = fileData;
+    }
+
+    public java.time.LocalDateTime getUploadedAt() {
+        return uploadedAt;
+    }
+
+    public void setUploadedAt(java.time.LocalDateTime uploadedAt) {
+        this.uploadedAt = uploadedAt;
     }
 }
 

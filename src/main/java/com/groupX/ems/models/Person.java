@@ -3,6 +3,7 @@ package com.groupX.ems.models;
 import com.groupX.ems.models.enums.Role;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class Person {
     private long id;
@@ -13,12 +14,14 @@ public class Person {
     private String username;
     private String passwordHash;
     private Role role;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public Person() {
     }
 
     public Person(long id, String fullName, LocalDate dob, String email, String phone, String username,
-                  String passwordHash, Role role) {
+                  String passwordHash, Role role, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.fullName = fullName;
         this.dob = dob;
@@ -27,6 +30,16 @@ public class Person {
         this.username = username;
         this.passwordHash = passwordHash;
         this.role = role;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    /**
+     * Convenience constructor for callers that do not provide audit timestamps.
+     */
+    public Person(long id, String fullName, LocalDate dob, String email, String phone, String username,
+                  String passwordHash, Role role) {
+        this(id, fullName, dob, email, phone, username, passwordHash, role, null, null);
     }
 
     public long getId() {
@@ -91,6 +104,22 @@ public class Person {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }
 

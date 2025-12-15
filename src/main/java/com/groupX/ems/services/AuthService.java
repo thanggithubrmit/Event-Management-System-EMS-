@@ -48,6 +48,13 @@ public class AuthService {
         if (isBlank(fullName) || isBlank(email) || isBlank(username) || isBlank(password) || isBlank(role)) {
             throw new IllegalArgumentException("Required fields must not be blank");
         }
+        // Normalize/validate role early to avoid DB enum errors
+        try {
+            com.groupX.ems.models.enums.Role.valueOf(
+                    role.trim().toUpperCase().replace(' ', '_').replace('-', '_'));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Unsupported role: " + role);
+        }
     }
 
     private boolean isBlank(String value) {

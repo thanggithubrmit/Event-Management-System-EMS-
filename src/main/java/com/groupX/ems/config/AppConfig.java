@@ -1,9 +1,14 @@
 package com.groupX.ems.config;
 
+import com.groupX.ems.config.DatabaseConnection;
 import com.groupX.ems.controllers.AuthController;
 import com.groupX.ems.controllers.AuthControllerAPI;
-import com.groupX.ems.models.Presenter;
+import com.groupX.ems.controllers.VisitorController;
+import com.groupX.ems.controllers.VisitorControllerAPI;
 import com.groupX.ems.repositories.AuthRepository;
+import com.groupX.ems.repositories.EventJdbcRepository;
+import com.groupX.ems.repositories.EventRepository;
+import com.groupX.ems.repositories.PresenterJdbcRepository;
 import com.groupX.ems.repositories.PresenterRepository;
 import com.groupX.ems.services.AuthService;
 import com.groupX.ems.services.EventService;
@@ -22,7 +27,6 @@ import com.groupX.ems.view_controllers.SystemAdminDashboardController;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Supplier;
 
 public class AppConfig {
@@ -31,6 +35,7 @@ public class AppConfig {
     private final AuthControllerAPI authControllerAPI;
     private final EventService eventService;
     private final PresenterService presenterService;
+    private final VisitorControllerAPI visitorControllerAPI;
     private final Map<Class<?>, Supplier<Object>> controllerSuppliers;
 
     public AppConfig() {
@@ -38,20 +43,15 @@ public class AppConfig {
         AuthController authController = new AuthController(authService);
         this.authControllerAPI = new AuthControllerAPI(authController);
 
-        this.eventService = new EventServiceImpl();
-        this.presenterService = new PresenterServiceImpl(new PresenterRepository() {
-            @Override
-            public Optional<Presenter> findById(long id) { return Optional.empty(); }
+        var connection = DatabaseConnection.getInstance();
+        EventRepository eventRepository = new EventJdbcRepository(connection);
+        this.eventService = new EventServiceImpl(eventRepository);
 
-            @Override
-            public java.util.List<Presenter> findAll() { return java.util.List.of(); }
+        PresenterRepository presenterRepository = new PresenterJdbcRepository(connection);
+        this.presenterService = new PresenterServiceImpl(presenterRepository);
 
-            @Override
-            public Presenter save(Presenter presenter) { return presenter; }
-
-            @Override
-            public void delete(long id) { }
-        });
+        VisitorController visitorController = new VisitorController(eventService, presenterService);
+        this.visitorControllerAPI = new VisitorControllerAPI(visitorController);
 
         this.controllerSuppliers = buildControllerSuppliers();
     }
@@ -84,7 +84,7 @@ public class AppConfig {
         suppliers.put(SystemAdminDashboardController.class, SystemAdminDashboardController::new);
         suppliers.put(ReportViewController.class, ReportViewController::new);
         suppliers.put(NotificationViewController.class, NotificationViewController::new);
-        suppliers.put(MainDashboardController.class, () -> new MainDashboardController(eventService, presenterService));
+        suppliers.put(MainDashboardController.class, () -> new MainDashboardController(visitorControllerAPI));
 
         return Map.copyOf(suppliers);
     }

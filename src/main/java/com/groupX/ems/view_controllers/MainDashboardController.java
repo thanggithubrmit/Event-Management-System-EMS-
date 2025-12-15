@@ -5,13 +5,12 @@ package com.groupX.ems.view_controllers;
  */
 
 import com.groupX.ems.config.AppConfig;
+import com.groupX.ems.controllers.VisitorControllerAPI;
 import com.groupX.ems.models.Event;
 import com.groupX.ems.models.Presenter;
 import com.groupX.ems.models.enums.EventStatus;
 import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.models.enums.Role;
-import com.groupX.ems.services.EventService;
-import com.groupX.ems.services.PresenterService;
 import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_models.EventViewModel;
 import javafx.beans.property.SimpleStringProperty;
@@ -70,18 +69,15 @@ public class MainDashboardController {
     private ListView<String> presenterListView;
 
     private final ObservableList<EventViewModel> eventRows = FXCollections.observableArrayList();
-    private final EventService eventService;
-    private final PresenterService presenterService;
+    private final VisitorControllerAPI visitorControllerAPI;
     private static final Logger LOGGER = LoggerFactory.getLogger(MainDashboardController.class);
 
     public MainDashboardController() {
-        this(null, null);
+        this(null);
     }
 
-    public MainDashboardController(EventService eventService,
-                                   PresenterService presenterService) {
-        this.eventService = eventService;
-        this.presenterService = presenterService;
+    public MainDashboardController(VisitorControllerAPI visitorControllerAPI) {
+        this.visitorControllerAPI = visitorControllerAPI;
     }
 
     @FXML
@@ -157,15 +153,10 @@ public class MainDashboardController {
     }
 
     private List<Event> fetchEvents() {
-        if (eventService != null) {
-            return eventService.getAllPublicEvents();
+        if (visitorControllerAPI != null) {
+            return visitorControllerAPI.getPublicEvents();
         }
-        return List.of(
-                new Event(1, "Tech Summit", EventType.CONFERENCE, "Tech trends", LocalDate.now().plusDays(7),
-                        LocalDate.now().plusDays(8), "Hanoi", EventStatus.SCHEDULED, null),
-                new Event(2, "Workshop UX", EventType.WORKSHOP, "UX best practices", LocalDate.now().plusDays(14),
-                        LocalDate.now().plusDays(14), "HCMC", EventStatus.SCHEDULED, null)
-        );
+        return List.of();
     }
 
     private void loadPresentersForEvent(long eventId) {
@@ -178,15 +169,10 @@ public class MainDashboardController {
     }
 
     private List<Presenter> fetchPresenters(long eventId) {
-        if (presenterService != null) {
-            return presenterService.findPublicPresentersByEventId(eventId);
+        if (visitorControllerAPI != null) {
+            return visitorControllerAPI.getPresentersForEvent(eventId);
         }
-        return List.of(
-                new Presenter(1, "Alice Presenter", LocalDate.now(), "alice@example.com", "000",
-                        "alice", "", Role.PRESENTER, "AI", "Senior Speaker"),
-                new Presenter(2, "Bob Presenter", LocalDate.now(), "bob@example.com", "111",
-                        "bob", "", Role.PRESENTER, "UX", "Designer")
-        );
+        return List.of();
     }
 
     @FXML
@@ -209,8 +195,8 @@ public class MainDashboardController {
             String location = locationTextField.getText();
             boolean onlyAvailable = onlyAvailableCheckBox.isSelected();
 
-            List<Event> events = eventService != null
-                    ? eventService.findPublicEvents(eventType, start, end, location, onlyAvailable)
+            List<Event> events = visitorControllerAPI != null
+                    ? visitorControllerAPI.filterEvents(eventType, start, end, location, onlyAvailable)
                     : fetchEvents();
             mapEvents(events);
             statusLabel.setText("Found " + eventRows.size() + " events");

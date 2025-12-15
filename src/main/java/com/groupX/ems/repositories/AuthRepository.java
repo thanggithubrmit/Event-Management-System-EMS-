@@ -78,6 +78,7 @@ public class AuthRepository {
                                   String role) {
         String insertPerson = "INSERT INTO persons (full_name, date_of_birth, email, phone, username, password_hash, role) VALUES (?,?,?,?,?,?,?::user_role)";
         String hashed = BCrypt.hashpw(rawPassword, BCrypt.gensalt());
+        String normalizedRole = normalizeRole(role);
         Connection conn = getConnection();
         try {
             conn.setAutoCommit(false);
@@ -89,7 +90,7 @@ public class AuthRepository {
                 ps.setString(4, phone);
                 ps.setString(5, username);
                 ps.setString(6, hashed);
-                ps.setString(7, role.toUpperCase());
+                ps.setString(7, normalizedRole);
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
                     if (!keys.next()) {
@@ -99,9 +100,9 @@ public class AuthRepository {
                 }
             }
 
-            insertRoleRow(conn, personId, role);
+            insertRoleRow(conn, personId, normalizedRole);
             conn.commit();
-            return new Person(personId, fullName, dob, email, phone, username, hashed, Role.valueOf(role.toUpperCase()));
+            return new Person(personId, fullName, dob, email, phone, username, hashed, Role.valueOf(normalizedRole));
         } catch (Exception e) {
             try {
                 conn.rollback();
@@ -122,7 +123,7 @@ public class AuthRepository {
    
 
     private void insertRoleRow(Connection conn, long personId, String role) throws SQLException {
-        String normalized = role.toUpperCase();
+        String normalized = normalizeRole(role);
         String tableName = switch (normalized) {
             case "ATTENDEE" -> "attendees";
             case "PRESENTER" -> "presenters";
@@ -147,6 +148,17 @@ public class AuthRepository {
         Role role = Role.valueOf(rs.getString("role").toUpperCase());
         return new Person(id, fullName, dob, email, phone, username, passwordHash, role);
     }
-    
+
+    private String normalizeRole(String role) {
+        if (role == null) {
+            throw new IllegalArgumentException("Role must not be null");
+        }
+        String normalized = role.trim().toUpperCase()
+                .replace(' ', '_')
+                .replace('-', '_');
+        // validate against enum to fail fast with a clear message
+        Role.valueOf(normalized);
+        return normalized;
+    }
 }
 
