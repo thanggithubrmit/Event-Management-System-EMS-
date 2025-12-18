@@ -1,20 +1,24 @@
 package com.groupX.ems.config;
 
-import com.groupX.ems.config.DatabaseConnection;
 import com.groupX.ems.controllers.AuthController;
 import com.groupX.ems.controllers.AuthControllerAPI;
+import com.groupX.ems.controllers.EventAdminController;
+import com.groupX.ems.controllers.SystemAdminController;
 import com.groupX.ems.controllers.VisitorController;
 import com.groupX.ems.controllers.VisitorControllerAPI;
+import com.groupX.ems.repositories.AuditLogRepository;
 import com.groupX.ems.repositories.AuthRepository;
-import com.groupX.ems.repositories.EventJdbcRepository;
 import com.groupX.ems.repositories.EventRepository;
-import com.groupX.ems.repositories.PresenterJdbcRepository;
+import com.groupX.ems.repositories.NotificationRepository;
+import com.groupX.ems.repositories.PersonRepository;
+import com.groupX.ems.repositories.ScheduleRepository;
+import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.PresenterRepository;
 import com.groupX.ems.services.AuthService;
+import com.groupX.ems.services.EventAdminService;
 import com.groupX.ems.services.EventService;
-import com.groupX.ems.services.EventServiceImpl;
 import com.groupX.ems.services.PresenterService;
-import com.groupX.ems.services.PresenterServiceImpl;
+import com.groupX.ems.services.SystemAdminService;
 import com.groupX.ems.view_controllers.AttendeeDashboardController;
 import com.groupX.ems.view_controllers.EventAdminDashboardController;
 import com.groupX.ems.view_controllers.LoginViewController;
@@ -36,6 +40,8 @@ public class AppConfig {
     private final EventService eventService;
     private final PresenterService presenterService;
     private final VisitorControllerAPI visitorControllerAPI;
+    private final EventAdminController eventAdminController;
+    private final SystemAdminController systemAdminController;
     private final Map<Class<?>, Supplier<Object>> controllerSuppliers;
 
     public AppConfig() {
@@ -44,14 +50,28 @@ public class AppConfig {
         this.authControllerAPI = new AuthControllerAPI(authController);
 
         var connection = DatabaseConnection.getInstance();
-        EventRepository eventRepository = new EventJdbcRepository(connection);
-        this.eventService = new EventServiceImpl(eventRepository);
+        EventRepository eventRepository = new EventRepository(connection);
+        this.eventService = new EventService(eventRepository);
 
-        PresenterRepository presenterRepository = new PresenterJdbcRepository(connection);
-        this.presenterService = new PresenterServiceImpl(presenterRepository);
+        PresenterRepository presenterRepository = new PresenterRepository(connection);
+        this.presenterService = new PresenterService(presenterRepository);
 
         VisitorController visitorController = new VisitorController(eventService, presenterService);
         this.visitorControllerAPI = new VisitorControllerAPI(visitorController);
+
+        // Admin wiring
+        SessionRepository sessionRepository = new SessionRepository(connection);
+        com.groupX.ems.repositories.TicketRepository ticketRepository = new com.groupX.ems.repositories.TicketRepository(connection);
+        AuditLogRepository auditLogRepository = new AuditLogRepository(connection);
+        PersonRepository personRepository = new PersonRepository();
+        ScheduleRepository scheduleRepository = new ScheduleRepository(connection);
+        NotificationRepository notificationRepository = new NotificationRepository(connection);
+
+        EventAdminService eventAdminService = new EventAdminService(eventRepository, sessionRepository, ticketRepository, auditLogRepository);
+        this.eventAdminController = new EventAdminController(eventAdminService);
+
+        SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository, sessionRepository, ticketRepository, scheduleRepository, auditLogRepository);
+        this.systemAdminController = new SystemAdminController(systemAdminService);
 
         this.controllerSuppliers = buildControllerSuppliers();
     }
@@ -85,7 +105,17 @@ public class AppConfig {
         suppliers.put(ReportViewController.class, ReportViewController::new);
         suppliers.put(NotificationViewController.class, NotificationViewController::new);
         suppliers.put(MainDashboardController.class, () -> new MainDashboardController(visitorControllerAPI));
+        suppliers.put(EventAdminDashboardController.class, EventAdminDashboardController::new);
+        suppliers.put(SystemAdminDashboardController.class, SystemAdminDashboardController::new);
 
         return Map.copyOf(suppliers);
+    }
+
+    public EventAdminController getEventAdminController() {
+        return eventAdminController;
+    }
+
+    public SystemAdminController getSystemAdminController() {
+        return systemAdminController;
     }
 }

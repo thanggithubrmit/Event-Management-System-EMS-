@@ -1,5 +1,9 @@
 package com.groupX.ems.repositories;
 
+/**
+ * @author 13
+ */
+
 import com.groupX.ems.config.DatabaseConnection;
 import com.groupX.ems.models.Person;
 import com.groupX.ems.models.enums.Role;
@@ -17,9 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * JDBC-backed repository for the "persons" table (CRUD, load user details, list users).
- */
 public class PersonRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PersonRepository.class);
@@ -86,6 +87,68 @@ public class PersonRepository {
             LOGGER.error("Failed to load all persons", e);
         }
         return results;
+    }
+
+    public List<Person> findAllByRole(Role role) {
+        if (role == null || role == Role.VISITOR) {
+            return List.of();
+        }
+        String sql = """
+                SELECT id, full_name, date_of_birth, email, phone, username, password_hash, role
+                FROM persons
+                WHERE role = ?::user_role
+                ORDER BY id
+                """;
+        List<Person> results = new ArrayList<>();
+        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+            ps.setString(1, role.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    results.add(mapPerson(rs));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to load persons by role {}", role, e);
+        }
+        return results;
+    }
+
+    // Backward-compat naming for prompt.txt
+    public Person createPerson(Person person) {
+        return insert(person);
+    }
+
+    public Person updatePerson(Person person) {
+        return update(person);
+    }
+
+    public void deletePerson(long personId) {
+        delete(personId);
+    }
+
+    /**
+     * Link the person into role-specific table (attendees/presenters/event_admins/system_admins).
+     * Uses ON CONFLICT DO NOTHING to keep idempotent.
+     */
+    public void linkRole(long personId, Role role) {
+        if (role == null || role == Role.VISITOR) {
+            throw new IllegalArgumentException("Cannot link VISITOR role to DB role tables");
+        }
+        String table = switch (role) {
+            case ATTENDEE -> "attendees";
+            case PRESENTER -> "presenters";
+            case EVENT_ADMIN -> "event_admins";
+            case SYSTEM_ADMIN -> "system_admins";
+            default -> throw new IllegalArgumentException("Unsupported role: " + role);
+        };
+        String sql = "INSERT INTO " + table + " (person_id) VALUES (?) ON CONFLICT DO NOTHING";
+        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+            ps.setLong(1, personId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to link role {} for person {}", role, personId, e);
+            throw new RuntimeException("Could not link role", e);
+        }
     }
 
     public Person save(Person person) {

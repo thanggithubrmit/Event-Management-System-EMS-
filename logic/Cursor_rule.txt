@@ -1,0 +1,308 @@
+
+
+🏗 PROJECT RULES – COSC2440 ASM2 (Event Management System)
+
+GENERAL CONTEXT
+- This is a DESKTOP Java application, NOT a Spring Boot or web app.
+- Tech stack (must align with assignment):
+  - Java 17
+  - Maven (required build tool)
+  - JavaFX (required GUI)
+  - PostgreSQL via JDBC (Supabase / Neon)
+  - JUnit 5 (required for unit tests)
+- Deliverables:
+  - Source code + report (handled outside Cursor).
+  - ✅ Runnable JAR file (fat JAR) – we must be able to run with `java -jar ...`.
+  - ✅ Appropriate unit tests for testable functions using JUnit 5.
+- Late penalties etc. are handled by humans, but code MUST obey these technical rules.
+
+🚫 ABSOLUTELY NO SPRING
+- Do NOT generate or use:
+  - Spring Framework / Spring Boot, annotations like @SpringBootApplication, @RestController, @Service, @Repository, @Autowired.
+  - Spring Data JPA, Hibernate, Spring MVC/WebFlux, Spring Security, Swagger/OpenAPI.
+- NO REST APIs, NO HTTP controllers, NO microservices.
+- This is a pure JavaFX + JDBC + Maven desktop application.
+
+===========================
+1. ASSIGNMENT DOMAIN & FEATURES
+===========================
+
+Entities (core from A1, extended in A2):
+- Person
+- Attendee (subclass of Person)
+- Presenter (subclass of Person)
+- Event
+- Session
+- Ticket
+- Schedule
+- Supporting entities (as needed): EventAdmin, SystemAdmin, AuditLog, EventImage, SessionMaterial, PresenterSession, Notification, etc.
+
+Key entity rules:
+- Person: id, fullName, dateOfBirth, contact info, username, password (hashed), role.
+- Attendee: can register for events/sessions, see tickets, history.
+- Presenter: assigned to sessions, can have supporting materials.
+- Event: id, name, type, date or date range, location, duration, status (Scheduled/Ongoing/Completed/Cancelled), optional image.
+- Session: id, title, description, date/time, venue, capacity, presenters, optional materials.
+- Ticket: id, type, price, status (active/used/cancelled), linked attendee, QR code.
+- Schedule: ensures presenters/attendees don’t have conflicting sessions.
+
+User roles (must align with assignment):
+- Anonymous Visitor (NOT logged in)
+  - View all available events
+  - Apply filters: event type, event date, location, availability
+  - View presenter profiles with restricted info (name + expertise only; NO contact details)
+  - Cannot register, cannot access admin interfaces.
+- Participant (Attendee / Presenter)
+  - Attendee:
+    - View & update personal information
+    - Register for events/sessions (auto-issue tickets)
+    - Cancel registrations
+    - View tickets (filter by type/date/status)
+    - View event history
+    - Export schedule or ticket list (e.g., CSV)
+  - Presenter:
+    - View & update personal profile
+    - View assigned sessions
+    - Upload session materials
+    - Access presenter stats:
+      - Number of sessions presented
+      - Session audience sizes
+      - Event-type distribution of presentations
+      - Session engagement trends
+    - Export presenter activity summary
+- Event Administrator
+  - Manage lifecycle of events & sessions:
+    - Create/update/delete events & sessions
+    - Configure event info: name, type, date, location, status
+    - Assign presenters to sessions
+    - Update session details (description, schedule, venue, capacity)
+    - Manage tickets (generate, update status)
+    - Generate event-level reports (attendance, occupancy, ticket usage) – downloadable.
+  - Does NOT manage user accounts or system-wide settings.
+- System Administrator
+  - Full system-wide access:
+    - CRUD on all entities, including persons (attendees, presenters, event admins).
+    - Access ALL reports (events, sessions, users, tickets).
+    - Includes all EventAdmin permissions.
+    - Can view complete history of operations (AuditLog).
+
+Important note from assignment:
+- “No account registration is required” – the system does not NEED public self-signup.
+- We MAY still have a registration UI for testing/admin convenience, but:
+  - Login is the main path for Participants/Admins.
+  - Anonymous is fully supported via main dashboard.
+
+===========================
+2. DATA & DATABASE REQUIREMENTS
+===========================
+
+- Database:
+  - Use PostgreSQL (Supabase or Neon) via JDBC.
+  - All statements must be prepared; no string concatenation for SQL.
+- Startup behavior:
+  - On program start:
+    - Connect to DB.
+    - Run schema + seed SQL (e.g., resources/sql/schema.sql + resources/sql/seed-data.sql) if needed.
+    - Load initial data into the system as required for the UI.
+- Seed data:
+  - There must be ~20–30 rows across the various entities for testing (persons/events/sessions/tickets/schedules, etc.).
+- Files in resources/sql:
+  - schema.sql → DDL for tables.
+  - seed-data.sql → INSERTs for sample data.
+- Event images, session materials, ticket QR codes:
+  - Must be stored in DB in an appropriate form (e.g., file path strings, URLs, or bytea fields).
+  - Code should be structured to allow this (even if we keep simple stubs at first).
+
+===========================
+3. UI (JavaFX) & RESPONSIVENESS
+===========================
+
+- GUI is built with JavaFX and FXML.
+- Views live under: src/main/resources/views/*.fxml
+- Styles live under: src/main/resources/css/*.css
+- UI responsiveness:
+  - DO NOT block the JavaFX Application Thread with long-running DB calls or heavy operations.
+  - For heavy operations, prefer background tasks (e.g., JavaFX Task/Service) if needed.
+- Basic flow:
+  - At startup:
+    - App uses main_dashboard.fxml as the anonymous visitor landing page.
+    - Anonymous can immediately view + filter events and see restricted presenter info.
+  - Login:
+    - After login, show role-specific dashboards (attendee/presenter/event admin/system admin).
+  - Logout:
+    - Clears local session and returns user to main_dashboard.fxml.
+
+===========================
+4. BUILD, RUN, AND JAR PACKAGING
+===========================
+
+- Must use Maven as the build tool.
+- Dependencies:
+  - JavaFX (controls + fxml)
+  - PostgreSQL JDBC driver
+  - JUnit 5
+  - SLF4J + simple logger (or similar) for logging
+  - BCrypt (or equivalent) for password hashing.
+- Plugins:
+  - maven-compiler-plugin (Java 17)
+  - javafx-maven-plugin for `mvn javafx:run`
+  - maven-shade-plugin (or similar) to build a runnable fat JAR:
+    - Main class: com.groupX.ems.MainApp
+- Requirements:
+  - `mvn test` must run successfully (JUnit 5).
+  - `mvn package` must produce a runnable JAR that can be executed with `java -jar target/xxx.jar`.
+
+===========================
+5. LAYERED ARCHITECTURE (STRICT)
+===========================
+
+Layers:
+
+1) models
+   - Domain objects: Person, Attendee, Presenter, Event, Session, Ticket, Schedule, etc.
+   - enums under models.enums: EventType, EventStatus, TicketType, TicketStatus, Role, etc.
+   - NO DB or UI logic.
+
+2) repositories (JDBC)
+   - Package: com.groupX.ems.repositories
+   - Single concrete class per entity/feature – NO interface/impl split.
+     - Example: EventRepository, PresenterRepository, TicketRepository, AuthRepository.
+   - Responsibilities:
+     - All JDBC logic and SQL queries.
+     - DB-side filter/search via WHERE clauses.
+     - Map ResultSet ↔ model classes.
+   - NO UI logic, NO local storage logic, NO business rules beyond query formation.
+
+3) services (business logic)
+   - Package: com.groupX.ems.services
+   - Single concrete class per domain area – NO interface/impl split.
+     - Example: EventService, PresenterService, TicketService, AuthService.
+   - Responsibilities:
+     - Orchestrate repositories.
+     - Implement business rules (availability logic, schedule conflict checks, etc.).
+     - Provide clean methods for controllers (e.g., searchPublicEvents(filter), registerForSession(...)).
+   - NO JDBC, NO SQL.
+
+4) controllers (application/use-case)
+   - Package: com.groupX.ems.controllers
+   - Example: AuthController, EventController, AttendeeController, PresenterController, EventAdminController, SystemAdminController, NotificationController.
+   - Responsibilities:
+     - Coordinate services for specific use cases.
+     - Map domain models → view_models or DTOs for UI.
+   - NO direct DB access, NO file I/O, NO UI components.
+
+5) view_controllers (JavaFX controllers)
+   - Package: com.groupX.ems.view_controllers
+   - Example: MainDashboardController, LoginViewController, RegisterViewController, AttendeeDashboardController, PresenterDashboardController, EventAdminDashboardController, SystemAdminDashboardController.
+   - Responsibilities:
+     - Bind FXML UI components via @FXML.
+     - Handle button clicks, read UI inputs.
+     - Call controllers/services, then update UI.
+   - NO business logic, NO JDBC, NO manual filtering of large collections (delegate to services).
+
+6) view_models
+   - Package: com.groupX.ems.view_models
+   - Example: EventViewModel, SessionViewModel, TicketViewModel, UserProfileViewModel, ReportViewModel.
+   - Use JavaFX properties for TableView/ListView binding.
+   - NO JDBC, NO file I/O.
+
+7) utils
+   - Package: com.groupX.ems.utils
+   - Example: LocalStorageUtil, DateTimeUtil, ImageUpload, CsvExportUtil, ValidationUtil.
+   - Responsibilities:
+     - General helper methods for formatting, file handling, etc.
+   - NO business rules, NO direct DB access.
+
+8) config
+   - Package: com.groupX.ems.config
+   - Example: DatabaseConnection (singleton), AppConfig (manual DI/wiring), UserSession.
+   - Responsibilities:
+     - Manage DB connection lifecycle.
+     - Create and hold singletons for repositories, services, controllers.
+     - Provide a controllerFactory for FXMLLoader to inject dependencies into view_controllers.
+
+===========================
+6. FILTERING & SEARCH LOGIC
+===========================
+
+- Controllers and view_controllers MUST NOT contain complex filtering/search logic.
+- Example of what NOT to do in controllers:
+  - `for` loops that filter events by date/type/location.
+  - Inline business logic for roles/permissions.
+- Instead:
+  - If filter is DB-based → put in repository (SQL WHERE).
+  - If combining multiple repository calls → put in service.
+- Example flow for main dashboard:
+  - MainDashboardController: read filter controls (eventType, date range, location, availability).
+  - Build an EventFilter object.
+  - Call EventService.searchPublicEvents(EventFilter filter).
+  - Map results to EventViewModel and bind to TableView.
+
+===========================
+7. LOCAL STORAGE & SESSION (ROLE HANDLING)
+===========================
+
+- Use LocalStorageUtil for localstorage/current_user_details.txt:
+  - saveCurrentUser(id, username, role, etc.)
+  - loadCurrentUser()
+  - clearCurrentUser()
+  - getCurrentRoleOrAnonymous()
+- Optional UserSession wrapper in config:
+  - set(CurrentUserContext ctx) → update in-memory + LocalStorageUtil.
+  - clear() → clear both.
+  - getCurrentUser()
+  - getCurrentRole()
+- LoginViewController:
+  - On successful login:
+    - Save user context via LocalStorageUtil/UserSession.
+    - Navigate to role-specific dashboard.
+- Dashboards:
+  - On initialize:
+    - If no current user → redirect back to main_dashboard.fxml (anonymous).
+    - Otherwise, use context to load data for that user.
+- Logout:
+  - Clear session + local storage.
+  - Navigate back to main_dashboard.fxml.
+
+===========================
+8. TESTING REQUIREMENTS (JUNIT 5)
+===========================
+
+- Use JUnit 5 (junit-jupiter) for tests.
+- Write tests for:
+  - Services: business logic (e.g., filtering, schedule checks, availability computations).
+  - Utility methods where meaningful.
+- Tests must be runnable via:
+  - `mvn test`
+- Do NOT use Spring Boot Test, MockMvc, or any web-testing frameworks.
+
+===========================
+9. CODE STYLE & Javadoc REQUIREMENT
+===========================
+
+- Java 17 features allowed where appropriate (records for simple DTOs, etc.), but keep it clear and assignment-friendly.
+- Naming:
+  - Classes: PascalCase (EventService, EventRepository, MainDashboardController).
+  - Methods/variables: camelCase (searchPublicEvents, currentRoleLabel).
+  - Constants: ALL_CAPS.
+- Every Java file MUST include the Javadoc author block immediately after the package declaration:
+
+  ```java
+  package com.groupX.ems.somepackage;
+
+  /**
+   * @author 13
+   */
+
+	•	All external code or ideas must be cited appropriately in comments or the report (no copy-paste without attribution).
+
+===========================
+10. DO NOT GENERATE
+	•	No Spring, no Spring Boot, no REST controllers.
+	•	No @RestController, @GetMapping, @PostMapping, etc.
+	•	No JPA/Hibernate entities or Spring Data repositories.
+	•	No web-specific classes (no controllers returning JSON, no HTTP endpoints).
+	•	No Swagger/OpenAPI configuration.
+
+Always follow these rules when generating or modifying code in this project so it stays aligned with the COSC2440 Assignment 2 requirements and architecture.
+

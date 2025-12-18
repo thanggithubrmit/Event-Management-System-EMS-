@@ -1,19 +1,393 @@
 package com.groupX.ems.repositories;
 
-import com.groupX.ems.models.Event;
+/**
+ * @author 13
+ */
 
+import com.groupX.ems.models.Event;
+import com.groupX.ems.models.enums.EventStatus;
+import com.groupX.ems.models.enums.EventType;
+import com.groupX.ems.models.filters.EventFilter;
+import com.groupX.ems.models.enums.TicketStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
 
-public interface EventRepository {
-    Optional<Event> findById(long id);
-    List<Event> findAll();
-    List<Event> findPublicEvents(String eventType,
-                                 java.time.LocalDate startDate,
-                                 java.time.LocalDate endDate,
-                                 String location,
-                                 boolean onlyAvailable);
-    Event save(Event event);
-    void delete(long id);
+public class EventRepository {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EventRepository.class);
+    private final Connection connection;
+
+    public EventRepository(Connection connection) {
+        this.connection = connection;
+    }
+
+    public Optional<Event> findById(long id) {
+        String sql = """
+                SELECT e.*
+                FROM events e
+                WHERE e.id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapEvent(rs));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find event {}", id, e);
+        }
+        return Optional.empty();
+    }
+
+    public List<Event> findAll() {
+        return findAllPublicEvents();
+    }
+
+    public List<Event> findAllPublicEvents() {
+        return findPublicEventsByFilter(new EventFilter(null, null, null, null, false));
+    }
+
+    public List<Event> findAllEvents() {
+        String sql = "SELECT e.* FROM events e ORDER BY e.start_date ASC, e.id ASC";
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            java.util.ArrayList<Event> results = new java.util.ArrayList<>();
+            while (rs.next()) {
+                results.add(mapEvent(rs));
+            }
+            return results;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to load all events", e);
+            return List.of();
+        }
+    }
+
+    public List<Event> findPublicEvents(String eventType,
+                                        LocalDate startDate,
+                                        LocalDate endDate,
+                                        String location,
+                                        boolean onlyAvailable) {
+        return findPublicEventsByFilter(new EventFilter(eventType, startDate, endDate, location, onlyAvailable));
+    }
+
+    public List<Event> findPublicEventsByFilter(EventFilter filter) {
+        String sql = """
+                SELECT e.*
+                FROM events e
+                WHERE e.status IN ('SCHEDULED','ONGOING')
+                  AND (?::text IS NULL OR ?::text = '' OR ?::text = 'All types' OR e.type = ?::event_type)
+                  AND (?::date IS NULL OR e.end_date >= ?::date)
+                  AND (?::date IS NULL OR e.start_date <= ?::date)
+                  AND (?::text IS NULL OR ?::text = '' OR LOWER(e.location) LIKE LOWER(?::text))
+                  AND (
+                        ? = FALSE
+                        OR (
+                            (
+                                SELECT COALESCE(SUM(s.capacity),0)
+                                FROM sessions s
+                                WHERE s.event_id = e.id
+                            )
+                            -
+                            (
+                                SELECT COALESCE(COUNT(*),0)
+                                FROM tickets t
+                                JOIN sessions s2 ON s2.id = t.session_id
+                                WHERE s2.event_id = e.id
+                                  AND t.status IN ('ACTIVE','USED')
+                            )
+                        ) > 0
+                        OR (
+                            SELECT COUNT(*)
+                            FROM sessions s3
+                            WHERE s3.event_id = e.id
+                        ) = 0
+                  )
+                ORDER BY e.start_date ASC, e.id ASC
+                """;
+        String eventType = filter != null ? filter.eventType() : null;
+        LocalDate startDate = filter != null ? filter.startDate() : null;
+        LocalDate endDate = filter != null ? filter.endDate() : null;
+        String location = filter != null ? filter.location() : null;
+        boolean onlyAvailable = filter != null && filter.onlyAvailable();
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            // type
+            ps.setString(1, eventType);
+            ps.setString(2, eventType);
+            ps.setString(3, eventType);
+            ps.setString(4, eventType != null ? eventType.trim().toUpperCase() : null);
+            // startDate
+            java.sql.Date start = startDate != null ? java.sql.Date.valueOf(startDate) : null;
+            ps.setDate(5, start);
+            ps.setDate(6, start);
+            // endDate
+            java.sql.Date end = endDate != null ? java.sql.Date.valueOf(endDate) : null;
+            ps.setDate(7, end);
+            ps.setDate(8, end);
+            // location (ILIKE pattern)
+            ps.setString(9, location);
+            ps.setString(10, location);
+            ps.setString(11, location != null ? "%" + location.trim() + "%" : null);
+            // onlyAvailable flag
+            ps.setBoolean(12, onlyAvailable);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<Event> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    results.add(mapEvent(rs));
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to query public events", e);
+            return List.of();
+        }
+    }
+
+    public Event save(Event event) {
+        if (event.getId() <= 0) {
+            return createEvent(event);
+        }
+        return updateEvent(event);
+    }
+
+    public void delete(long id) {
+        deleteEvent(id);
+    }
+
+    public Event createEvent(Event event) {
+        String sql = """
+                INSERT INTO events (name, type, description, start_date, end_date, location, status, capacity, image_data)
+                VALUES (?, ?::event_type, ?, ?, ?, ?, ?::event_status, ?, ?)
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            bindEvent(ps, event, false);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    event.setId(keys.getLong(1));
+                }
+            }
+            return event;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to create event {}", event != null ? event.getName() : null, e);
+            throw new RuntimeException("Could not create event", e);
+        }
+    }
+
+    public Event updateEvent(Event event) {
+        String sql = """
+                UPDATE events
+                SET name = ?,
+                    type = ?::event_type,
+                    description = ?,
+                    start_date = ?,
+                    end_date = ?,
+                    location = ?,
+                    status = ?::event_status,
+                    capacity = ?,
+                    image_data = ?,
+                    updated_at = NOW()
+                WHERE id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            bindEvent(ps, event, true);
+            ps.executeUpdate();
+            return event;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to update event {}", event != null ? event.getId() : null, e);
+            throw new RuntimeException("Could not update event", e);
+        }
+    }
+
+    public void deleteEvent(long eventId) {
+        String sql = "DELETE FROM events WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to delete event {}", eventId, e);
+            throw new RuntimeException("Could not delete event", e);
+        }
+    }
+
+    public List<Event> findEventsForAttendee(long attendeeId) {
+        String sql = """
+                SELECT DISTINCT e.*
+                FROM schedules sch
+                JOIN sessions s ON s.id = sch.session_id
+                JOIN events e ON e.id = s.event_id
+                WHERE sch.attendee_id = ?
+                ORDER BY e.start_date ASC, e.id ASC
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, attendeeId);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<Event> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    results.add(mapEvent(rs));
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find events for attendee {}", attendeeId, e);
+            return List.of();
+        }
+    }
+
+    public List<Event> findEventsForPresenter(long presenterId) {
+        String sql = """
+                SELECT DISTINCT e.*
+                FROM session_presenters sp
+                JOIN sessions s ON s.id = sp.session_id
+                JOIN events e ON e.id = s.event_id
+                WHERE sp.presenter_id = ?
+                ORDER BY e.start_date ASC, e.id ASC
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, presenterId);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<Event> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    results.add(mapEvent(rs));
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find events for presenter {}", presenterId, e);
+            return List.of();
+        }
+    }
+
+    public int countAttendeesForEvent(long eventId) {
+        String sql = """
+                SELECT COUNT(DISTINCT sch.attendee_id)
+                FROM schedules sch
+                JOIN sessions s ON s.id = sch.session_id
+                WHERE s.event_id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count attendees for event {}", eventId, e);
+            return 0;
+        }
+    }
+
+    public Map<Long, Integer> countAttendeesPerSession(long eventId) {
+        String sql = """
+                SELECT s.id AS session_id, COUNT(DISTINCT sch.attendee_id) AS attendee_count
+                FROM sessions s
+                LEFT JOIN schedules sch ON sch.session_id = s.id
+                WHERE s.event_id = ?
+                GROUP BY s.id
+                ORDER BY s.id
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.LinkedHashMap<Long, Integer> map = new java.util.LinkedHashMap<>();
+                while (rs.next()) {
+                    map.put(rs.getLong("session_id"), rs.getInt("attendee_count"));
+                }
+                return map;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count attendees per session for event {}", eventId, e);
+            return Map.of();
+        }
+    }
+
+    public int countTicketsForEvent(long eventId) {
+        String sql = """
+                SELECT COUNT(t.id)
+                FROM tickets t
+                JOIN sessions s ON s.id = t.session_id
+                WHERE s.event_id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count tickets for event {}", eventId, e);
+            return 0;
+        }
+    }
+
+    public Map<TicketStatus, Integer> countTicketsByStatusForEvent(long eventId) {
+        String sql = """
+                SELECT t.status, COUNT(*) AS cnt
+                FROM tickets t
+                JOIN sessions s ON s.id = t.session_id
+                WHERE s.event_id = ?
+                GROUP BY t.status
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.EnumMap<TicketStatus, Integer> map = new java.util.EnumMap<>(TicketStatus.class);
+                while (rs.next()) {
+                    String statusStr = rs.getString("status");
+                    int cnt = rs.getInt("cnt");
+                    if (statusStr != null) {
+                        map.put(TicketStatus.valueOf(statusStr.toUpperCase()), cnt);
+                    }
+                }
+                return map;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count tickets by status for event {}", eventId, e);
+            return Map.of();
+        }
+    }
+
+    private void bindEvent(PreparedStatement ps, Event event, boolean includeId) throws SQLException {
+        ps.setString(1, event.getName());
+        ps.setString(2, event.getType() != null ? event.getType().name() : null);
+        ps.setString(3, event.getDescription());
+        ps.setObject(4, event.getStartDate());
+        ps.setObject(5, event.getEndDate());
+        ps.setString(6, event.getLocation());
+        ps.setString(7, event.getStatus() != null ? event.getStatus().name() : EventStatus.SCHEDULED.name());
+        ps.setObject(8, event.getCapacity());
+        ps.setBytes(9, event.getImageData());
+        if (includeId) {
+            ps.setLong(10, event.getId());
+        }
+    }
+
+    private Event mapEvent(ResultSet rs) throws SQLException {
+        long id = rs.getLong("id");
+        String name = rs.getString("name");
+        String typeStr = rs.getString("type");
+        EventType type = typeStr != null ? EventType.valueOf(typeStr.toUpperCase()) : null;
+        String description = rs.getString("description");
+        LocalDate startDate = rs.getDate("start_date") != null ? rs.getDate("start_date").toLocalDate() : null;
+        LocalDate endDate = rs.getDate("end_date") != null ? rs.getDate("end_date").toLocalDate() : null;
+        String location = rs.getString("location");
+        String statusStr = rs.getString("status");
+        EventStatus status = statusStr != null ? EventStatus.valueOf(statusStr.toUpperCase()) : null;
+        Integer capacity = rs.getObject("capacity") != null ? rs.getInt("capacity") : null;
+        byte[] imageData = rs.getBytes("image_data");
+        LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
+        LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
+        return new Event(id, name, type, description, startDate, endDate, location, status, capacity, imageData, createdAt, updatedAt);
+    }
 }
 
