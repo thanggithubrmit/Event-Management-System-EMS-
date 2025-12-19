@@ -5,7 +5,9 @@ import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.filters.TicketFilter;
 import com.groupX.ems.repositories.TicketRepository;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -50,6 +52,19 @@ public class TicketService {
 
     public List<Ticket> findTicketsBySession(long sessionId) {
         return ticketRepository.findTicketsBySession(sessionId);
+    }
+
+    // ===== Event Admin support =====
+    public long countActiveRegistrations() {
+        return ticketRepository.countByStatuses(List.of(TicketStatus.ACTIVE, TicketStatus.USED));
+    }
+
+    public List<Ticket> findTicketsForAdmin(Long eventId, TicketStatus status, LocalDate from, LocalDate to) {
+        return ticketRepository.findForAdmin(eventId, status, from, to);
+    }
+
+    public Map<Long, Integer> countRegisteredBySessionIds(List<Long> sessionIds) {
+        return ticketRepository.countRegisteredBySessionIds(sessionIds);
     }
 }
 

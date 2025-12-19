@@ -63,5 +63,9 @@ public class PresenterService {
             return List.of();
         }
     }
+
+    public void updatePresenterProfile(long presenterId, String bio, com.groupX.ems.models.enums.PresenterRole presenterRole) {
+        presenterRepository.updatePresenterProfile(presenterId, bio, presenterRole);
+    }
 }
 

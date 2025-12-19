@@ -21,6 +21,8 @@ public class EventViewModel {
     private final StringProperty subtitle = new SimpleStringProperty();
     private final StringProperty eventType = new SimpleStringProperty();
     private final StringProperty dateRange = new SimpleStringProperty();
+    private final StringProperty startDateText = new SimpleStringProperty();
+    private final StringProperty endDateText = new SimpleStringProperty();
     private final StringProperty location = new SimpleStringProperty();
     private final IntegerProperty registeredCount = new SimpleIntegerProperty();
     private final IntegerProperty capacity = new SimpleIntegerProperty();
@@ -67,6 +69,10 @@ public class EventViewModel {
         this.name.set(name);
     }
 
+    public StringProperty nameProperty() {
+        return name;
+    }
+
     public String getType() {
         return eventType.get();
     }
@@ -89,6 +95,10 @@ public class EventViewModel {
 
     public void setLocation(String location) {
         this.location.set(location);
+    }
+
+    public StringProperty locationProperty() {
+        return location;
     }
 
     public String getStatus() {
@@ -121,6 +131,8 @@ public class EventViewModel {
                 ? event.getStartDate() + " - " + event.getEndDate()
                 : "";
         vm.dateRange.set(dateRange);
+        vm.startDateText.set(event.getStartDate() != null ? event.getStartDate().toString() : "");
+        vm.endDateText.set(event.getEndDate() != null ? event.getEndDate().toString() : "");
         vm.location.set(event.getLocation() != null ? event.getLocation() : "");
         int cap = event.getCapacity() != null ? event.getCapacity() : 0;
         vm.capacity.set(cap);
@@ -130,6 +142,22 @@ public class EventViewModel {
         vm.status.set(vm.statusText.get());
         vm.availabilityText.set("View");
         return vm;
+    }
+
+    public String getStartDateText() {
+        return startDateText.get();
+    }
+
+    public StringProperty startDateTextProperty() {
+        return startDateText;
+    }
+
+    public String getEndDateText() {
+        return endDateText.get();
+    }
+
+    public StringProperty endDateTextProperty() {
+        return endDateText;
     }
 
     public String getSubtitle() {
@@ -178,6 +206,12 @@ public class EventViewModel {
 
     public DoubleProperty capacityRatioProperty() {
         return capacityRatio;
+    }
+
+    @Override
+    public String toString() {
+        String n = getName();
+        return n != null ? n : "";
     }
 }
 

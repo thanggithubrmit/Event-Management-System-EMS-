@@ -40,5 +40,9 @@ public class PresenterController {
     public List<Event> getPastEventsLimited(long presenterId, int limit) {
         return eventService.findEventsForPresenterLimited(presenterId, limit);
     }
+
+    public void updatePresenterProfile(long presenterId, String bio, com.groupX.ems.models.enums.PresenterRole presenterRole) {
+        presenterService.updatePresenterProfile(presenterId, bio, presenterRole);
+    }
 }
 

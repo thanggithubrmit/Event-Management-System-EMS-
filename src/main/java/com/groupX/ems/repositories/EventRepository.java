@@ -7,12 +7,12 @@ package com.groupX.ems.repositories;
 import com.groupX.ems.models.Event;
 import com.groupX.ems.models.enums.EventStatus;
 import com.groupX.ems.models.enums.EventType;
-import com.groupX.ems.models.filters.EventFilter;
 import com.groupX.ems.models.enums.TicketStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -51,11 +51,7 @@ public class EventRepository {
     }
 
     public List<Event> findAll() {
-        return findAllPublicEvents();
-    }
-
-    public List<Event> findAllPublicEvents() {
-        return findPublicEventsByFilter(new EventFilter(null, null, null, null, false, null));
+        return findAllEvents();
     }
 
     public List<Event> findAllEvents() {
@@ -73,15 +69,107 @@ public class EventRepository {
         }
     }
 
+    public long countAll() {
+        String sql = "SELECT COUNT(*) FROM events";
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count events", e);
+            return 0L;
+        }
+    }
+
+    public long countUpcoming(LocalDate fromDate) {
+        String sql = """
+                SELECT COUNT(*)
+                FROM events e
+                WHERE e.status IN ('SCHEDULED','ONGOING')
+                  AND (?::date IS NULL OR e.start_date >= ?::date)
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            Date d = fromDate != null ? Date.valueOf(fromDate) : null;
+            ps.setDate(1, d);
+            ps.setDate(2, d);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count upcoming events from {}", fromDate, e);
+            return 0L;
+        }
+    }
+
+    public List<Event> findByFilters(EventType type, EventStatus status) {
+        return findByFilters(type, status, null);
+    }
+
+    public List<Event> findByFilters(EventType type, EventStatus status, String searchText) {
+        String sql = """
+                SELECT e.*
+                FROM events e
+                WHERE (? IS NULL OR e.type = ?::event_type)
+                  AND (? IS NULL OR e.status = ?::event_status)
+                  AND (
+                        ?::text IS NULL
+                        OR ?::text = ''
+                        OR LOWER(e.name) LIKE LOWER(?::text)
+                        OR LOWER(COALESCE(e.location,'')) LIKE LOWER(?::text)
+                  )
+                ORDER BY e.start_date ASC, e.id ASC
+                """;
+        String s = searchText != null ? searchText.trim() : null;
+        String pattern = (s != null && !s.isBlank()) ? "%" + s + "%" : null;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, type != null ? type.name() : null);
+            ps.setString(2, type != null ? type.name() : null);
+            ps.setString(3, status != null ? status.name() : null);
+            ps.setString(4, status != null ? status.name() : null);
+            ps.setString(5, s);
+            ps.setString(6, s);
+            ps.setString(7, pattern);
+            ps.setString(8, pattern);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<Event> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    results.add(mapEvent(rs));
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to filter events type={} status={} search={}", type, status, searchText, e);
+            return List.of();
+        }
+    }
+
+    public void deleteByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return;
+        }
+        String sql = "DELETE FROM events WHERE id = ANY (?)";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setArray(1, connection.createArrayOf("bigint", ids.toArray()));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to delete events by ids {}", ids, e);
+            throw new RuntimeException("Could not delete events", e);
+        }
+    }
+
     public List<Event> findPublicEvents(String eventType,
                                         LocalDate startDate,
                                         LocalDate endDate,
                                         String location,
                                         boolean onlyAvailable) {
-        return findPublicEventsByFilter(new EventFilter(eventType, startDate, endDate, location, onlyAvailable, null));
+        return findPublicEvents(eventType, startDate, endDate, location, onlyAvailable, null);
     }
 
-    public List<Event> findPublicEventsByFilter(EventFilter filter) {
+    public List<Event> findPublicEvents(String eventType,
+                                        LocalDate startDate,
+                                        LocalDate endDate,
+                                        String location,
+                                        boolean onlyAvailable,
+                                        String searchText) {
         String sql = """
                 SELECT e.*
                 FROM events e
@@ -124,13 +212,6 @@ public class EventRepository {
                   )
                 ORDER BY e.start_date ASC, e.id ASC
                 """;
-        String eventType = filter != null ? filter.eventType() : null;
-        LocalDate startDate = filter != null ? filter.startDate() : null;
-        LocalDate endDate = filter != null ? filter.endDate() : null;
-        String location = filter != null ? filter.location() : null;
-        String searchText = filter != null ? filter.searchText() : null;
-        boolean onlyAvailable = filter != null && filter.onlyAvailable();
-
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             // type
             ps.setString(1, eventType);
@@ -177,10 +258,6 @@ public class EventRepository {
             return createEvent(event);
         }
         return updateEvent(event);
-    }
-
-    public void delete(long id) {
-        deleteEvent(id);
     }
 
     public Event createEvent(Event event) {

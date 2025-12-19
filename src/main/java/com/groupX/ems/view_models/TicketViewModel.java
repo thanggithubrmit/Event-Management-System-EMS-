@@ -1,5 +1,9 @@
 package com.groupX.ems.view_models;
 
+/**
+ * @author 13
+ */
+
 import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.TicketType;
 
@@ -11,6 +15,10 @@ public class TicketViewModel {
     private TicketType type;
     private TicketStatus status;
     private BigDecimal price;
+    private String attendeeName;
+    private String eventName;
+    private String sessionTitle;
+    private String registrationDate;
 
     public TicketViewModel() {
     }
@@ -21,6 +29,20 @@ public class TicketViewModel {
         this.type = type;
         this.status = status;
         this.price = price;
+    }
+
+    public TicketViewModel(long id,
+                           String attendeeName,
+                           String eventName,
+                           String sessionTitle,
+                           TicketStatus status,
+                           String registrationDate) {
+        this.id = id;
+        this.attendeeName = attendeeName;
+        this.eventName = eventName;
+        this.sessionTitle = sessionTitle;
+        this.status = status;
+        this.registrationDate = registrationDate;
     }
 
     public long getId() {
@@ -61,6 +83,38 @@ public class TicketViewModel {
 
     public void setPrice(BigDecimal price) {
         this.price = price;
+    }
+
+    public String getAttendeeName() {
+        return attendeeName;
+    }
+
+    public void setAttendeeName(String attendeeName) {
+        this.attendeeName = attendeeName;
+    }
+
+    public String getEventName() {
+        return eventName;
+    }
+
+    public void setEventName(String eventName) {
+        this.eventName = eventName;
+    }
+
+    public String getSessionTitle() {
+        return sessionTitle;
+    }
+
+    public void setSessionTitle(String sessionTitle) {
+        this.sessionTitle = sessionTitle;
+    }
+
+    public String getRegistrationDate() {
+        return registrationDate;
+    }
+
+    public void setRegistrationDate(String registrationDate) {
+        this.registrationDate = registrationDate;
     }
 }
 

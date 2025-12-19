@@ -23,7 +23,7 @@ public class AuthService {
     public Optional<Person> login(String username, String rawPassword) {
         Optional<Person> personOpt = authRepository.login(username, rawPassword);
         personOpt.ifPresent(person ->
-                LocalStorageUtil.saveCurrentUser(person.getId(), person.getUsername(), person.getRole()));
+                LocalStorageUtil.saveCurrentUser(person.getId(), person.getFullName(), person.getUsername(), person.getRole()));
         return personOpt;
     }
 
@@ -36,7 +36,7 @@ public class AuthService {
                            String role) {
         validateRegistration(fullName, email, username, rawPassword, role);
         Person person = authRepository.registerAccount(fullName, dob, email, phone, username, rawPassword, role);
-        LocalStorageUtil.saveCurrentUser(person.getId(), person.getUsername(), person.getRole());
+        LocalStorageUtil.saveCurrentUser(person.getId(), person.getFullName(), person.getUsername(), person.getRole());
         return person;
     }
 

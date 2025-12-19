@@ -126,6 +126,24 @@ public class PresenterRepository {
         }
     }
 
+    public void updatePresenterProfile(long presenterId, String bio, PresenterRole presenterRole) {
+        String sql = """
+                UPDATE presenters
+                   SET bio = ?,
+                       role = ?::presenter_role
+                 WHERE person_id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, bio);
+            ps.setString(2, presenterRole != null ? presenterRole.name() : PresenterRole.OTHER.name());
+            ps.setLong(3, presenterId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to update presenter profile {}", presenterId, e);
+            throw new RuntimeException("Could not update presenter profile", e);
+        }
+    }
+
     public int getSessionCount(long presenterId) {
         String sql = """
                 SELECT COUNT(DISTINCT sp.session_id)

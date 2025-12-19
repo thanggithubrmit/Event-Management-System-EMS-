@@ -7,6 +7,7 @@ package com.groupX.ems.controllers;
 import com.groupX.ems.models.Event;
 import com.groupX.ems.models.Presenter;
 import com.groupX.ems.models.Session;
+import com.groupX.ems.models.enums.PresenterRole;
 
 import java.util.List;
 import java.util.Objects;
@@ -34,6 +35,15 @@ public class PresenterControllerAPI {
 
     public List<Event> getPastEventsLimited(long presenterId, int limit) {
         return presenterController.getPastEventsLimited(presenterId, limit);
+    }
+
+    public boolean updatePresenterProfile(long presenterId, String bio, PresenterRole presenterRole) {
+        try {
+            presenterController.updatePresenterProfile(presenterId, bio, presenterRole);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }
 

@@ -33,6 +33,19 @@ public class SessionService {
         return sessionRepository.findByEventId(eventId);
     }
 
+    // ===== Event Admin support =====
+    public long countActiveSessions() {
+        return sessionRepository.countActive();
+    }
+
+    public Session saveOrUpdateSession(Session session) {
+        return sessionRepository.save(session);
+    }
+
+    public void deleteSessionsByIds(List<Long> ids) {
+        sessionRepository.deleteByIds(ids);
+    }
+
     public Session save(Session session) {
         return sessionRepository.save(session);
     }

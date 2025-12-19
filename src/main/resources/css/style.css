@@ -270,6 +270,14 @@ TextField, PasswordField, ComboBox {
     -fx-translate-y: -70;
 }
 
+/* Badge for headers/forms (no translate offsets) */
+.role-badge {
+    -fx-background-color: rgba(79,70,229,0.9);
+    -fx-text-fill: white;
+    -fx-padding: 4 10;
+    -fx-background-radius: 999;
+}
+
 .footer {
     -fx-background-color: #020617;
     -fx-padding: 10 16;

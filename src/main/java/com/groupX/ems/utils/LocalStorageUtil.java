@@ -16,10 +16,11 @@ public final class LocalStorageUtil {
     private LocalStorageUtil() {
     }
 
-    public static void saveCurrentUser(long personId, String username, Role role) {
+    public static void saveCurrentUser(long personId, String fullName, String username, Role role) {
         try {
             Files.createDirectories(STORAGE_PATH.getParent());
             List<String> lines = List.of(
+                    "FullName: " + (fullName != null ? fullName : ""),
                     "Username: " + username,
                     "PersonId: " + personId,
                     "Role: " + role.name()
@@ -28,6 +29,10 @@ public final class LocalStorageUtil {
         } catch (IOException e) {
             // In skeleton mode, ignore or log if desired.
         }
+    }
+
+    public static void saveCurrentUser(long personId, String username, Role role) {
+        saveCurrentUser(personId, null, username, role);
     }
 
     public static void clearCurrentUser() {
@@ -46,11 +51,14 @@ public final class LocalStorageUtil {
         }
         try {
             List<String> lines = Files.readAllLines(STORAGE_PATH);
+            String fullName = null;
             String username = null;
             Long personId = null;
             Role role = Role.VISITOR;
             for (String line : lines) {
-                if (line.startsWith("Username:")) {
+                if (line.startsWith("FullName:")) {
+                    fullName = line.replace("FullName:", "").trim();
+                } else if (line.startsWith("Username:")) {
                     username = line.replace("Username:", "").trim();
                 } else if (line.startsWith("PersonId:")) {
                     personId = Long.parseLong(line.replace("PersonId:", "").trim());
@@ -63,7 +71,7 @@ public final class LocalStorageUtil {
                 }
             }
             if (username != null && personId != null) {
-                return Optional.of(new CurrentUserContext(personId, username, role));
+                return Optional.of(new CurrentUserContext(personId, fullName, username, role));
             }
         } catch (Exception e) {
             // In skeleton mode, ignore or log if desired.
@@ -77,7 +85,7 @@ public final class LocalStorageUtil {
                 .orElse(Role.VISITOR);
     }
 
-    public record CurrentUserContext(long personId, String username, Role role) {
+    public record CurrentUserContext(long personId, String fullName, String username, Role role) {
     }
 }
 

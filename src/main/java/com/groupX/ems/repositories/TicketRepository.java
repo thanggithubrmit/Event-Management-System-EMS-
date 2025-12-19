@@ -5,6 +5,7 @@ package com.groupX.ems.repositories;
  */
 
 import com.groupX.ems.models.Ticket;
+import com.groupX.ems.models.TicketQrCode;
 import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.models.filters.TicketFilter;
@@ -17,11 +18,13 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 public class TicketRepository {
 
@@ -33,54 +36,235 @@ public class TicketRepository {
     }
 
     public Ticket createTicket(Ticket ticket) {
-        String sql = """
-                INSERT INTO tickets (ticket_type, price, status, attendee_id, session_id, qr_code_data)
-                VALUES (?::ticket_type, ?, ?::ticket_status, ?, ?, ?)
+        String insertTicket = """
+                INSERT INTO tickets (ticket_type, price, status, attendee_id, session_id)
+                VALUES (?::ticket_type, ?, ?::ticket_status, ?, ?)
                 """;
-        try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        String insertQr = """
+                INSERT INTO ticket_qr_codes (ticket_id, qr_code_data, code_string, status, expires_at)
+                VALUES (?, ?, ?, ?::ticket_status, ?)
+                """;
+        try {
+            connection.setAutoCommit(false);
             TicketType type = ticket.getType() != null ? ticket.getType() : TicketType.STANDARD;
             TicketStatus status = ticket.getStatus() != null ? ticket.getStatus() : TicketStatus.ACTIVE;
-            ps.setString(1, type.name());
-            ps.setBigDecimal(2, ticket.getPrice() != null ? ticket.getPrice() : BigDecimal.ZERO);
-            ps.setString(3, status.name());
-            ps.setLong(4, ticket.getAttendeeId());
-            ps.setLong(5, ticket.getSessionId());
-            ps.setBytes(6, ticket.getQrCodeData() != null ? ticket.getQrCodeData() : new byte[0]);
-            ps.executeUpdate();
-            try (ResultSet keys = ps.getGeneratedKeys()) {
-                if (keys.next()) {
-                    ticket.setId(keys.getLong(1));
+
+            try (PreparedStatement ps = connection.prepareStatement(insertTicket, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, type.name());
+                ps.setBigDecimal(2, ticket.getPrice() != null ? ticket.getPrice() : BigDecimal.ZERO);
+                ps.setString(3, status.name());
+                ps.setLong(4, ticket.getAttendeeId());
+                ps.setLong(5, ticket.getSessionId());
+                ps.executeUpdate();
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        ticket.setId(keys.getLong(1));
+                    }
                 }
             }
+
+            // Create QR row (placeholder image bytes; code_string is UUID)
+            byte[] qrBytes = ticket.getQrCodeData() != null ? ticket.getQrCodeData() : "QR_PLACEHOLDER".getBytes();
+            String codeString = UUID.randomUUID().toString();
+            // Default expiry: 30 days
+            LocalDateTime expiresAt = LocalDateTime.now().plusDays(30);
+
+            try (PreparedStatement ps = connection.prepareStatement(insertQr)) {
+                ps.setLong(1, ticket.getId());
+                ps.setBytes(2, qrBytes);
+                ps.setString(3, codeString);
+                ps.setString(4, status.name());
+                ps.setTimestamp(5, Timestamp.valueOf(expiresAt));
+                ps.executeUpdate();
+            }
+
+            TicketQrCode qr = new TicketQrCode(0, ticket.getId(), qrBytes, codeString, status, expiresAt, null, LocalDateTime.now());
+            ticket.setQrCode(qr);
+
+            connection.commit();
             return ticket;
         } catch (SQLException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException ex) {
+                LOGGER.warn("Failed to rollback ticket create", ex);
+            }
             LOGGER.error("Failed to create ticket for attendee {} session {}", ticket.getAttendeeId(), ticket.getSessionId(), e);
             throw new RuntimeException("Could not create ticket", e);
+        } finally {
+            try {
+                connection.setAutoCommit(true);
+            } catch (SQLException e) {
+                LOGGER.warn("Failed to reset autocommit", e);
+            }
         }
     }
 
     public void updateTicketStatus(long ticketId, TicketStatus status) {
-        String sql = """
+        String updateTicket = """
                 UPDATE tickets
-                SET status = ?::ticket_status,
-                    used_at = CASE WHEN ?::ticket_status = 'USED' THEN NOW() ELSE used_at END,
-                    cancelled_at = CASE WHEN ?::ticket_status = 'CANCELLED' THEN NOW() ELSE cancelled_at END
-                WHERE id = ?
+                   SET status = ?::ticket_status,
+                       cancelled_at = CASE WHEN ?::ticket_status = 'CANCELLED' THEN NOW() ELSE cancelled_at END
+                 WHERE id = ?
                 """;
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setString(1, status.name());
-            ps.setString(2, status.name());
-            ps.setString(3, status.name());
-            ps.setLong(4, ticketId);
-            ps.executeUpdate();
+        String updateQr = """
+                UPDATE ticket_qr_codes
+                   SET status = ?::ticket_status,
+                       used_at = CASE WHEN ?::ticket_status = 'USED' THEN NOW() ELSE used_at END
+                 WHERE ticket_id = ?
+                """;
+        try {
+            connection.setAutoCommit(false);
+            try (PreparedStatement ps = connection.prepareStatement(updateTicket)) {
+                ps.setString(1, status.name());
+                ps.setString(2, status.name());
+                ps.setLong(3, ticketId);
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = connection.prepareStatement(updateQr)) {
+                ps.setString(1, status.name());
+                ps.setString(2, status.name());
+                ps.setLong(3, ticketId);
+                ps.executeUpdate();
+            }
+            connection.commit();
         } catch (SQLException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException ex) {
+                LOGGER.warn("Failed to rollback ticket status update", ex);
+            }
             LOGGER.error("Failed to update ticket status {}", ticketId, e);
             throw new RuntimeException("Could not update ticket status", e);
+        } finally {
+            try {
+                connection.setAutoCommit(true);
+            } catch (SQLException e) {
+                LOGGER.warn("Failed to reset autocommit", e);
+            }
+        }
+    }
+
+    public long countByStatus(TicketStatus status) {
+        String sql = "SELECT COUNT(*) FROM tickets WHERE status = ?::ticket_status";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, status != null ? status.name() : TicketStatus.ACTIVE.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count tickets by status {}", status, e);
+            return 0L;
+        }
+    }
+
+    public long countByStatuses(List<TicketStatus> statuses) {
+        if (statuses == null || statuses.isEmpty()) {
+            return 0L;
+        }
+        String sql = "SELECT COUNT(*) FROM tickets WHERE status = ANY (?::ticket_status[])";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            String[] values = statuses.stream().map(Enum::name).toArray(String[]::new);
+            ps.setArray(1, connection.createArrayOf("ticket_status", values));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count tickets by statuses {}", statuses, e);
+            return 0L;
+        }
+    }
+
+    public List<Ticket> findForAdmin(Long eventId, TicketStatus status, LocalDate dateFrom, LocalDate dateTo) {
+        String sql = """
+                SELECT t.*,
+                       q.qr_code_data AS qr_code_data,
+                       q.used_at AS used_at,
+                       q.id AS qr_id,
+                       q.code_string AS qr_code_string,
+                       q.status AS qr_status,
+                       q.expires_at AS qr_expires_at,
+                       q.created_at AS qr_created_at
+                FROM tickets t
+                JOIN sessions s ON s.id = t.session_id
+                JOIN events e ON e.id = s.event_id
+                LEFT JOIN LATERAL (
+                    SELECT q1.*
+                    FROM ticket_qr_codes q1
+                    WHERE q1.ticket_id = t.id
+                    ORDER BY q1.created_at DESC
+                    LIMIT 1
+                ) q ON TRUE
+                WHERE (?::bigint IS NULL OR e.id = ?::bigint)
+                  AND (?::text IS NULL OR t.status = ?::ticket_status)
+                  AND (?::date IS NULL OR q.created_at::date >= ?::date)
+                  AND (?::date IS NULL OR q.created_at::date <= ?::date)
+                ORDER BY q.created_at DESC NULLS LAST, t.id DESC
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setObject(1, eventId);
+            ps.setObject(2, eventId);
+            ps.setString(3, status != null ? status.name() : null);
+            ps.setString(4, status != null ? status.name() : null);
+            java.sql.Date from = dateFrom != null ? java.sql.Date.valueOf(dateFrom) : null;
+            java.sql.Date to = dateTo != null ? java.sql.Date.valueOf(dateTo) : null;
+            ps.setDate(5, from);
+            ps.setDate(6, from);
+            ps.setDate(7, to);
+            ps.setDate(8, to);
+            return queryTickets(ps);
+        } catch (SQLException e) {
+            LOGGER.error("Failed to query tickets for admin", e);
+            return List.of();
+        }
+    }
+
+    public Map<Long, Integer> countRegisteredBySessionIds(List<Long> sessionIds) {
+        if (sessionIds == null || sessionIds.isEmpty()) {
+            return Map.of();
+        }
+        String sql = """
+                SELECT t.session_id, COUNT(*) AS cnt
+                FROM tickets t
+                WHERE t.session_id = ANY (?)
+                  AND t.status IN ('ACTIVE','USED')
+                GROUP BY t.session_id
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setArray(1, connection.createArrayOf("bigint", sessionIds.toArray()));
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.HashMap<Long, Integer> map = new java.util.HashMap<>();
+                while (rs.next()) {
+                    map.put(rs.getLong("session_id"), rs.getInt("cnt"));
+                }
+                return map;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count registered by session ids {}", sessionIds, e);
+            return Map.of();
         }
     }
 
     public Optional<Ticket> findById(long id) {
-        String sql = "SELECT * FROM tickets WHERE id = ?";
+        String sql = """
+                SELECT t.*,
+                       q.qr_code_data AS qr_code_data,
+                       q.used_at AS used_at,
+                       q.id AS qr_id,
+                       q.code_string AS qr_code_string,
+                       q.status AS qr_status,
+                       q.expires_at AS qr_expires_at,
+                       q.created_at AS qr_created_at
+                FROM tickets t
+                LEFT JOIN LATERAL (
+                    SELECT q1.*
+                    FROM ticket_qr_codes q1
+                    WHERE q1.ticket_id = t.id
+                    ORDER BY q1.created_at DESC
+                    LIMIT 1
+                ) q ON TRUE
+                WHERE t.id = ?
+                """;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -96,9 +280,23 @@ public class TicketRepository {
 
     public List<Ticket> findTicketsByAttendee(long attendeeId, TicketFilter filter) {
         String sql = """
-                SELECT t.*
+                SELECT t.*,
+                       q.qr_code_data AS qr_code_data,
+                       q.used_at AS used_at,
+                       q.id AS qr_id,
+                       q.code_string AS qr_code_string,
+                       q.status AS qr_status,
+                       q.expires_at AS qr_expires_at,
+                       q.created_at AS qr_created_at
                 FROM tickets t
                 JOIN sessions s ON s.id = t.session_id
+                LEFT JOIN LATERAL (
+                    SELECT q1.*
+                    FROM ticket_qr_codes q1
+                    WHERE q1.ticket_id = t.id
+                    ORDER BY q1.created_at DESC
+                    LIMIT 1
+                ) q ON TRUE
                 WHERE t.attendee_id = ?
                   AND (? IS NULL OR t.ticket_type = ?::ticket_type)
                   AND (? IS NULL OR t.status = ?::ticket_status)
@@ -129,9 +327,23 @@ public class TicketRepository {
 
     public List<Ticket> findTicketsByEvent(long eventId) {
         String sql = """
-                SELECT t.*
+                SELECT t.*,
+                       q.qr_code_data AS qr_code_data,
+                       q.used_at AS used_at,
+                       q.id AS qr_id,
+                       q.code_string AS qr_code_string,
+                       q.status AS qr_status,
+                       q.expires_at AS qr_expires_at,
+                       q.created_at AS qr_created_at
                 FROM tickets t
                 JOIN sessions s ON s.id = t.session_id
+                LEFT JOIN LATERAL (
+                    SELECT q1.*
+                    FROM ticket_qr_codes q1
+                    WHERE q1.ticket_id = t.id
+                    ORDER BY q1.created_at DESC
+                    LIMIT 1
+                ) q ON TRUE
                 WHERE s.event_id = ?
                 ORDER BY t.id ASC
                 """;
@@ -145,7 +357,26 @@ public class TicketRepository {
     }
 
     public List<Ticket> findTicketsBySession(long sessionId) {
-        String sql = "SELECT * FROM tickets WHERE session_id = ? ORDER BY id ASC";
+        String sql = """
+                SELECT t.*,
+                       q.qr_code_data AS qr_code_data,
+                       q.used_at AS used_at,
+                       q.id AS qr_id,
+                       q.code_string AS qr_code_string,
+                       q.status AS qr_status,
+                       q.expires_at AS qr_expires_at,
+                       q.created_at AS qr_created_at
+                FROM tickets t
+                LEFT JOIN LATERAL (
+                    SELECT q1.*
+                    FROM ticket_qr_codes q1
+                    WHERE q1.ticket_id = t.id
+                    ORDER BY q1.created_at DESC
+                    LIMIT 1
+                ) q ON TRUE
+                WHERE t.session_id = ?
+                ORDER BY t.id ASC
+                """;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, sessionId);
             return queryTickets(ps);
@@ -156,27 +387,73 @@ public class TicketRepository {
     }
 
     public int bulkGenerateTicketsForEvent(long eventId, TicketType type, BigDecimal price) {
-        String sql = """
-                INSERT INTO tickets (ticket_type, price, status, attendee_id, session_id, qr_code_data)
+        String insertTickets = """
+                INSERT INTO tickets (ticket_type, price, status, attendee_id, session_id)
                 SELECT ?::ticket_type,
                        ?,
                        'ACTIVE'::ticket_status,
                        sch.attendee_id,
-                       s.id,
-                       ''::bytea
+                       s.id
                 FROM schedules sch
                 JOIN sessions s ON s.id = sch.session_id
                 WHERE s.event_id = ?
                 ON CONFLICT (attendee_id, session_id) DO NOTHING
                 """;
-        try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setString(1, (type != null ? type : TicketType.STANDARD).name());
-            ps.setBigDecimal(2, price != null ? price : BigDecimal.ZERO);
-            ps.setLong(3, eventId);
-            return ps.executeUpdate();
+        String selectMissingQr = """
+                SELECT t.id
+                FROM tickets t
+                JOIN sessions s ON s.id = t.session_id
+                WHERE s.event_id = ?
+                  AND NOT EXISTS (SELECT 1 FROM ticket_qr_codes q WHERE q.ticket_id = t.id)
+                ORDER BY t.id ASC
+                """;
+        String insertQr = """
+                INSERT INTO ticket_qr_codes (ticket_id, qr_code_data, code_string, status, expires_at)
+                VALUES (?, ?, ?, 'ACTIVE'::ticket_status, ?)
+                """;
+        try {
+            connection.setAutoCommit(false);
+            int inserted;
+            try (PreparedStatement ps = connection.prepareStatement(insertTickets)) {
+                ps.setString(1, (type != null ? type : TicketType.STANDARD).name());
+                ps.setBigDecimal(2, price != null ? price : BigDecimal.ZERO);
+                ps.setLong(3, eventId);
+                inserted = ps.executeUpdate();
+            }
+
+            // Create QR rows for any tickets missing them
+            try (PreparedStatement psSel = connection.prepareStatement(selectMissingQr)) {
+                psSel.setLong(1, eventId);
+                try (ResultSet rs = psSel.executeQuery()) {
+                    while (rs.next()) {
+                        long ticketId = rs.getLong("id");
+                        try (PreparedStatement psIns = connection.prepareStatement(insertQr)) {
+                            psIns.setLong(1, ticketId);
+                            psIns.setBytes(2, "QR_PLACEHOLDER".getBytes());
+                            psIns.setString(3, UUID.randomUUID().toString());
+                            psIns.setTimestamp(4, Timestamp.valueOf(LocalDateTime.now().plusDays(30)));
+                            psIns.executeUpdate();
+                        }
+                    }
+                }
+            }
+
+            connection.commit();
+            return inserted;
         } catch (SQLException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException ex) {
+                LOGGER.warn("Failed to rollback bulk ticket generation", ex);
+            }
             LOGGER.error("Failed to bulk generate tickets for event {}", eventId, e);
             throw new RuntimeException("Could not generate tickets", e);
+        } finally {
+            try {
+                connection.setAutoCommit(true);
+            } catch (SQLException e) {
+                LOGGER.warn("Failed to reset autocommit", e);
+            }
         }
     }
 
@@ -200,7 +477,25 @@ public class TicketRepository {
     }
     // Backward-compat skeleton
     public List<Ticket> findAll() {
-        String sql = "SELECT * FROM tickets ORDER BY id ASC";
+        String sql = """
+                SELECT t.*,
+                       q.qr_code_data AS qr_code_data,
+                       q.used_at AS used_at,
+                       q.id AS qr_id,
+                       q.code_string AS qr_code_string,
+                       q.status AS qr_status,
+                       q.expires_at AS qr_expires_at,
+                       q.created_at AS qr_created_at
+                FROM tickets t
+                LEFT JOIN LATERAL (
+                    SELECT q1.*
+                    FROM ticket_qr_codes q1
+                    WHERE q1.ticket_id = t.id
+                    ORDER BY q1.created_at DESC
+                    LIMIT 1
+                ) q ON TRUE
+                ORDER BY t.id ASC
+                """;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             return queryTickets(ps);
         } catch (SQLException e) {
@@ -246,10 +541,27 @@ public class TicketRepository {
         TicketStatus status = statusStr != null ? TicketStatus.valueOf(statusStr.toUpperCase()) : null;
         long attendeeId = rs.getLong("attendee_id");
         long sessionId = rs.getLong("session_id");
-        byte[] qr = rs.getBytes("qr_code_data");
-        LocalDateTime usedAt = rs.getTimestamp("used_at") != null ? rs.getTimestamp("used_at").toLocalDateTime() : null;
         LocalDateTime cancelledAt = rs.getTimestamp("cancelled_at") != null ? rs.getTimestamp("cancelled_at").toLocalDateTime() : null;
-        return new Ticket(id, type, price, status, attendeeId, sessionId, qr, usedAt, cancelledAt);
+        Ticket ticket = new Ticket(id, type, price, status, attendeeId, sessionId, null, null, cancelledAt);
+
+        // Optional QR (joined columns)
+        try {
+            long qrId = rs.getLong("qr_id");
+            if (!rs.wasNull()) {
+                byte[] qrBytes = rs.getBytes("qr_code_data");
+                String codeString = rs.getString("qr_code_string");
+                String qrStatusStr = rs.getString("qr_status");
+                TicketStatus qrStatus = qrStatusStr != null ? TicketStatus.valueOf(qrStatusStr.toUpperCase()) : null;
+                LocalDateTime expiresAt = rs.getTimestamp("qr_expires_at") != null ? rs.getTimestamp("qr_expires_at").toLocalDateTime() : null;
+                LocalDateTime usedAt = rs.getTimestamp("used_at") != null ? rs.getTimestamp("used_at").toLocalDateTime() : null;
+                LocalDateTime createdAt = rs.getTimestamp("qr_created_at") != null ? rs.getTimestamp("qr_created_at").toLocalDateTime() : null;
+                TicketQrCode qr = new TicketQrCode(qrId, id, qrBytes, codeString, qrStatus, expiresAt, usedAt, createdAt);
+                ticket.setQrCode(qr);
+            }
+        } catch (SQLException ignored) {
+            // No QR columns in this query
+        }
+        return ticket;
     }
 }
 

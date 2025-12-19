@@ -103,9 +103,39 @@ public class SessionRepository {
         return querySessions(sql, ps -> {});
     }
 
+    public long countActive() {
+        String sql = """
+                SELECT COUNT(*)
+                FROM sessions s
+                WHERE s.status IN ('SCHEDULED','ONGOING')
+                  AND s.end_time >= NOW()
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count active sessions", e);
+            return 0L;
+        }
+    }
+
     public List<Session> findByEventId(long eventId) {
         String sql = "SELECT * FROM sessions WHERE event_id = ? ORDER BY start_time ASC";
         return querySessions(sql, ps -> ps.setLong(1, eventId));
+    }
+
+    public void deleteByIds(List<Long> sessionIds) {
+        if (sessionIds == null || sessionIds.isEmpty()) {
+            return;
+        }
+        String sql = "DELETE FROM sessions WHERE id = ANY (?)";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setArray(1, connection.createArrayOf("bigint", sessionIds.toArray()));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to delete sessions by ids {}", sessionIds, e);
+            throw new RuntimeException("Could not delete sessions", e);
+        }
     }
 
     public List<Session> findByAttendee(long attendeeId) {

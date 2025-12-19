@@ -5,180 +5,152 @@ package com.groupX.ems.controllers;
  */
 
 import com.groupX.ems.models.Event;
+import com.groupX.ems.models.Person;
 import com.groupX.ems.models.Session;
 import com.groupX.ems.models.Ticket;
+import com.groupX.ems.models.enums.EventStatus;
+import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.models.enums.TicketStatus;
-import com.groupX.ems.models.enums.TicketType;
-import com.groupX.ems.services.EventAdminService;
-import com.groupX.ems.view_models.EventViewModel;
-import com.groupX.ems.view_models.ReportViewModel;
-import com.groupX.ems.view_models.SessionViewModel;
-import com.groupX.ems.view_models.TicketViewModel;
+import com.groupX.ems.models.enums.SessionStatus;
+import com.groupX.ems.repositories.PersonRepository;
+import com.groupX.ems.services.EventService;
+import com.groupX.ems.services.ReportService;
+import com.groupX.ems.services.SessionService;
+import com.groupX.ems.services.TicketService;
 
-import java.math.BigDecimal;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 public class EventAdminController {
 
-    private final EventAdminService eventAdminService;
+    private final EventService eventService;
+    private final SessionService sessionService;
+    private final TicketService ticketService;
+    private final ReportService reportService;
+    private final PersonRepository personRepository;
 
-    public EventAdminController(EventAdminService eventAdminService) {
-        this.eventAdminService = Objects.requireNonNull(eventAdminService);
+    public EventAdminController(EventService eventService,
+                                SessionService sessionService,
+                                TicketService ticketService,
+                                ReportService reportService,
+                                PersonRepository personRepository) {
+        this.eventService = Objects.requireNonNull(eventService);
+        this.sessionService = Objects.requireNonNull(sessionService);
+        this.ticketService = Objects.requireNonNull(ticketService);
+        this.reportService = Objects.requireNonNull(reportService);
+        this.personRepository = Objects.requireNonNull(personRepository);
     }
 
-    public List<EventViewModel> loadAllEventsForAdmin() {
-        return eventAdminService.getAllEventsForAdmin().stream()
-                .map(this::toEventVm)
-                .toList();
+    public OverviewMetrics getOverviewMetrics() {
+        long totalEvents = eventService.countAllEvents();
+        long activeSessions = sessionService.countActiveSessions();
+        long totalRegistrations = ticketService.countActiveRegistrations();
+        long upcomingEvents = eventService.countUpcomingEvents(LocalDate.now());
+        return new OverviewMetrics(totalEvents, activeSessions, totalRegistrations, upcomingEvents);
     }
 
-    public EventViewModel createOrUpdateEvent(EventForm form, long adminPersonId) {
-        Event e = new Event();
-        e.setId(form.id());
-        e.setName(form.name());
-        e.setType(form.type());
-        e.setDescription(form.description());
-        e.setStartDate(form.startDate());
-        e.setEndDate(form.endDate());
-        e.setLocation(form.location());
-        e.setStatus(form.status());
-        e.setCapacity(form.capacity());
-        if (e.getId() <= 0) {
-            e = eventAdminService.createEvent(e, adminPersonId);
-        } else {
-            eventAdminService.updateEvent(e, adminPersonId);
+    public List<Event> findEventsForAdmin(EventType type, EventStatus status, String searchText) {
+        return eventService.findEventsByAdminFilters(type, status, searchText);
+    }
+
+    public Event createEvent(Event event) {
+        event.setId(0);
+        return eventService.saveOrUpdateEvent(event);
+    }
+
+    public Event updateEvent(Event event) {
+        return eventService.saveOrUpdateEvent(event);
+    }
+
+    public void deleteEvents(List<Long> eventIds) {
+        eventService.deleteEventsByIds(eventIds);
+    }
+
+    public List<Session> findSessionsForEvent(long eventId) {
+        return sessionService.findByEventId(eventId);
+    }
+
+    public Session createSession(Session session, long eventId) {
+        session.setId(0);
+        session.setEventId(eventId);
+        if (session.getStatus() == null) {
+            session.setStatus(SessionStatus.SCHEDULED);
         }
-        return toEventVm(e);
+        return sessionService.saveOrUpdateSession(session);
     }
 
-    public void deleteEvent(long eventId, long adminPersonId) {
-        eventAdminService.deleteEvent(eventId, adminPersonId);
+    public Session updateSession(Session session) {
+        return sessionService.saveOrUpdateSession(session);
     }
 
-    public List<SessionViewModel> loadSessionsForEvent(long eventId) {
-        return eventAdminService.getSessionsForEvent(eventId).stream()
-                .map(this::toSessionVm)
-                .toList();
+    public void deleteSessions(List<Long> sessionIds) {
+        sessionService.deleteSessionsByIds(sessionIds);
     }
 
-    public SessionViewModel createOrUpdateSession(SessionForm form, long adminPersonId) {
-        Session s = new Session();
-        s.setId(form.id());
-        s.setEventId(form.eventId());
-        s.setTitle(form.title());
-        s.setDescription(form.description());
-        s.setStartTime(form.startTime());
-        s.setEndTime(form.endTime());
-        s.setVenue(form.venue());
-        s.setCapacity(form.capacity());
-        s.setStatus(form.status());
-        s.setMaterialsNote(form.materialsNote());
+    public void assignPresenterToSession(long sessionId, long presenterId) {
+        sessionService.assignPresenterToSession(sessionId, presenterId);
+    }
 
-        if (s.getId() <= 0) {
-            s = eventAdminService.createSession(s, adminPersonId);
-        } else {
-            eventAdminService.updateSession(s, adminPersonId);
+    public List<Ticket> findTicketsForAdmin(Long eventId,
+                                            TicketStatus status,
+                                            LocalDate dateFrom,
+                                            LocalDate dateTo) {
+        return ticketService.findTicketsForAdmin(eventId, status, dateFrom, dateTo);
+    }
+
+    public void updateTicketStatus(long ticketId, TicketStatus newStatus) {
+        ticketService.updateTicketStatus(ticketId, newStatus);
+    }
+
+    public List<ReportRow> generateReport(String reportType,
+                                         Long eventId,
+                                         LocalDate dateFrom,
+                                         LocalDate dateTo) {
+        if ("Event Attendance".equalsIgnoreCase(reportType)) {
+            return reportService.buildEventAttendanceReport(eventId, dateFrom, dateTo).stream()
+                    .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
+                    .toList();
         }
-        return toSessionVm(s);
+        if ("Session Occupancy".equalsIgnoreCase(reportType)) {
+            return reportService.buildSessionOccupancyReport(eventId, dateFrom, dateTo).stream()
+                    .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
+                    .toList();
+        }
+        if ("Ticket Usage".equalsIgnoreCase(reportType)) {
+            return reportService.buildTicketUsageReport(eventId, dateFrom, dateTo).stream()
+                    .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
+                    .toList();
+        }
+        return List.of();
     }
 
-    public void deleteSession(long sessionId, long adminPersonId) {
-        eventAdminService.deleteSession(sessionId, adminPersonId);
+    public Optional<Person> findPerson(long personId) {
+        return personRepository.findById(personId);
     }
 
-    public void assignPresenter(long sessionId, long presenterId, long adminPersonId) {
-        eventAdminService.assignPresenterToSession(sessionId, presenterId, adminPersonId);
+    public Optional<Session> findSession(long sessionId) {
+        return sessionService.findById(sessionId);
     }
 
-    public void updateSessionSchedule(long sessionId, LocalDateTime start, LocalDateTime end, String venue, int capacity, long adminPersonId) {
-        eventAdminService.updateSessionSchedule(sessionId, start, end, venue, capacity, adminPersonId);
+    public Optional<Event> findEvent(long eventId) {
+        return eventService.findById(eventId);
     }
 
-    public int generateTicketsForEvent(long eventId, TicketType type, BigDecimal price, long adminPersonId) {
-        return eventAdminService.generateTicketsForEvent(eventId, type, price, adminPersonId);
+    public Map<Long, Integer> countRegisteredBySessionIds(List<Long> sessionIds) {
+        return ticketService.countRegisteredBySessionIds(sessionIds);
     }
 
-    public List<TicketViewModel> loadTicketsForEvent(long eventId) {
-        return eventAdminService.getTicketsForEvent(eventId).stream()
-                .map(this::toTicketVm)
-                .toList();
+    public record OverviewMetrics(long totalEvents,
+                                  long activeSessions,
+                                  long totalRegistrations,
+                                  long upcomingEvents) {
     }
 
-    public List<TicketViewModel> loadTicketsForSession(long sessionId) {
-        return eventAdminService.getTicketsForSession(sessionId).stream()
-                .map(this::toTicketVm)
-                .toList();
-    }
-
-    public void updateTicketStatus(long ticketId, TicketStatus status, long adminPersonId) {
-        eventAdminService.updateTicketStatus(ticketId, status, adminPersonId);
-    }
-
-    public ReportViewModel getEventReport(long eventId) {
-        EventAdminService.EventReport r = eventAdminService.generateEventReport(eventId);
-        String summary = "Total attendees: " + r.totalAttendees()
-                + "\nTotal tickets: " + r.totalTickets()
-                + "\nTickets by status: " + r.ticketsByStatus();
-        return new ReportViewModel("Event Report (eventId=" + eventId + ")", summary);
-    }
-
-    public Path exportEventReportToCsv(long eventId, Path outputDir) {
-        return eventAdminService.exportEventReportToCsv(eventId, outputDir);
-    }
-
-    public record EventForm(
-            long id,
-            String name,
-            com.groupX.ems.models.enums.EventType type,
-            String description,
-            LocalDate startDate,
-            LocalDate endDate,
-            String location,
-            com.groupX.ems.models.enums.EventStatus status,
-            Integer capacity
-    ) {
-    }
-
-    public record SessionForm(
-            long id,
-            long eventId,
-            String title,
-            String description,
-            LocalDateTime startTime,
-            LocalDateTime endTime,
-            String venue,
-            int capacity,
-            com.groupX.ems.models.enums.SessionStatus status,
-            String materialsNote
-    ) {
-    }
-
-    private EventViewModel toEventVm(Event e) {
-        String dateRange = (e.getStartDate() != null && e.getEndDate() != null)
-                ? e.getStartDate() + " - " + e.getEndDate()
-                : "";
-        return new EventViewModel(
-                e.getId(),
-                e.getName() != null ? e.getName() : "",
-                e.getType() != null ? e.getType().name() : "",
-                dateRange,
-                e.getLocation() != null ? e.getLocation() : "",
-                e.getStatus() != null ? e.getStatus().name() : "",
-                ""
-        );
-    }
-
-    private SessionViewModel toSessionVm(Session s) {
-        return new SessionViewModel(s.getId(), s.getTitle(), s.getVenue(), s.getStartTime(), s.getEndTime());
-    }
-
-    private TicketViewModel toTicketVm(Ticket t) {
-        // ticketCode removed from DB/model; keep blank for view model compatibility
-        return new TicketViewModel(t.getId(), "", t.getType(), t.getStatus(), t.getPrice());
+    public record ReportRow(String column1, String column2, String column3) {
     }
 }
 

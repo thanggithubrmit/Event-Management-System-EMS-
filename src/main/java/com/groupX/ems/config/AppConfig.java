@@ -5,6 +5,8 @@ import com.groupX.ems.controllers.AuthControllerAPI;
 import com.groupX.ems.controllers.EventController;
 import com.groupX.ems.controllers.EventControllerAPI;
 import com.groupX.ems.controllers.EventAdminController;
+import com.groupX.ems.controllers.PersonController;
+import com.groupX.ems.controllers.PersonControllerAPI;
 import com.groupX.ems.controllers.PresenterController;
 import com.groupX.ems.controllers.PresenterControllerAPI;
 import com.groupX.ems.controllers.SystemAdminController;
@@ -20,11 +22,13 @@ import com.groupX.ems.repositories.ScheduleRepository;
 import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.PresenterRepository;
 import com.groupX.ems.services.AuthService;
-import com.groupX.ems.services.EventAdminService;
 import com.groupX.ems.services.EventService;
+import com.groupX.ems.services.PersonService;
 import com.groupX.ems.services.PresenterService;
+import com.groupX.ems.services.ReportService;
 import com.groupX.ems.services.SessionService;
 import com.groupX.ems.services.SystemAdminService;
+import com.groupX.ems.services.TicketService;
 import com.groupX.ems.view_controllers.AttendeeDashboardController;
 import com.groupX.ems.view_controllers.EventAdminDashboardController;
 import com.groupX.ems.view_controllers.LoginViewController;
@@ -50,6 +54,7 @@ public class AppConfig {
     private final EventControllerAPI eventControllerAPI;
     private final PresenterController presenterController;
     private final PresenterControllerAPI presenterControllerAPI;
+    private final PersonControllerAPI personControllerAPI;
     private final EventAdminController eventAdminController;
     private final SystemAdminController systemAdminController;
     private final Map<Class<?>, Supplier<Object>> controllerSuppliers;
@@ -86,8 +91,14 @@ public class AppConfig {
         ScheduleRepository scheduleRepository = new ScheduleRepository(connection);
         NotificationRepository notificationRepository = new NotificationRepository(connection);
 
-        EventAdminService eventAdminService = new EventAdminService(eventRepository, sessionRepository, ticketRepository, auditLogRepository);
-        this.eventAdminController = new EventAdminController(eventAdminService);
+        // Person (profile)
+        PersonService personService = new PersonService(personRepository);
+        PersonController personController = new PersonController(personService);
+        this.personControllerAPI = new PersonControllerAPI(personController);
+
+        TicketService ticketService = new TicketService(ticketRepository);
+        ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
+        this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService, personRepository);
 
         SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository, sessionRepository, ticketRepository, scheduleRepository, auditLogRepository);
         this.systemAdminController = new SystemAdminController(systemAdminService);
@@ -119,7 +130,7 @@ public class AppConfig {
         suppliers.put(RegisterViewController.class, () -> new RegisterViewController(authControllerAPI));
         suppliers.put(AttendeeDashboardController.class, AttendeeDashboardController::new);
         suppliers.put(PresenterDashboardController.class, PresenterDashboardController::new);
-        suppliers.put(EventAdminDashboardController.class, EventAdminDashboardController::new);
+        // EventAdminDashboardController is loaded via RootViewController with constructor args (no factory mapping here)
         suppliers.put(SystemAdminDashboardController.class, SystemAdminDashboardController::new);
         suppliers.put(ReportViewController.class, ReportViewController::new);
         suppliers.put(NotificationViewController.class, NotificationViewController::new);
@@ -150,5 +161,9 @@ public class AppConfig {
 
     public PresenterControllerAPI getPresenterControllerAPI() {
         return presenterControllerAPI;
+    }
+
+    public PersonControllerAPI getPersonControllerAPI() {
+        return personControllerAPI;
     }
 }

@@ -12,7 +12,7 @@
             stylesheets="@../css/style.css">
 
     <top>
-        <fx:include source="components/navbar.fxml"/>
+        <fx:include fx:id="navbar" source="components/navbar.fxml"/>
     </top>
 
     <center>

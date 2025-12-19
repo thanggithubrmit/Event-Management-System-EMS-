@@ -13,6 +13,10 @@ public class SessionViewModel {
     private LocalDateTime startTime;
     private LocalDateTime endTime;
     private String timeRangeText;
+    private String presenterNames;
+    private int capacity;
+    private int registered;
+    private int available;
 
     public SessionViewModel() {
     }
@@ -24,6 +28,22 @@ public class SessionViewModel {
         this.startTime = startTime;
         this.endTime = endTime;
         this.timeRangeText = (startTime != null && endTime != null) ? startTime.toLocalTime() + " - " + endTime.toLocalTime() : "";
+    }
+
+    public SessionViewModel(long id,
+                            String title,
+                            String dateTimeRangeText,
+                            String presenterNames,
+                            int capacity,
+                            int registered,
+                            int available) {
+        this.id = id;
+        this.title = title;
+        this.timeRangeText = dateTimeRangeText;
+        this.presenterNames = presenterNames;
+        this.capacity = capacity;
+        this.registered = registered;
+        this.available = available;
     }
 
     public long getId() {
@@ -72,6 +92,38 @@ public class SessionViewModel {
 
     public void setTimeRangeText(String timeRangeText) {
         this.timeRangeText = timeRangeText;
+    }
+
+    public String getPresenterNames() {
+        return presenterNames;
+    }
+
+    public void setPresenterNames(String presenterNames) {
+        this.presenterNames = presenterNames;
+    }
+
+    public int getCapacity() {
+        return capacity;
+    }
+
+    public void setCapacity(int capacity) {
+        this.capacity = capacity;
+    }
+
+    public int getRegistered() {
+        return registered;
+    }
+
+    public void setRegistered(int registered) {
+        this.registered = registered;
+    }
+
+    public int getAvailable() {
+        return available;
+    }
+
+    public void setAvailable(int available) {
+        this.available = available;
     }
 
     @Override

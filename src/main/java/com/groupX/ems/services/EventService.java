@@ -5,6 +5,8 @@ package com.groupX.ems.services;
  */
 
 import com.groupX.ems.models.Event;
+import com.groupX.ems.models.enums.EventStatus;
+import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.repositories.EventRepository;
 import com.groupX.ems.models.filters.EventFilter;
 import org.slf4j.Logger;
@@ -41,6 +43,31 @@ public class EventService {
         }
     }
 
+    // ===== Event Admin support =====
+    public long countAllEvents() {
+        return eventRepository.countAll();
+    }
+
+    public long countUpcomingEvents(LocalDate fromDate) {
+        return eventRepository.countUpcoming(fromDate);
+    }
+
+    public List<Event> findEventsByAdminFilters(EventType type, EventStatus status) {
+        return eventRepository.findByFilters(type, status);
+    }
+
+    public List<Event> findEventsByAdminFilters(EventType type, EventStatus status, String searchText) {
+        return eventRepository.findByFilters(type, status, searchText);
+    }
+
+    public Event saveOrUpdateEvent(Event event) {
+        return eventRepository.save(event);
+    }
+
+    public void deleteEventsByIds(List<Long> ids) {
+        eventRepository.deleteByIds(ids);
+    }
+
     public List<Event> getAllPublicEvents() {
         return findPublicEvents(null, null, null, null, false);
     }
@@ -60,7 +87,17 @@ public class EventService {
 
     public List<Event> searchPublicEvents(EventFilter filter) {
         try {
-            return eventRepository.findPublicEventsByFilter(filter);
+            if (filter == null) {
+                return eventRepository.findPublicEvents(null, null, null, null, false, null);
+            }
+            return eventRepository.findPublicEvents(
+                    filter.eventType(),
+                    filter.startDate(),
+                    filter.endDate(),
+                    filter.location(),
+                    filter.onlyAvailable(),
+                    filter.searchText()
+            );
         } catch (Exception ex) {
             LOGGER.error("Failed to search public events", ex);
             return List.of();
@@ -89,7 +126,7 @@ public class EventService {
 
     public void delete(long id) {
         try {
-            eventRepository.delete(id);
+            eventRepository.deleteEvent(id);
         } catch (UnsupportedOperationException unsupported) {
             LOGGER.warn("Delete not supported in visitor mode", unsupported);
         } catch (Exception ex) {

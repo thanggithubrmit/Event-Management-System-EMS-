@@ -2,6 +2,9 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 
@@ -22,9 +25,23 @@
 
     <Region HBox.hgrow="ALWAYS"/>
 
-    <HBox spacing="8">
+    <!-- Anonymous (before login) -->
+    <HBox fx:id="anonymousBox" spacing="8">
         <Button text="Sign In" onAction="#onSignInClicked" styleClass="btn-ghost"/>
         <Button text="Register" onAction="#onRegisterClicked" styleClass="btn-primary"/>
+    </HBox>
+
+    <!-- Authenticated (after login) -->
+    <HBox fx:id="userBox" spacing="8" visible="false" managed="false">
+        <Label fx:id="roleBadgeLabel" text="ROLE" styleClass="subtitle-label"/>
+        <MenuButton fx:id="userMenuButton" text="User" styleClass="btn-ghost">
+            <items>
+                <MenuItem text="My Profile" onAction="#onMyProfileClicked"/>
+                <MenuItem text="My Dashboard" onAction="#onMyDashboardClicked"/>
+                <SeparatorMenuItem/>
+                <MenuItem text="Logout" onAction="#onLogoutClicked"/>
+            </items>
+        </MenuButton>
     </HBox>
 </HBox>
 

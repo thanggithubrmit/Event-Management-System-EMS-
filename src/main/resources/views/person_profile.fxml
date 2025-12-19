@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.groupX.ems.view_controllers.PersonProfileViewController"
+            styleClass="section-dark">
+
+    <top>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding>
+                <Insets top="18" right="18" bottom="12" left="18"/>
+            </padding>
+            <Label text="My Profile" styleClass="hero-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="roleBadgeLabel" text="ROLE" styleClass="role-badge"/>
+        </HBox>
+    </top>
+
+    <center>
+        <HBox spacing="14">
+            <padding>
+                <Insets top="0" right="18" bottom="18" left="18"/>
+            </padding>
+
+            <!-- LEFT summary -->
+            <VBox spacing="10" prefWidth="280" styleClass="card">
+                <ImageView fx:id="avatarImageView" fitWidth="96" fitHeight="96" preserveRatio="false" styleClass="avatar"/>
+                <Label fx:id="nameLabel" text="Name" styleClass="card-title"/>
+                <Label fx:id="usernameLabel" text="@username" styleClass="subtitle-label"/>
+                <Label fx:id="emailSummaryLabel" text="email@example.com" styleClass="subtitle-label"/>
+                <Separator/>
+                <Label fx:id="quickStatsLabel" text="Stats: (placeholder)" styleClass="subtitle-label"/>
+            </VBox>
+
+            <!-- RIGHT details form -->
+            <VBox spacing="12" HBox.hgrow="ALWAYS">
+                <VBox spacing="10" styleClass="card">
+                    <Label text="Personal Information" styleClass="section-title"/>
+                    <TextField fx:id="fullNameField" promptText="Full name"/>
+                    <DatePicker fx:id="dobPicker" promptText="Date of birth"/>
+                </VBox>
+
+                <VBox spacing="10" styleClass="card">
+                    <Label text="Contact Information" styleClass="section-title"/>
+                    <TextField fx:id="emailField" promptText="Email"/>
+                    <TextField fx:id="phoneField" promptText="Phone"/>
+                </VBox>
+
+                <VBox spacing="10" styleClass="card">
+                    <Label text="Account" styleClass="section-title"/>
+                    <TextField fx:id="usernameField" promptText="Username" disable="true"/>
+                    <PasswordField fx:id="currentPasswordField" promptText="Current password"/>
+                    <PasswordField fx:id="newPasswordField" promptText="New password"/>
+                    <PasswordField fx:id="confirmNewPasswordField" promptText="Confirm new password"/>
+                </VBox>
+
+                <TitledPane fx:id="roleSpecificPane" text="Role Details" expanded="true">
+                    <content>
+                        <VBox fx:id="roleSpecificContent" spacing="10">
+                            <Label fx:id="roleSpecificHintLabel" text="Role specific fields" styleClass="subtitle-label"/>
+                            <TextField fx:id="expertiseField" promptText="Expertise (Presenter only)"/>
+                            <TextArea fx:id="bioArea" promptText="Bio (Presenter only)" prefRowCount="4"/>
+                            <CheckBox fx:id="notificationsCheckBox" text="Enable notifications (Attendee only)"/>
+                            <TextField fx:id="preferredEventTypesField" promptText="Preferred event types (Attendee only)"/>
+                        </VBox>
+                    </content>
+                </TitledPane>
+
+                <HBox spacing="10" alignment="CENTER_RIGHT">
+                    <Button fx:id="cancelButton" text="Cancel" onAction="#onCancelClicked" styleClass="btn-ghost"/>
+                    <Button fx:id="saveButton" text="Save" onAction="#onSaveClicked" styleClass="btn-primary"/>
+                </HBox>
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>
+
+

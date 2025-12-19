@@ -6,9 +6,7 @@ package com.groupX.ems.view_controllers;
 
 import com.groupX.ems.MainApp;
 import com.groupX.ems.controllers.AuthControllerAPI;
-import com.groupX.ems.models.Person;
 import com.groupX.ems.models.enums.Role;
-import com.groupX.ems.utils.LocalStorageUtil;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Alert;
@@ -40,8 +38,6 @@ public class LoginViewController {
 
         AuthControllerAPI.LoginResult result = authControllerAPI.login(username, password);
         if (result.success() && result.person() != null) {
-            Person person = result.person();
-            LocalStorageUtil.saveCurrentUser(person.getId(), person.getUsername(), result.role());
             switchToDashboard(result.role());
         } else {
             Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -64,10 +60,10 @@ public class LoginViewController {
 
     private void switchToDashboard(Role role) {
         String fxml = switch (role) {
-            case ATTENDEE -> "/views/attendee-dashboard.fxml";
-            case PRESENTER -> "/views/presenter-dashboard.fxml";
-            case EVENT_ADMIN -> "/views/event-admin-dashboard.fxml";
-            case SYSTEM_ADMIN -> "/views/system-admin-dashboard.fxml";
+            // case ATTENDEE -> "/views/attendee-dashboard.fxml";
+            // case PRESENTER -> "/views/presenter-dashboard.fxml";
+            // case EVENT_ADMIN -> "/views/event-admin-dashboard.fxml";
+            // case SYSTEM_ADMIN -> "/views/system-admin-dashboard.fxml";
             default -> "/views/root.fxml";
         };
         try {

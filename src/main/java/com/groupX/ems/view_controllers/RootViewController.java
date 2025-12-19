@@ -5,6 +5,8 @@ package com.groupX.ems.view_controllers;
  */
 
 import com.groupX.ems.MainApp;
+import com.groupX.ems.models.enums.Role;
+import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_models.EventViewModel;
 import com.groupX.ems.view_models.PresenterViewModel;
 import javafx.fxml.FXML;
@@ -18,26 +20,19 @@ public class RootViewController {
     private StackPane contentStack;
 
     @FXML
-    public void initialize() {
-        // Wire navbar controller to this root controller
-        wireNavbarController();
-        showLandingView();
-    }
+    private NavbarController navbarController;
 
-    private void wireNavbarController() {
-        try {
-            // Find navbar in the scene and get its controller
-            if (contentStack != null && contentStack.getScene() != null) {
-                javafx.scene.Node navbar = contentStack.getScene().getRoot().lookup(".navbar");
-                if (navbar != null) {
-                    Object controller = navbar.getProperties().get("controller");
-                    if (controller instanceof NavbarController navController) {
-                        navController.setRootViewController(this);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            // If wiring fails, navigation will fallback to reloading scenes
+    @FXML
+    public void initialize() {
+        if (navbarController != null) {
+            navbarController.setRootViewController(this);
+            navbarController.refreshUserState();
+        }
+        Role role = LocalStorageUtil.getCurrentRoleOrAnonymous();
+        if (role == Role.EVENT_ADMIN || role == Role.SYSTEM_ADMIN) {
+            showEventAdminDashboard();
+        } else {
+            showLandingView();
         }
     }
 
@@ -59,6 +54,32 @@ public class RootViewController {
             c.setPresenter(presenter);
             return c;
         }));
+    }
+
+    public void showPersonProfile() {
+        try {
+            FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/person_profile.fxml"));
+            loader.setControllerFactory(clazz -> new PersonProfileViewController(this));
+            Node node = loader.load();
+            setContent(node);
+            PersonProfileViewController controller = loader.getController();
+            if (controller != null) {
+                controller.loadCurrentUserProfile();
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to load person profile view", e);
+        }
+    }
+
+    public void showEventAdminDashboard() {
+        setContent(loadWithController("/views/event_admin_dashboard.fxml",
+                () -> new EventAdminDashboardController(this, MainApp.getAppConfig().getEventAdminController())));
+    }
+
+    public void refreshNavbar() {
+        if (navbarController != null) {
+            navbarController.refreshUserState();
+        }
     }
 
     private void setContent(Node node) {

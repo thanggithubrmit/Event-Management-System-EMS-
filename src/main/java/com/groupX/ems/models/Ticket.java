@@ -1,5 +1,9 @@
 package com.groupX.ems.models;
 
+/**
+ * @author 13
+ */
+
 import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.TicketType;
 
@@ -13,9 +17,8 @@ public class Ticket {
     private TicketStatus status;
     private long attendeeId;
     private long sessionId;
-    private byte[] qrCodeData;
-    private LocalDateTime usedAt;
     private LocalDateTime cancelledAt;
+    private TicketQrCode qrCode;
 
     public Ticket() {
     }
@@ -29,9 +32,14 @@ public class Ticket {
         this.status = status;
         this.attendeeId = attendeeId;
         this.sessionId = sessionId;
-        this.qrCodeData = qrCodeData;
-        this.usedAt = usedAt;
         this.cancelledAt = cancelledAt;
+        if (qrCodeData != null || usedAt != null) {
+            this.qrCode = new TicketQrCode();
+            this.qrCode.setTicketId(id);
+            this.qrCode.setQrCodeData(qrCodeData);
+            this.qrCode.setUsedAt(usedAt);
+            this.qrCode.setStatus(status);
+        }
     }
 
     public long getId() {
@@ -83,19 +91,29 @@ public class Ticket {
     }
 
     public byte[] getQrCodeData() {
-        return qrCodeData;
+        return qrCode != null ? qrCode.getQrCodeData() : null;
     }
 
     public void setQrCodeData(byte[] qrCodeData) {
-        this.qrCodeData = qrCodeData;
+        if (this.qrCode == null) {
+            this.qrCode = new TicketQrCode();
+            this.qrCode.setTicketId(this.id);
+            this.qrCode.setStatus(this.status);
+        }
+        this.qrCode.setQrCodeData(qrCodeData);
     }
 
     public LocalDateTime getUsedAt() {
-        return usedAt;
+        return qrCode != null ? qrCode.getUsedAt() : null;
     }
 
     public void setUsedAt(LocalDateTime usedAt) {
-        this.usedAt = usedAt;
+        if (this.qrCode == null) {
+            this.qrCode = new TicketQrCode();
+            this.qrCode.setTicketId(this.id);
+            this.qrCode.setStatus(this.status);
+        }
+        this.qrCode.setUsedAt(usedAt);
     }
 
     public LocalDateTime getCancelledAt() {
@@ -104,6 +122,14 @@ public class Ticket {
 
     public void setCancelledAt(LocalDateTime cancelledAt) {
         this.cancelledAt = cancelledAt;
+    }
+
+    public TicketQrCode getQrCode() {
+        return qrCode;
+    }
+
+    public void setQrCode(TicketQrCode qrCode) {
+        this.qrCode = qrCode;
     }
 }
 
