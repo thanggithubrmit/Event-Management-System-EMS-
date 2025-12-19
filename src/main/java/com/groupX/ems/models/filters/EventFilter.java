@@ -11,7 +11,8 @@ public record EventFilter(
         LocalDate startDate,
         LocalDate endDate,
         String location,
-        boolean onlyAvailable
+        boolean onlyAvailable,
+        String searchText
 ) {
 }
 

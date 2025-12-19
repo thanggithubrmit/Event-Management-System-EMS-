@@ -34,6 +34,11 @@ public class ScheduleRepository {
         return querySchedules(sql, ps -> ps.setLong(1, attendeeId));
     }
 
+    public List<Schedule> findBySessionId(long sessionId) {
+        String sql = "SELECT * FROM schedules WHERE session_id = ? ORDER BY created_at DESC, id DESC";
+        return querySchedules(sql, ps -> ps.setLong(1, sessionId));
+    }
+
     public List<com.groupX.ems.models.Session> findScheduleSessionsForAttendee(long attendeeId) {
         String sql = """
                 SELECT s.*

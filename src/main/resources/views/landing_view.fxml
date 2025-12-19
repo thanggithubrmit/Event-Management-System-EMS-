@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.groupX.ems.view_controllers.LandingViewController"
+            styleClass="section-dark">
+
+    <center>
+        <ScrollPane fitToWidth="true" styleClass="section-dark">
+            <content>
+                <VBox spacing="18" styleClass="section-dark">
+                    <padding>
+                        <Insets top="18" right="18" bottom="18" left="18"/>
+                    </padding>
+
+                    <!-- Hero -->
+                    <VBox spacing="10" styleClass="hero">
+                        <Label text="Discover Amazing Events" styleClass="hero-title"/>
+                        <HBox spacing="10">
+                            <TextField fx:id="searchTextField" promptText="Search events..." styleClass="search-field"/>
+                            <Button text="Search" onAction="#onSearchClicked" styleClass="btn-primary"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- Filter bar -->
+                    <HBox spacing="10" styleClass="filter-bar">
+                        <ComboBox fx:id="eventTypeComboBox" promptText="All Types" prefWidth="180"/>
+                        <ComboBox fx:id="dateRangeComboBox" promptText="Date Range" prefWidth="160"/>
+                        <ComboBox fx:id="locationComboBox" promptText="Location" prefWidth="180"/>
+                        <ComboBox fx:id="availabilityComboBox" promptText="Availability" prefWidth="160"/>
+                        <Button text="Clear Filters" onAction="#onClearFiltersClicked" styleClass="btn-ghost"/>
+                    </HBox>
+
+                    <!-- View/sort bar -->
+                    <HBox spacing="10" alignment="CENTER_LEFT">
+                        <Label fx:id="resultsCountLabel" text="Showing 0 events" styleClass="subtitle-label"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <ComboBox fx:id="sortComboBox" promptText="Sort" prefWidth="180"/>
+                    </HBox>
+
+                    <!-- Events list -->
+                    <ListView fx:id="eventsListView" prefHeight="420" styleClass="events-list"/>
+
+                    <!-- Featured presenters -->
+                    <VBox spacing="10">
+                        <Label text="Featured Presenters" styleClass="section-title"/>
+                        <FlowPane fx:id="spotlightPresenterPane" hgap="12" vgap="12" prefWrapLength="980"/>
+                    </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+</BorderPane>
+
+

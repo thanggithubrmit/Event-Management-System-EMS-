@@ -87,6 +87,22 @@ public class PresenterRepository {
         return findById(personId);
     }
 
+    public List<Presenter> findFeaturedPresenters(int limit) {
+        int lim = limit <= 0 ? 6 : limit;
+        String sql = """
+                SELECT p.id,
+                       p.full_name,
+                       p.date_of_birth,
+                       pr.bio,
+                       pr.role AS presenter_role
+                FROM presenters pr
+                JOIN persons p ON p.id = pr.person_id
+                ORDER BY p.updated_at DESC, p.id DESC
+                LIMIT ?
+                """;
+        return queryPresenters(sql, ps -> ps.setInt(1, lim));
+    }
+
     public List<com.groupX.ems.models.Session> findSessionsByPresenter(long presenterId) {
         String sql = """
                 SELECT s.*

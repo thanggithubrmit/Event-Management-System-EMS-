@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.groupX.ems.view_controllers.EventDetailViewController"
+            styleClass="section-dark">
+
+    <center>
+        <ScrollPane fitToWidth="true" styleClass="section-dark">
+            <content>
+                <VBox spacing="16" styleClass="section-dark">
+                    <padding>
+                        <Insets top="18" right="18" bottom="18" left="18"/>
+                    </padding>
+
+                    <!-- Header -->
+                    <StackPane>
+                        <ImageView fx:id="heroImageView" fitWidth="1200" fitHeight="220" preserveRatio="false"/>
+                    </StackPane>
+
+                    <VBox spacing="6">
+                        <Label fx:id="breadcrumbLabel" text="Events > ..." styleClass="subtitle-label"/>
+                        <HBox spacing="10" alignment="CENTER_LEFT">
+                            <Label fx:id="eventTitleLabel" text="Event Name" styleClass="hero-title"/>
+                            <Label fx:id="typeBadgeLabel" text="TYPE" styleClass="badge"/>
+                        </HBox>
+                        <HBox spacing="14">
+                            <Label fx:id="dateInfoLabel" text="Date" styleClass="subtitle-label"/>
+                            <Label fx:id="locationInfoLabel" text="Location" styleClass="subtitle-label"/>
+                            <Label fx:id="capacityInfoLabel" text="Capacity" styleClass="subtitle-label"/>
+                        </HBox>
+                    </VBox>
+
+                    <TabPane fx:id="tabPane">
+                        <tabs>
+                            <Tab text="Overview">
+                                <content>
+                                    <VBox spacing="10">
+                                        <Label fx:id="descriptionLabel" text="Description" wrapText="true" styleClass="subtitle-label"/>
+                                        <Label fx:id="capacityStatusLabel" text="Status" styleClass="subtitle-label"/>
+                                        <ProgressBar fx:id="capacityProgressBar" progress="0.0"/>
+                                    </VBox>
+                                </content>
+                            </Tab>
+                            <Tab text="Sessions">
+                                <content>
+                                    <ListView fx:id="sessionsListView" prefHeight="300"/>
+                                </content>
+                            </Tab>
+                            <Tab text="Presenters">
+                                <content>
+                                    <FlowPane fx:id="presentersPane" hgap="12" vgap="12" prefWrapLength="980"/>
+                                </content>
+                            </Tab>
+                            <Tab text="Venue">
+                                <content>
+                                    <VBox spacing="8">
+                                        <Pane prefHeight="160" styleClass="card"/>
+                                        <Label fx:id="venueLabel" text="Venue details coming soon" styleClass="subtitle-label"/>
+                                    </VBox>
+                                </content>
+                            </Tab>
+                        </tabs>
+                    </TabPane>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+
+    <bottom>
+        <HBox spacing="10" styleClass="bottom-cta">
+            <Button fx:id="registerButton"
+                    text="Register for Event (Login Required)"
+                    disable="true"
+                    styleClass="btn-primary"/>
+        </HBox>
+    </bottom>
+</BorderPane>
+
+

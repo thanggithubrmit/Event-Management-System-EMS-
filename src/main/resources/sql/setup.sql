@@ -157,7 +157,6 @@ CREATE TABLE session_materials (
 
 CREATE TABLE tickets (
     id              BIGSERIAL PRIMARY KEY,
-    -- [REMOVED] ticket_code column
     ticket_type     ticket_type         NOT NULL DEFAULT 'STANDARD',
     price           NUMERIC(10, 2)      NOT NULL DEFAULT 0,
     status          ticket_status       NOT NULL DEFAULT 'ACTIVE',
@@ -165,12 +164,28 @@ CREATE TABLE tickets (
                     REFERENCES attendees(person_id) ON DELETE CASCADE,
     session_id      BIGINT              NOT NULL
                     REFERENCES sessions(id) ON DELETE CASCADE,
-    qr_code_data    BYTEA               NOT NULL,
-    -- [REMOVED] issued_at column
-    used_at         TIMESTAMPTZ,
     cancelled_at    TIMESTAMPTZ,
     CONSTRAINT uq_ticket_attendee_session UNIQUE (attendee_id, session_id)
 );
+
+CREATE TABLE ticket_qr_codes (
+    id              BIGSERIAL PRIMARY KEY,
+    ticket_id       BIGINT NOT NULL
+                    REFERENCES tickets(id) ON DELETE CASCADE,
+    
+    qr_code_data    BYTEA NOT NULL,          -- Binary image for UI display
+    code_string     VARCHAR(255) NOT NULL,   -- UUID/Text for scanner lookup
+    
+    status          ticket_status NOT NULL DEFAULT 'ACTIVE',
+    expires_at      TIMESTAMPTZ NOT NULL,    -- Expiration logic
+    used_at         TIMESTAMPTZ,             -- Scan timestamp
+    
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    
+    CONSTRAINT uq_code_string UNIQUE (code_string),
+    CONSTRAINT chk_qr_expiry_valid CHECK (expires_at > created_at)
+);
+
 
 CREATE TABLE schedules (
     id              BIGSERIAL PRIMARY KEY,

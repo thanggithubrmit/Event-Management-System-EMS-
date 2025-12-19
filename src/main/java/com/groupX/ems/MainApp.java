@@ -12,6 +12,7 @@ import javafx.stage.Stage;
 public class MainApp extends Application {
 
     private static Stage primaryStageRef;
+    private static final AppConfig APP_CONFIG = new AppConfig();
 
     @Override
     public void init() {
@@ -23,8 +24,8 @@ public class MainApp extends Application {
     @Override
     public void start(Stage primaryStage) throws Exception {
         primaryStageRef = primaryStage;
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/main_dashboard.fxml"));
-        loader.setControllerFactory(clazz -> new AppConfig().createController(clazz));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/root.fxml"));
+        loader.setControllerFactory(APP_CONFIG::createController);
         Parent root = loader.load();
         primaryStage.setTitle("Event Management System");
         primaryStage.setWidth(1400);
@@ -47,7 +48,7 @@ public class MainApp extends Application {
     public static void switchScene(String fxmlPath) {
         try {
             FXMLLoader loader = new FXMLLoader(MainApp.class.getResource(fxmlPath));
-            loader.setControllerFactory(clazz -> new AppConfig().createController(clazz));
+            loader.setControllerFactory(APP_CONFIG::createController);
             Parent root = loader.load();
             if (primaryStageRef != null) {
                 primaryStageRef.setScene(new Scene(root));
@@ -55,6 +56,10 @@ public class MainApp extends Application {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public static AppConfig getAppConfig() {
+        return APP_CONFIG;
     }
 }
 

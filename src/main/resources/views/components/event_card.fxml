@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.groupX.ems.view_controllers.EventCardController"
+      spacing="10"
+      styleClass="card">
+
+    <StackPane>
+        <ImageView fx:id="eventImageView" fitWidth="520" fitHeight="180" preserveRatio="false"/>
+        <Label fx:id="typeBadgeLabel" text="TYPE" styleClass="badge"/>
+    </StackPane>
+
+    <VBox spacing="6">
+        <Label fx:id="titleLabel" text="Event title" styleClass="card-title"/>
+        <Label fx:id="subtitleLabel" text="Event subtitle" styleClass="subtitle-label"/>
+
+        <HBox spacing="8">
+            <Label text="📅" />
+            <Label fx:id="dateLabel" text="Date range" styleClass="subtitle-label"/>
+        </HBox>
+
+        <HBox spacing="8">
+            <Label text="📍" />
+            <Label fx:id="locationLabel" text="Location" styleClass="subtitle-label"/>
+        </HBox>
+
+        <VBox spacing="6">
+            <HBox spacing="8">
+                <Label fx:id="capacityLabel" text="0 / 0 registered" styleClass="subtitle-label"/>
+            </HBox>
+            <ProgressBar fx:id="capacityProgressBar" progress="0.0"/>
+        </VBox>
+    </VBox>
+
+    <Button fx:id="viewDetailsButton" text="View Details" onAction="#handleViewDetails" styleClass="btn-primary"/>
+
+    <padding>
+        <Insets top="12" right="12" bottom="12" left="12"/>
+    </padding>
+</VBox>
+
+

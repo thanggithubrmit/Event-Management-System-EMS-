@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.groupX.ems.view_controllers.PresenterProfileViewController"
+            fitToWidth="true"
+            styleClass="section-dark">
+
+    <content>
+        <VBox spacing="16" styleClass="section-dark">
+            <padding>
+                <Insets top="18" right="18" bottom="18" left="18"/>
+            </padding>
+
+            <HBox spacing="14" alignment="CENTER_LEFT" styleClass="card">
+                <ImageView fx:id="photoImageView" fitWidth="96" fitHeight="96" preserveRatio="false" styleClass="avatar"/>
+                <VBox spacing="4">
+                    <Label fx:id="nameLabel" text="Presenter Name" styleClass="hero-title"/>
+                    <Label fx:id="titleOrgLabel" text="Title / Organization" styleClass="subtitle-label"/>
+                </VBox>
+            </HBox>
+
+            <VBox spacing="8" styleClass="card">
+                <Label text="About" styleClass="section-title"/>
+                <Label fx:id="aboutLabel" text="Bio" wrapText="true" styleClass="subtitle-label"/>
+            </VBox>
+
+            <VBox spacing="8">
+                <Label text="Upcoming Sessions" styleClass="section-title"/>
+                <ListView fx:id="upcomingSessionsListView" prefHeight="220"/>
+            </VBox>
+
+            <VBox spacing="8">
+                <Label text="Past Events (Last 5)" styleClass="section-title"/>
+                <FlowPane fx:id="pastEventsPane" hgap="12" vgap="12" prefWrapLength="980"/>
+            </VBox>
+        </VBox>
+    </content>
+</ScrollPane>
+
+

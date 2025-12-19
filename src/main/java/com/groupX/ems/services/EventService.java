@@ -6,6 +6,7 @@ package com.groupX.ems.services;
 
 import com.groupX.ems.models.Event;
 import com.groupX.ems.repositories.EventRepository;
+import com.groupX.ems.models.filters.EventFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -55,6 +56,23 @@ public class EventService {
             LOGGER.error("Failed to filter events", ex);
             return List.of();
         }
+    }
+
+    public List<Event> searchPublicEvents(EventFilter filter) {
+        try {
+            return eventRepository.findPublicEventsByFilter(filter);
+        } catch (Exception ex) {
+            LOGGER.error("Failed to search public events", ex);
+            return List.of();
+        }
+    }
+
+    public List<Event> findEventsForPresenterLimited(long presenterId, int limit) {
+        List<Event> events = eventRepository.findEventsForPresenter(presenterId);
+        if (limit <= 0 || events.isEmpty()) {
+            return List.of();
+        }
+        return events.subList(0, Math.min(limit, events.size()));
     }
 
     public Event save(Event event) {

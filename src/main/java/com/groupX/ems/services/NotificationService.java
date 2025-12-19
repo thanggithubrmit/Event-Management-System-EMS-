@@ -1,14 +1,37 @@
 package com.groupX.ems.services;
 
 import com.groupX.ems.models.Notification;
+import com.groupX.ems.repositories.NotificationRepository;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
-public interface NotificationService {
-    Optional<Notification> findById(long id);
-    List<Notification> findByPersonId(long personId);
-    Notification save(Notification notification);
-    void markAsRead(long id);
+/**
+ * @author 13
+ */
+public class NotificationService {
+
+    private final NotificationRepository notificationRepository;
+
+    public NotificationService(NotificationRepository notificationRepository) {
+        this.notificationRepository = Objects.requireNonNull(notificationRepository);
+    }
+
+    public Optional<Notification> findById(long id) {
+        return notificationRepository.findById(id);
+    }
+
+    public List<Notification> findByPersonId(long personId) {
+        return notificationRepository.findByPersonId(personId);
+    }
+
+    public Notification save(Notification notification) {
+        return notificationRepository.save(notification);
+    }
+
+    public void markAsRead(long id) {
+        notificationRepository.markAsRead(id);
+    }
 }
 

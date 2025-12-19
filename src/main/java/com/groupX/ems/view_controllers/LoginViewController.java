@@ -5,7 +5,6 @@ package com.groupX.ems.view_controllers;
  */
 
 import com.groupX.ems.MainApp;
-import com.groupX.ems.config.AppConfig;
 import com.groupX.ems.controllers.AuthControllerAPI;
 import com.groupX.ems.models.Person;
 import com.groupX.ems.models.enums.Role;
@@ -60,7 +59,7 @@ public class LoginViewController {
 
     @FXML
     private void backToMainDashboard() {
-        MainApp.switchScene("/views/main_dashboard.fxml");
+        MainApp.switchScene("/views/root.fxml");
     }
 
     private void switchToDashboard(Role role) {
@@ -69,18 +68,18 @@ public class LoginViewController {
             case PRESENTER -> "/views/presenter-dashboard.fxml";
             case EVENT_ADMIN -> "/views/event-admin-dashboard.fxml";
             case SYSTEM_ADMIN -> "/views/system-admin-dashboard.fxml";
-            default -> "/views/main_dashboard.fxml";
+            default -> "/views/root.fxml";
         };
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxml));
-            loader.setControllerFactory(clazz -> new AppConfig().createController(clazz));
+            loader.setControllerFactory(MainApp.getAppConfig()::createController);
             Scene scene = new Scene(loader.load());
             scene.getStylesheets().add(getClass().getResource("/css/style.css").toExternalForm());
             Stage stage = (Stage) loginButton.getScene().getWindow();
             stage.setScene(scene);
         } catch (Exception e) {
             // Fallback to main dashboard
-            MainApp.switchScene("/views/main_dashboard.fxml");
+            MainApp.switchScene("/views/root.fxml");
         }
     }
 }

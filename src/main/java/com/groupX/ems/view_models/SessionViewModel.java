@@ -1,5 +1,9 @@
 package com.groupX.ems.view_models;
 
+/**
+ * @author 13
+ */
+
 import java.time.LocalDateTime;
 
 public class SessionViewModel {
@@ -8,6 +12,7 @@ public class SessionViewModel {
     private String venue;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
+    private String timeRangeText;
 
     public SessionViewModel() {
     }
@@ -18,6 +23,7 @@ public class SessionViewModel {
         this.venue = venue;
         this.startTime = startTime;
         this.endTime = endTime;
+        this.timeRangeText = (startTime != null && endTime != null) ? startTime.toLocalTime() + " - " + endTime.toLocalTime() : "";
     }
 
     public long getId() {
@@ -58,6 +64,22 @@ public class SessionViewModel {
 
     public void setEndTime(LocalDateTime endTime) {
         this.endTime = endTime;
+    }
+
+    public String getTimeRangeText() {
+        return timeRangeText;
+    }
+
+    public void setTimeRangeText(String timeRangeText) {
+        this.timeRangeText = timeRangeText;
+    }
+
+    @Override
+    public String toString() {
+        String t = title != null ? title : "";
+        String v = venue != null ? venue : "";
+        String tr = timeRangeText != null ? timeRangeText : "";
+        return tr.isBlank() ? (t + (v.isBlank() ? "" : " @ " + v)) : (tr + " • " + t + (v.isBlank() ? "" : " @ " + v));
     }
 }
 

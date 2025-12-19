@@ -134,14 +134,13 @@ public class PersonRepository {
         if (role == null || role == Role.VISITOR) {
             throw new IllegalArgumentException("Cannot link VISITOR role to DB role tables");
         }
-        String table = switch (role) {
-            case ATTENDEE -> "attendees";
-            case PRESENTER -> "presenters";
-            case EVENT_ADMIN -> "event_admins";
-            case SYSTEM_ADMIN -> "system_admins";
+        String sql = switch (role) {
+            case ATTENDEE -> "INSERT INTO attendees (person_id) VALUES (?) ON CONFLICT DO NOTHING";
+            case PRESENTER -> "INSERT INTO presenters (person_id) VALUES (?) ON CONFLICT DO NOTHING";
+            case EVENT_ADMIN -> "INSERT INTO event_admins (person_id) VALUES (?) ON CONFLICT DO NOTHING";
+            case SYSTEM_ADMIN -> "INSERT INTO system_admins (person_id) VALUES (?) ON CONFLICT DO NOTHING";
             default -> throw new IllegalArgumentException("Unsupported role: " + role);
         };
-        String sql = "INSERT INTO " + table + " (person_id) VALUES (?) ON CONFLICT DO NOTHING";
         try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
             ps.setLong(1, personId);
             ps.executeUpdate();

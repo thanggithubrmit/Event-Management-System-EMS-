@@ -179,3 +179,124 @@ TextField, PasswordField, ComboBox {
     -fx-background-color: #d1d5db;
     -fx-background-radius: 4px;
 }
+
+/* =========================================================
+   Visitor UI theme (dark zinc + indigo)
+   ========================================================= */
+
+.root-dark {
+    -fx-background-color: #020617; /* zinc-950 */
+}
+
+.section-dark {
+    -fx-background-color: #0f172a; /* zinc-900 */
+}
+
+.navbar {
+    -fx-background-color: #020617;
+    -fx-padding: 10 16;
+    -fx-alignment: center-left;
+}
+
+.navbar-logo {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-cursor: hand;
+}
+.navbar-logo:hover {
+    -fx-text-fill: rgba(255,255,255,0.8);
+}
+
+.btn-primary {
+    -fx-background-color: #4f46e5; /* indigo-600 */
+    -fx-text-fill: white;
+    -fx-background-radius: 999;
+    -fx-padding: 8 14;
+}
+.btn-primary:hover {
+    -fx-background-color: #4338ca; /* indigo-700 */
+}
+
+.btn-ghost {
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(255,255,255,0.25);
+    -fx-text-fill: white;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 8 14;
+}
+.btn-ghost:hover {
+    -fx-border-color: rgba(255,255,255,0.45);
+    -fx-background-color: rgba(255,255,255,0.06);
+}
+
+.hero-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.subtitle-label {
+    -fx-text-fill: #9ca3af; /* gray-400 */
+}
+
+.section-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: white;
+}
+
+.card {
+    -fx-background-color: #111827; /* zinc-900/800 blend */
+    -fx-background-radius: 10;
+    -fx-padding: 12;
+}
+
+.card-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: 700;
+    -fx-text-fill: white;
+}
+
+.badge {
+    -fx-background-color: rgba(79,70,229,0.9);
+    -fx-text-fill: white;
+    -fx-padding: 4 10;
+    -fx-background-radius: 999;
+    -fx-translate-x: 210;
+    -fx-translate-y: -70;
+}
+
+.footer {
+    -fx-background-color: #020617;
+    -fx-padding: 10 16;
+}
+.footer-text {
+    -fx-text-fill: rgba(255,255,255,0.6);
+}
+
+.bottom-cta {
+    -fx-background-color: rgba(2,6,23,0.85);
+    -fx-padding: 10 16;
+}
+
+.events-list {
+    -fx-background-color: transparent;
+}
+
+.events-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 8;
+}
+
+.link {
+    -fx-text-fill: #a5b4fc;
+}
+
+.avatar {
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+}

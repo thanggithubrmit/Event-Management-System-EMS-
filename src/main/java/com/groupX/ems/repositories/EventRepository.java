@@ -55,7 +55,7 @@ public class EventRepository {
     }
 
     public List<Event> findAllPublicEvents() {
-        return findPublicEventsByFilter(new EventFilter(null, null, null, null, false));
+        return findPublicEventsByFilter(new EventFilter(null, null, null, null, false, null));
     }
 
     public List<Event> findAllEvents() {
@@ -78,7 +78,7 @@ public class EventRepository {
                                         LocalDate endDate,
                                         String location,
                                         boolean onlyAvailable) {
-        return findPublicEventsByFilter(new EventFilter(eventType, startDate, endDate, location, onlyAvailable));
+        return findPublicEventsByFilter(new EventFilter(eventType, startDate, endDate, location, onlyAvailable, null));
     }
 
     public List<Event> findPublicEventsByFilter(EventFilter filter) {
@@ -90,6 +90,15 @@ public class EventRepository {
                   AND (?::date IS NULL OR e.end_date >= ?::date)
                   AND (?::date IS NULL OR e.start_date <= ?::date)
                   AND (?::text IS NULL OR ?::text = '' OR LOWER(e.location) LIKE LOWER(?::text))
+                  AND (
+                        ?::text IS NULL
+                        OR ?::text = ''
+                        OR (
+                            LOWER(e.name) LIKE LOWER(?::text)
+                            OR LOWER(COALESCE(e.description,'')) LIKE LOWER(?::text)
+                            OR LOWER(e.location) LIKE LOWER(?::text)
+                        )
+                  )
                   AND (
                         ? = FALSE
                         OR (
@@ -119,6 +128,7 @@ public class EventRepository {
         LocalDate startDate = filter != null ? filter.startDate() : null;
         LocalDate endDate = filter != null ? filter.endDate() : null;
         String location = filter != null ? filter.location() : null;
+        String searchText = filter != null ? filter.searchText() : null;
         boolean onlyAvailable = filter != null && filter.onlyAvailable();
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -139,8 +149,15 @@ public class EventRepository {
             ps.setString(9, location);
             ps.setString(10, location);
             ps.setString(11, location != null ? "%" + location.trim() + "%" : null);
+            // search
+            ps.setString(12, searchText);
+            ps.setString(13, searchText);
+            String searchPattern = (searchText != null && !searchText.isBlank()) ? "%" + searchText.trim() + "%" : null;
+            ps.setString(14, searchPattern);
+            ps.setString(15, searchPattern);
+            ps.setString(16, searchPattern);
             // onlyAvailable flag
-            ps.setBoolean(12, onlyAvailable);
+            ps.setBoolean(17, onlyAvailable);
 
             try (ResultSet rs = ps.executeQuery()) {
                 java.util.ArrayList<Event> results = new java.util.ArrayList<>();

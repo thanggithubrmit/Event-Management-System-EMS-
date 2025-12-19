@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.groupX.ems.view_controllers.RootViewController"
+            styleClass="root-dark"
+            stylesheets="@../css/style.css">
+
+    <top>
+        <fx:include source="components/navbar.fxml"/>
+    </top>
+
+    <center>
+        <StackPane fx:id="contentStack"/>
+    </center>
+
+    <bottom>
+        <HBox styleClass="footer">
+            <Label text="© 2025 EventHub. All rights reserved." styleClass="footer-text"/>
+        </HBox>
+    </bottom>
+</BorderPane>
+
+
