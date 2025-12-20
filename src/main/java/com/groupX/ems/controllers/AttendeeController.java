@@ -1,6 +1,141 @@
 package com.groupX.ems.controllers;
 
-public class AttendeeController {
-    // TODO: Implement attendee-related actions (register session, cancel, etc.)
-}
+import com.groupX.ems.models.Event;
+import com.groupX.ems.models.Session;
+import com.groupX.ems.models.Ticket;
+import com.groupX.ems.models.enums.TicketStatus;
+import com.groupX.ems.models.enums.TicketType;
+import com.groupX.ems.models.filters.TicketFilter;
+import com.groupX.ems.services.AttendeeService;
+import com.groupX.ems.services.EventService;
+import com.groupX.ems.services.ScheduleService;
+import com.groupX.ems.services.SessionService;
+import com.groupX.ems.services.TicketService;
+import com.groupX.ems.view_models.EventViewModel;
+import com.groupX.ems.view_models.SessionViewModel;
+import com.groupX.ems.view_models.TicketViewModel;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * @author 13
+ */
+public class AttendeeController {
+
+    private final SessionService sessionService;
+    private final TicketService ticketService;
+    private final AttendeeService attendeeService;
+    private final EventService eventService;
+
+    public AttendeeController(SessionService sessionService,
+            TicketService ticketService,
+            AttendeeService attendeeService,
+            EventService eventService) {
+        this.sessionService = Objects.requireNonNull(sessionService);
+        this.ticketService = Objects.requireNonNull(ticketService);
+        this.attendeeService = Objects.requireNonNull(attendeeService);
+        this.eventService = Objects.requireNonNull(eventService);
+    }
+
+    // --- Actions ---
+
+    public void registerForSession(long attendeeId, long sessionId) {
+        attendeeService.registerForSession(attendeeId, sessionId);
+    }
+
+    public void cancelRegistration(long attendeeId, long sessionId) {
+        attendeeService.cancelRegistration(attendeeId, sessionId);
+    }
+
+    public void cancelRegistration(long ticketId) {
+        attendeeService.cancelRegistration(ticketId);
+    }
+
+    public List<EventViewModel> getAllEvents() {
+        return eventService.getAllPublicEvents().stream()
+                .map(this::convertToEventViewModel)
+                .collect(Collectors.toList());
+    }
+
+    public List<SessionViewModel> getSessionsForEvent(long eventId) {
+        return sessionService.findByEventId(eventId).stream()
+                .map(this::convertToSessionViewModel)
+                .collect(Collectors.toList());
+    }
+
+    public List<TicketViewModel> getMyTickets(long attendeeId, TicketType type, TicketStatus status,
+            LocalDate sessionDate) {
+        TicketFilter filter = new TicketFilter(null, null, null, null);
+        List<Ticket> allTickets = ticketService.findTicketsByAttendee(attendeeId, filter);
+
+        return allTickets.stream()
+                .filter(t -> (type == null || t.getType() == type))
+                .filter(t -> (status == null || t.getStatus() == status))
+                .filter(t -> {
+                    if (sessionDate == null)
+                        return true;
+                    Optional<Session> session = sessionService.findById(t.getSessionId());
+                    if (session.isPresent()) {
+                        LocalDate sDate = session.get().getStartTime().toLocalDate();
+                        return sDate.isEqual(sessionDate);
+                    }
+                    return false;
+                })
+                .map(this::convertToTicketViewModel)
+                .collect(Collectors.toList());
+    }
+
+    public List<TicketViewModel> getMyTickets(long attendeeId) {
+        return getMyTickets(attendeeId, null, null, null);
+    }
+
+    // --- Helpers for ViewModel Conversion ---
+    private EventViewModel convertToEventViewModel(Event event) {
+        String dateRange = event.getStartDate() + " to " + event.getEndDate();
+        return new EventViewModel(
+                event.getId(),
+                event.getName(),
+                event.getType().name(),
+                dateRange,
+                event.getLocation(),
+                event.getStatus().name(),
+                "");
+    }
+
+    private SessionViewModel convertToSessionViewModel(Session session) {
+        return new SessionViewModel(
+                session.getId(),
+                session.getTitle(),
+                session.getVenue(),
+                session.getStartTime(),
+                session.getEndTime());
+    }
+
+    private TicketViewModel convertToTicketViewModel(Ticket ticket) {
+        String code = "TICKET-" + ticket.getId();
+        if (ticket.getQrCode() != null && ticket.getQrCode().getCodeString() != null) {
+            code = ticket.getQrCode().getCodeString();
+        }
+        String sessionTitle = "Unknown Session";
+        try {
+            Optional<Session> sessionOpt = sessionService.findById(ticket.getSessionId());
+            if (sessionOpt.isPresent()) {
+                sessionTitle = sessionOpt.get().getTitle();
+            }
+        } catch (Exception e) {
+            // keep default
+        }
+
+        return new TicketViewModel(
+                ticket.getId(),
+                code,
+                ticket.getType(),
+                ticket.getStatus(),
+                ticket.getPrice(),
+                sessionTitle);
+    }
+}

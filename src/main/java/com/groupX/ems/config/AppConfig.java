@@ -1,5 +1,6 @@
 package com.groupX.ems.config;
 
+import com.groupX.ems.controllers.AttendeeController;
 import com.groupX.ems.controllers.AuthController;
 import com.groupX.ems.controllers.AuthControllerAPI;
 import com.groupX.ems.controllers.EventController;
@@ -12,6 +13,7 @@ import com.groupX.ems.controllers.PresenterControllerAPI;
 import com.groupX.ems.controllers.SystemAdminController;
 import com.groupX.ems.controllers.VisitorController;
 import com.groupX.ems.controllers.VisitorControllerAPI;
+import com.groupX.ems.repositories.AttendeeRepository;
 import com.groupX.ems.repositories.AuditLogRepository;
 import com.groupX.ems.repositories.AuthRepository;
 import com.groupX.ems.repositories.EventRepository;
@@ -21,6 +23,7 @@ import com.groupX.ems.repositories.PresenterSessionRepository;
 import com.groupX.ems.repositories.ScheduleRepository;
 import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.PresenterRepository;
+import com.groupX.ems.services.AttendeeService;
 import com.groupX.ems.services.AuthService;
 import com.groupX.ems.services.EventService;
 import com.groupX.ems.services.PersonService;
@@ -57,6 +60,9 @@ public class AppConfig {
     private final PersonControllerAPI personControllerAPI;
     private final EventAdminController eventAdminController;
     private final SystemAdminController systemAdminController;
+    private final AttendeeController attendeeController;
+    private final TicketService ticketService = new TicketService(
+            new com.groupX.ems.repositories.TicketRepository(DatabaseConnection.getInstance()));
     private final Map<Class<?>, Supplier<Object>> controllerSuppliers;
 
     public AppConfig() {
@@ -85,11 +91,17 @@ public class AppConfig {
         this.presenterControllerAPI = new PresenterControllerAPI(presenterController);
 
         // Admin wiring
-        com.groupX.ems.repositories.TicketRepository ticketRepository = new com.groupX.ems.repositories.TicketRepository(connection);
+        com.groupX.ems.repositories.TicketRepository ticketRepository = new com.groupX.ems.repositories.TicketRepository(
+                connection);
         AuditLogRepository auditLogRepository = new AuditLogRepository(connection);
         PersonRepository personRepository = new PersonRepository();
         ScheduleRepository scheduleRepository = new ScheduleRepository(connection);
         NotificationRepository notificationRepository = new NotificationRepository(connection);
+
+        // Attendee wiring
+        AttendeeRepository attendeeRepository = new AttendeeRepository(connection);
+        AttendeeService attendeeService = new AttendeeService(attendeeRepository, sessionRepository, ticketRepository);
+        this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService);
 
         // Person (profile)
         PersonService personService = new PersonService(personRepository);
@@ -98,9 +110,11 @@ public class AppConfig {
 
         TicketService ticketService = new TicketService(ticketRepository);
         ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
-        this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService, personRepository);
+        this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService,
+                personRepository);  
 
-        SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository, sessionRepository, ticketRepository, scheduleRepository, auditLogRepository);
+        SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository,
+                sessionRepository, ticketRepository, scheduleRepository, auditLogRepository);
         this.systemAdminController = new SystemAdminController(systemAdminService);
 
         this.controllerSuppliers = buildControllerSuppliers();
@@ -128,13 +142,21 @@ public class AppConfig {
 
         suppliers.put(LoginViewController.class, () -> new LoginViewController(authControllerAPI));
         suppliers.put(RegisterViewController.class, () -> new RegisterViewController(authControllerAPI));
-        suppliers.put(AttendeeDashboardController.class, AttendeeDashboardController::new);
+
+        // Inject AttendeeController into Dashboard
+        suppliers.put(AttendeeDashboardController.class, () -> {
+            AttendeeDashboardController c = new AttendeeDashboardController();
+            c.setAttendeeController(attendeeController);
+            return c;
+        });
         suppliers.put(PresenterDashboardController.class, PresenterDashboardController::new);
-        // EventAdminDashboardController is loaded via RootViewController with constructor args (no factory mapping here)
+        // EventAdminDashboardController is loaded via RootViewController with
+        // constructor args (no factory mapping here)
         suppliers.put(SystemAdminDashboardController.class, SystemAdminDashboardController::new);
         suppliers.put(ReportViewController.class, ReportViewController::new);
         suppliers.put(NotificationViewController.class, NotificationViewController::new);
-        // Visitor UI now starts at root.fxml (RootViewController -> LandingViewController)
+        // Visitor UI now starts at root.fxml (RootViewController ->
+        // LandingViewController)
 
         return Map.copyOf(suppliers);
     }

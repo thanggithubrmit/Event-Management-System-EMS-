@@ -39,6 +39,13 @@ public class TicketRepository {
         String insertTicket = """
                 INSERT INTO tickets (ticket_type, price, status, attendee_id, session_id)
                 VALUES (?::ticket_type, ?, ?::ticket_status, ?, ?)
+                ON CONFLICT (attendee_id, session_id) 
+                DO UPDATE SET
+                    status = 'ACTIVE'::ticket_status,
+                    ticket_type = EXCLUDED.ticket_type,
+                    price = EXCLUDED.price,
+                    cancelled_at = NULL
+                RETURNING id
                 """;
         String insertQr = """
                 INSERT INTO ticket_qr_codes (ticket_id, qr_code_data, code_string, status, expires_at)
@@ -298,10 +305,10 @@ public class TicketRepository {
                     LIMIT 1
                 ) q ON TRUE
                 WHERE t.attendee_id = ?
-                  AND (? IS NULL OR t.ticket_type = ?::ticket_type)
-                  AND (? IS NULL OR t.status = ?::ticket_status)
-                  AND (? IS NULL OR s.start_time::date >= ?)
-                  AND (? IS NULL OR s.start_time::date <= ?)
+                  AND (?::text IS NULL OR t.ticket_type = ?::ticket_type)
+                  AND (?::text IS NULL OR t.status = ?::ticket_status)
+                  AND (?::date IS NULL OR s.start_time::date >= ?::date)
+                  AND (?::date IS NULL OR s.start_time::date <= ?::date)
                 ORDER BY s.start_time ASC, t.id ASC
                 """;
         TicketType type = filter != null ? filter.type() : null;
