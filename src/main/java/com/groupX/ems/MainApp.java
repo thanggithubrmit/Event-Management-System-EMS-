@@ -27,7 +27,7 @@ public class MainApp extends Application {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/root.fxml"));
         loader.setControllerFactory(APP_CONFIG::createController);
         Parent root = loader.load();
-        primaryStage.setTitle("Event Management System");
+        primaryStage.setTitle("EventHub");
         primaryStage.setWidth(1400);
         primaryStage.setHeight(900);
         primaryStage.setResizable(false);

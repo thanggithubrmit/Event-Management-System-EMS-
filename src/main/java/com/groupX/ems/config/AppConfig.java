@@ -79,7 +79,7 @@ public class AppConfig {
 
         SessionRepository sessionRepository = new SessionRepository(connection);
         PresenterSessionRepository presenterSessionRepository = new PresenterSessionRepository(connection);
-        this.sessionService = new SessionService(sessionRepository, presenterSessionRepository);
+        this.sessionService = new SessionService(sessionRepository, presenterSessionRepository, eventRepository);
 
         VisitorController visitorController = new VisitorController(eventService, presenterService);
         this.visitorControllerAPI = new VisitorControllerAPI(visitorController);
@@ -108,7 +108,7 @@ public class AppConfig {
         PersonController personController = new PersonController(personService);
         this.personControllerAPI = new PersonControllerAPI(personController);
 
-        TicketService ticketService = new TicketService(ticketRepository);
+        TicketService ticketService = new TicketService(ticketRepository, eventRepository, sessionRepository);
         ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
         this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService,
                 personRepository);  

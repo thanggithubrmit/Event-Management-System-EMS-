@@ -1,10 +1,16 @@
 package com.groupX.ems.services;
 
 import com.groupX.ems.models.Ticket;
+import com.groupX.ems.models.enums.EventStatus;
+import com.groupX.ems.models.enums.SessionStatus;
 import com.groupX.ems.models.enums.TicketStatus;
+import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.models.filters.TicketFilter;
+import com.groupX.ems.repositories.EventRepository;
+import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.TicketRepository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -17,9 +23,13 @@ import java.util.Optional;
 public class TicketService {
 
     private final TicketRepository ticketRepository;
+    private final EventRepository eventRepository;
+    private final SessionRepository sessionRepository;
 
-    public TicketService(TicketRepository ticketRepository) {
+    public TicketService(TicketRepository ticketRepository, EventRepository eventRepository, SessionRepository sessionRepository) {
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
+        this.eventRepository = Objects.requireNonNull(eventRepository);
+        this.sessionRepository = Objects.requireNonNull(sessionRepository);
     }
 
     public Optional<Ticket> findById(long id) {
@@ -39,6 +49,11 @@ public class TicketService {
     }
 
     public void updateTicketStatus(long ticketId, TicketStatus status) {
+        // Prevent changing CANCELLED tickets back to ACTIVE
+        Optional<Ticket> ticket = ticketRepository.findById(ticketId);
+        if (ticket.isPresent() && ticket.get().getStatus() == TicketStatus.CANCELLED && status == TicketStatus.ACTIVE) {
+            throw new IllegalStateException("Cannot change a CANCELLED ticket back to ACTIVE");
+        }
         ticketRepository.updateTicketStatus(ticketId, status);
     }
 
@@ -61,6 +76,42 @@ public class TicketService {
 
     public List<Ticket> findTicketsForAdmin(Long eventId, TicketStatus status, LocalDate from, LocalDate to) {
         return ticketRepository.findForAdmin(eventId, status, from, to);
+    }
+
+    public List<Ticket> findTicketsForAdmin(Long eventId,
+                                            Long sessionId,
+                                            TicketStatus status,
+                                            LocalDate from,
+                                            LocalDate to,
+                                            String searchText) {
+        return ticketRepository.findForAdmin(eventId, sessionId, status, from, to, searchText);
+    }
+
+    public int bulkGenerateTicketsForEvent(long eventId, TicketType type, BigDecimal price) {
+        Optional<com.groupX.ems.models.Event> event = eventRepository.findById(eventId);
+        if (event.isEmpty()) {
+            throw new IllegalArgumentException("Event not found: " + eventId);
+        }
+        if (event.get().getStatus() == EventStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot generate tickets for a CANCELLED event");
+        }
+        return ticketRepository.bulkGenerateTicketsForEvent(eventId, type, price);
+    }
+
+    public int bulkGenerateTicketsForSession(long sessionId, TicketType type, BigDecimal price) {
+        Optional<com.groupX.ems.models.Session> session = sessionRepository.findById(sessionId);
+        if (session.isEmpty()) {
+            throw new IllegalArgumentException("Session not found: " + sessionId);
+        }
+        if (session.get().getStatus() == SessionStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot generate tickets for a CANCELLED session");
+        }
+        // Also check if the event is CANCELLED
+        Optional<com.groupX.ems.models.Event> event = eventRepository.findById(session.get().getEventId());
+        if (event.isPresent() && event.get().getStatus() == EventStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot generate tickets for a session in a CANCELLED event");
+        }
+        return ticketRepository.bulkGenerateTicketsForSession(sessionId, type, price);
     }
 
     public Map<Long, Integer> countRegisteredBySessionIds(List<Long> sessionIds) {

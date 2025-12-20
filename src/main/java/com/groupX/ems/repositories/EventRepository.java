@@ -27,6 +27,23 @@ public class EventRepository {
     private static final Logger LOGGER = LoggerFactory.getLogger(EventRepository.class);
     private final Connection connection;
 
+    public record EventAdminOverviewRow(long id,
+                                        String name,
+                                        EventType eventType,
+                                        EventStatus status,
+                                        LocalDate startDate,
+                                        LocalDate endDate,
+                                        String location,
+                                        int sessionCount,
+                                        int registrationCount,
+                                        int activeTicketCount,
+                                        int usedTicketCount,
+                                        int cancelledTicketCount,
+                                        int presenterCount,
+                                        int totalCapacity,
+                                        double occupancyPercent) {
+    }
+
     public EventRepository(Connection connection) {
         this.connection = connection;
     }
@@ -55,7 +72,7 @@ public class EventRepository {
     }
 
     public List<Event> findAllEvents() {
-        String sql = "SELECT e.* FROM events e ORDER BY e.start_date ASC, e.id ASC";
+        String sql = "SELECT e.* FROM events e WHERE e.status != 'CANCELLED'::event_status ORDER BY e.start_date ASC, e.id ASC";
         try (PreparedStatement ps = connection.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             java.util.ArrayList<Event> results = new java.util.ArrayList<>();
@@ -70,7 +87,7 @@ public class EventRepository {
     }
 
     public long countAll() {
-        String sql = "SELECT COUNT(*) FROM events";
+        String sql = "SELECT COUNT(*) FROM events WHERE status != 'CANCELLED'::event_status";
         try (PreparedStatement ps = connection.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             return rs.next() ? rs.getLong(1) : 0L;
@@ -109,7 +126,7 @@ public class EventRepository {
                 SELECT e.*
                 FROM events e
                 WHERE (? IS NULL OR e.type = ?::event_type)
-                  AND (? IS NULL OR e.status = ?::event_status)
+                  AND ((? IS NULL AND e.status != 'CANCELLED'::event_status) OR (? IS NOT NULL AND e.status = ?::event_status))
                   AND (
                         ?::text IS NULL
                         OR ?::text = ''
@@ -125,10 +142,11 @@ public class EventRepository {
             ps.setString(2, type != null ? type.name() : null);
             ps.setString(3, status != null ? status.name() : null);
             ps.setString(4, status != null ? status.name() : null);
-            ps.setString(5, s);
+            ps.setString(5, status != null ? status.name() : null);
             ps.setString(6, s);
-            ps.setString(7, pattern);
+            ps.setString(7, s);
             ps.setString(8, pattern);
+            ps.setString(9, pattern);
             try (ResultSet rs = ps.executeQuery()) {
                 java.util.ArrayList<Event> results = new java.util.ArrayList<>();
                 while (rs.next()) {
@@ -142,17 +160,121 @@ public class EventRepository {
         }
     }
 
+    public List<EventAdminOverviewRow> findAdminOverviewRows(EventType type, EventStatus status, String searchText) {
+        String sql = """
+                SELECT e.id,
+                       e.name,
+                       e.type,
+                       e.status,
+                       e.start_date,
+                       e.end_date,
+                       e.location,
+                       COALESCE(sess.session_count, 0) AS session_count,
+                       COALESCE(reg.registration_count, 0) AS registration_count,
+                       COALESCE(tk.active_ticket_count, 0) AS active_ticket_count,
+                       COALESCE(tk.used_ticket_count, 0) AS used_ticket_count,
+                       COALESCE(tk.cancelled_ticket_count, 0) AS cancelled_ticket_count,
+                       COALESCE(pr.presenter_count, 0) AS presenter_count,
+                       COALESCE(sess.total_capacity, 0) AS total_capacity,
+                       CASE
+                           WHEN COALESCE(sess.total_capacity, 0) > 0
+                               THEN ROUND((COALESCE(reg.registration_count, 0)::numeric / sess.total_capacity) * 100.0, 2)
+                           ELSE 0
+                       END AS occupancy_percent
+                FROM events e
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*) AS session_count,
+                           COALESCE(SUM(s.capacity), 0) AS total_capacity
+                    FROM sessions s
+                    WHERE s.event_id = e.id
+                ) sess ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(DISTINCT sch.attendee_id) AS registration_count
+                    FROM schedules sch
+                    JOIN sessions s ON s.id = sch.session_id
+                    WHERE s.event_id = e.id
+                ) reg ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*) FILTER (WHERE t.status = 'ACTIVE') AS active_ticket_count,
+                           COUNT(*) FILTER (WHERE t.status = 'USED') AS used_ticket_count,
+                           COUNT(*) FILTER (WHERE t.status = 'CANCELLED') AS cancelled_ticket_count
+                    FROM tickets t
+                    JOIN sessions s ON s.id = t.session_id
+                    WHERE s.event_id = e.id
+                ) tk ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(DISTINCT sp.presenter_id) AS presenter_count
+                    FROM session_presenters sp
+                    JOIN sessions s ON s.id = sp.session_id
+                    WHERE s.event_id = e.id
+                ) pr ON TRUE
+                WHERE (? IS NULL OR e.type = ?::event_type)
+                  AND (? IS NULL OR e.status = ?::event_status)
+                  AND (
+                        ?::text IS NULL
+                        OR ?::text = ''
+                        OR LOWER(e.name) LIKE LOWER(?::text)
+                        OR LOWER(COALESCE(e.location, '')) LIKE LOWER(?::text)
+                  )
+                ORDER BY e.start_date ASC, e.id ASC
+                """;
+        String s = searchText != null ? searchText.trim() : null;
+        String pattern = (s != null && !s.isBlank()) ? "%" + s + "%" : null;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, type != null ? type.name() : null);
+            ps.setString(2, type != null ? type.name() : null);
+            ps.setString(3, status != null ? status.name() : null);
+            ps.setString(4, status != null ? status.name() : null);
+            ps.setString(5, s);
+            ps.setString(6, s);
+            ps.setString(7, pattern);
+            ps.setString(8, pattern);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<EventAdminOverviewRow> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    long id = rs.getLong("id");
+                    String name = rs.getString("name");
+                    String typeStr = rs.getString("type");
+                    EventType t = typeStr != null ? EventType.valueOf(typeStr.toUpperCase()) : null;
+                    String statusStr = rs.getString("status");
+                    EventStatus st = statusStr != null ? EventStatus.valueOf(statusStr.toUpperCase()) : null;
+                    LocalDate startDate = rs.getDate("start_date") != null ? rs.getDate("start_date").toLocalDate() : null;
+                    LocalDate endDate = rs.getDate("end_date") != null ? rs.getDate("end_date").toLocalDate() : null;
+                    String location = rs.getString("location");
+                    int sessionCount = rs.getInt("session_count");
+                    int registrationCount = rs.getInt("registration_count");
+                    int activeTicketCount = rs.getInt("active_ticket_count");
+                    int usedTicketCount = rs.getInt("used_ticket_count");
+                    int cancelledTicketCount = rs.getInt("cancelled_ticket_count");
+                    int presenterCount = rs.getInt("presenter_count");
+                    int totalCapacity = rs.getInt("total_capacity");
+                    double occupancyPercent = rs.getDouble("occupancy_percent");
+                    results.add(new EventAdminOverviewRow(
+                            id, name, t, st, startDate, endDate, location,
+                            sessionCount, registrationCount,
+                            activeTicketCount, usedTicketCount, cancelledTicketCount,
+                            presenterCount, totalCapacity, occupancyPercent
+                    ));
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to query event admin overview rows", e);
+            return List.of();
+        }
+    }
+
     public void deleteByIds(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return;
         }
-        String sql = "DELETE FROM events WHERE id = ANY (?)";
+        String sql = "UPDATE events SET status = 'CANCELLED'::event_status, updated_at = NOW() WHERE id = ANY (?)";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setArray(1, connection.createArrayOf("bigint", ids.toArray()));
             ps.executeUpdate();
         } catch (SQLException e) {
-            LOGGER.error("Failed to delete events by ids {}", ids, e);
-            throw new RuntimeException("Could not delete events", e);
+            LOGGER.error("Failed to cancel events by ids {}", ids, e);
+            throw new RuntimeException("Could not cancel events", e);
         }
     }
 
@@ -306,13 +428,13 @@ public class EventRepository {
     }
 
     public void deleteEvent(long eventId) {
-        String sql = "DELETE FROM events WHERE id = ?";
+        String sql = "UPDATE events SET status = 'CANCELLED'::event_status, updated_at = NOW() WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, eventId);
             ps.executeUpdate();
         } catch (SQLException e) {
-            LOGGER.error("Failed to delete event {}", eventId, e);
-            throw new RuntimeException("Could not delete event", e);
+            LOGGER.error("Failed to cancel event {}", eventId, e);
+            throw new RuntimeException("Could not cancel event", e);
         }
     }
 
