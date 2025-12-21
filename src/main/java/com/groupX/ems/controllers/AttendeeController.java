@@ -16,6 +16,7 @@ import com.groupX.ems.view_models.SessionViewModel;
 import com.groupX.ems.view_models.TicketViewModel;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -93,6 +94,21 @@ public class AttendeeController {
         return getMyTickets(attendeeId, null, null, null);
     }
 
+    public List<SessionViewModel> getPastSessions(long attendeeId) {
+        List<Ticket> allTickets = ticketService.findTicketsByAttendee(attendeeId, null);
+        return allTickets.stream()
+                .map(t -> sessionService.findById(t.getSessionId()))
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .filter(s -> s.getEndTime().isBefore(LocalDateTime.now()))
+                .distinct()
+                .map(this::convertToSessionViewModel)
+                .collect(Collectors.toList());
+    }
+
+    
+
+
     // --- Helpers for ViewModel Conversion ---
     private EventViewModel convertToEventViewModel(Event event) {
         String dateRange = event.getStartDate() + " to " + event.getEndDate();
@@ -107,12 +123,22 @@ public class AttendeeController {
     }
 
     private SessionViewModel convertToSessionViewModel(Session session) {
+        String eventName = "";
+        try {
+            Optional<Event> event = eventService.findById(session.getEventId());
+            if (event.isPresent()) {
+                eventName = event.get().getName();
+            }
+        } catch (Exception e) {
+        }
+
         return new SessionViewModel(
                 session.getId(),
                 session.getTitle(),
                 session.getVenue(),
                 session.getStartTime(),
-                session.getEndTime());
+                session.getEndTime(),
+                eventName);
     }
 
     private TicketViewModel convertToTicketViewModel(Ticket ticket) {

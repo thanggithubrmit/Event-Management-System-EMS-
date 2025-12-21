@@ -1,11 +1,14 @@
 package com.groupX.ems.view_controllers;
 
+import java.io.File;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.groupX.ems.controllers.AttendeeController;
 import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.TicketType;
+import com.groupX.ems.utils.CsvExportUtil;
 import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_models.EventViewModel;
 import com.groupX.ems.view_models.SessionViewModel;
@@ -21,6 +24,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
 /**
  * @author 13
@@ -76,11 +80,25 @@ public class AttendeeDashboardController {
     @FXML
     private TableColumn<TicketViewModel, String> colTicketCode;
     @FXML
+    private TableColumn<TicketViewModel, String> colTicketType;
+    @FXML
     private TableColumn<TicketViewModel, String> colTicketSession;
     @FXML
     private TableColumn<TicketViewModel, String> colTicketStatus;
     @FXML
     private TableColumn<TicketViewModel, Number> colTicketPrice;
+
+    // History Table
+    @FXML
+    private TableView<SessionViewModel> historyTable;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryEvent;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryTitle;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryVenue;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryTime;
 
     private AttendeeController attendeeController;
     private long currentUserId;
@@ -113,8 +131,15 @@ public class AttendeeDashboardController {
         // Setup Ticket Columns
         colTicketCode.setCellValueFactory(new PropertyValueFactory<>("ticketCode"));
         colTicketSession.setCellValueFactory(new PropertyValueFactory<>("sessionTitle"));
+        colTicketType.setCellValueFactory(new PropertyValueFactory<>("type"));
         colTicketStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
         colTicketPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
+
+        // History (Reusing SessionViewModel logic)
+        colHistoryEvent.setCellValueFactory(new PropertyValueFactory<>("eventName"));
+        colHistoryTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
+        colHistoryVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
+        colHistoryTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
 
         // --- Setup Filters ---
         if (filterType != null) {
@@ -171,6 +196,10 @@ public class AttendeeDashboardController {
 
         // Load Tickets
         handleFilterTickets();
+
+        // Load History
+        historyTable.setItems(FXCollections.observableArrayList(
+                attendeeController.getPastSessions(currentUserId)));
     }
 
     @FXML
@@ -271,6 +300,82 @@ public class AttendeeDashboardController {
                 }
             }
         });
+    }
+
+    // --- NEW: Export Logic using CsvExportUtil ---
+
+    @FXML
+    private void handleExportTickets() {
+        if (ticketsTable.getItems().isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "No Data", "No tickets to export.");
+            return;
+        }
+
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Save Tickets CSV");
+        fileChooser.setInitialFileName("my_tickets.csv");
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+        File file = fileChooser.showSaveDialog(ticketsTable.getScene().getWindow());
+
+        if (file != null) {
+            try {
+                List<String[]> data = new ArrayList<>();
+                data.add(new String[] { "Ticket Code", "Session", "Type", "Status", "Price" }); // Header
+
+                for (TicketViewModel t : ticketsTable.getItems()) {
+                    data.add(new String[] {
+                            t.getTicketCode(),
+                            t.getSessionTitle(),
+                            t.getType().toString(),
+                            t.getStatus().toString(),
+                            t.getPrice().toString()
+                    });
+                }
+
+                // Write using existing CsvExportUtil
+                CsvExportUtil.writeCsv(file.toPath(), data);
+                showAlert(Alert.AlertType.INFORMATION, "Success", "Tickets exported successfully!");
+            } catch (Exception e) {
+                e.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Export Failed", "Could not save file: " + e.getMessage());
+            }
+        }
+    }
+
+    @FXML
+    private void handleExportHistory() {
+        if (historyTable.getItems().isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "No Data", "No history to export.");
+            return;
+        }
+
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Save History CSV");
+        fileChooser.setInitialFileName("my_event_history.csv");
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+        File file = fileChooser.showSaveDialog(historyTable.getScene().getWindow());
+
+        if (file != null) {
+            try {
+                List<String[]> data = new ArrayList<>();
+                data.add(new String[] { "Event", "Session Title", "Venue", "Time" }); // Header
+
+                for (SessionViewModel s : historyTable.getItems()) {
+                    data.add(new String[] {
+                            s.getEventName(),
+                            s.getTitle(),
+                            s.getVenue(),
+                            s.getTimeRangeText()
+                    });
+                }
+
+                CsvExportUtil.writeCsv(file.toPath(), data);
+                showAlert(Alert.AlertType.INFORMATION, "Success", "History exported successfully!");
+            } catch (Exception e) {
+                e.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Export Failed", "Could not save file: " + e.getMessage());
+            }
+        }
     }
 
     @FXML
