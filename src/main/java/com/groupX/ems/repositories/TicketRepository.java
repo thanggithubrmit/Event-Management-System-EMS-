@@ -353,6 +353,57 @@ public class TicketRepository {
         }
     }
 
+    public record RegistrationTrendRow(LocalDate periodDate, long registrationsCount, long uniqueAttendeesCount, long eventsCount) {
+    }
+
+    public List<RegistrationTrendRow> findRegistrationTrends(Long eventId, LocalDate from, LocalDate to) {
+        String sql = """
+                SELECT 
+                    DATE(sch.created_at) AS period_date,
+                    COUNT(*) AS registrations_count,
+                    COUNT(DISTINCT t.attendee_id) AS unique_attendees_count,
+                    COUNT(DISTINCT s.event_id) AS events_count
+                FROM tickets t
+                JOIN sessions s ON s.id = t.session_id
+                JOIN schedules sch ON sch.attendee_id = t.attendee_id AND sch.session_id = t.session_id
+                WHERE t.status IN ('ACTIVE','USED')
+                  AND (?::bigint IS NULL OR s.event_id = ?::bigint)
+                  AND (?::date IS NULL OR DATE(sch.created_at) >= ?::date)
+                  AND (?::date IS NULL OR DATE(sch.created_at) <= ?::date)
+                GROUP BY DATE(sch.created_at)
+                ORDER BY period_date ASC
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int paramIdx = 1;
+            ps.setObject(paramIdx++, eventId);
+            ps.setObject(paramIdx++, eventId);
+            java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+            ps.setDate(paramIdx++, fromDate);
+            ps.setDate(paramIdx++, fromDate);
+            java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+            ps.setDate(paramIdx++, toDate);
+            ps.setDate(paramIdx, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<RegistrationTrendRow> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    LocalDate periodDate = rs.getDate("period_date") != null ? rs.getDate("period_date").toLocalDate() : null;
+                    if (periodDate != null) {
+                        results.add(new RegistrationTrendRow(
+                                periodDate,
+                                rs.getLong("registrations_count"),
+                                rs.getLong("unique_attendees_count"),
+                                rs.getLong("events_count")
+                        ));
+                    }
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find registration trends for event {} from {} to {}", eventId, from, to, e);
+            return List.of();
+        }
+    }
+
     public Optional<Ticket> findById(long id) {
         String sql = """
                 SELECT t.*,

@@ -225,12 +225,20 @@
                                 <ComboBox fx:id="eventFilterForReportsComboBox" promptText="Event" prefWidth="280"/>
                                 <DatePicker fx:id="reportDateFromPicker" promptText="From"/>
                                 <DatePicker fx:id="reportDateToPicker" promptText="To"/>
-                                <Button fx:id="generateReportButton" text="Generate" onAction="#onGenerateReportClicked" styleClass="btn-primary"/>
+                                <Button fx:id="thisWeekButton" text="This Week" onAction="#onThisWeekClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="thisMonthButton" text="This Month" onAction="#onThisMonthClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="clearReportFiltersButton" text="Clear Filters" onAction="#onClearReportFiltersClicked" styleClass="btn-ghost"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <Button fx:id="refreshReportsButton" text="Refresh" onAction="#onRefreshReportsClicked" styleClass="btn-ghost"/>
                             </HBox>
 
-                            <TableView fx:id="reportTableView" prefHeight="340">
+                            <HBox spacing="12" styleClass="card" style="-fx-padding: 10;">
+                                <Label fx:id="reportSummaryLabel1" text="Summary 1" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="reportSummaryLabel2" text="Summary 2" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="reportSummaryLabel3" text="Summary 3" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
+                            </HBox>
+
+                            <TableView fx:id="reportTableView" prefHeight="310">
                                 <columns>
                                     <TableColumn fx:id="reportCol1" text="Column 1" prefWidth="260"/>
                                     <TableColumn fx:id="reportCol2" text="Column 2" prefWidth="260"/>
@@ -239,6 +247,7 @@
                             </TableView>
 
                             <HBox spacing="10">
+                            <Button fx:id="generateReportButton" text="Generate" onAction="#onGenerateReportClicked" styleClass="btn-primary"/>
                                 <Button fx:id="exportCsvButton" text="Export CSV" onAction="#onExportCsvClicked" styleClass="btn-ghost"/>
                             </HBox>
                         </VBox>

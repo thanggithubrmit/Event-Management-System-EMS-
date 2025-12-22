@@ -4,20 +4,24 @@ package com.groupX.ems.services;
  * @author 13
  */
 
+import com.groupX.ems.models.Event;
 import com.groupX.ems.models.Session;
 import com.groupX.ems.models.Ticket;
+import com.groupX.ems.models.enums.EventStatus;
+import com.groupX.ems.models.enums.SessionStatus;
 import com.groupX.ems.models.enums.TicketStatus;
-import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.models.filters.TicketFilter;
 import com.groupX.ems.repositories.AttendeeRepository;
+import com.groupX.ems.repositories.EventRepository;
 import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.TicketRepository;
 import com.groupX.ems.utils.TicketUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -28,21 +32,49 @@ public class AttendeeService {
     private final AttendeeRepository attendeeRepository;
     private final SessionRepository sessionRepository;
     private final TicketRepository ticketRepository;
+    private final EventRepository eventRepository;
 
     public AttendeeService(AttendeeRepository attendeeRepository,
             SessionRepository sessionRepository,
-            TicketRepository ticketRepository) {
+            TicketRepository ticketRepository,
+            EventRepository eventRepository) {
         this.attendeeRepository = Objects.requireNonNull(attendeeRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
+        this.eventRepository = Objects.requireNonNull(eventRepository);
     }
 
     public void registerForSession(long attendeeId, long sessionId) {
-        // 1. Validate Session
+        // 1. Validate Session exists
         Session session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found."));
 
-        // 2. Check if already has an ACTIVE ticket
+        // 2. Validate Session Status - Cannot register for CANCELLED sessions
+        if (session.getStatus() == SessionStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot register for a cancelled session.");
+        }
+
+        // 3. Validate Parent Event Status - Cannot register if event is CANCELLED
+        Optional<Event> eventOpt = eventRepository.findById(session.getEventId());
+        if (eventOpt.isPresent() && eventOpt.get().getStatus() == EventStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot register for a session in a cancelled event.");
+        }
+
+        // 4. Validate Time - Cannot register after session has started
+        if (session.getStartTime() != null && session.getStartTime().isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("Cannot register for a session that has already started.");
+        }
+
+        // 5. Validate Capacity - Check if session is full
+        if (session.getCapacity() > 0) {
+            Map<Long, Integer> registeredCountMap = ticketRepository.countRegisteredBySessionIds(List.of(sessionId));
+            int registeredCount = registeredCountMap.getOrDefault(sessionId, 0);
+            if (registeredCount >= session.getCapacity()) {
+                throw new IllegalStateException("Session is full. Capacity: " + session.getCapacity() + ", Registered: " + registeredCount);
+            }
+        }
+
+        // 6. Check if already has an ACTIVE ticket
         List<Ticket> existingTickets = ticketRepository.findTicketsByAttendee(attendeeId, null);
         boolean alreadyHasTicket = existingTickets.stream()
                 .anyMatch(t -> t.getSessionId() == sessionId && t.getStatus() == TicketStatus.ACTIVE);
@@ -51,7 +83,7 @@ public class AttendeeService {
             throw new IllegalStateException("You are already registered for this session.");
         }
 
-        // 3. Manage Schedule Entry
+        // 7. Manage Schedule Entry
         boolean alreadyScheduled = attendeeRepository.findRegisteredSessions(attendeeId)
                 .stream()
                 .anyMatch(s -> s.getId() == sessionId);
@@ -67,7 +99,7 @@ public class AttendeeService {
                     sessionId);
         }
 
-        // 4. Generate Ticket
+        // 8. Generate Ticket
         TicketUtils.generateAutoTicket(ticketRepository, attendeeId, sessionId);
     }
 

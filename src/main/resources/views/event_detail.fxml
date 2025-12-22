@@ -74,10 +74,11 @@
 
     <bottom>
         <HBox spacing="10" styleClass="bottom-cta">
-            <Button fx:id="registerButton"
+            <Button fx:id="registerEventButton"
                     text="Register for Event (Login Required)"
-                    disable="true"
-                    styleClass="btn-primary"/>
+                    disable="false"
+                    styleClass="btn-primary"
+                    onAction="#onRegisterEventButtonClicked"/>
         </HBox>
     </bottom>
 </BorderPane>

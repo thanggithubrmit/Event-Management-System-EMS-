@@ -103,10 +103,17 @@ public class EventAdminDashboardController {
     @FXML private ComboBox<EventViewModel> eventFilterForReportsComboBox;
     @FXML private DatePicker reportDateFromPicker;
     @FXML private DatePicker reportDateToPicker;
+    @FXML private Button thisWeekButton;
+    @FXML private Button thisMonthButton;
+    @FXML private Button clearReportFiltersButton;
+    @FXML private Label reportSummaryLabel1;
+    @FXML private Label reportSummaryLabel2;
+    @FXML private Label reportSummaryLabel3;
     @FXML private TableView<ReportRowViewModel> reportTableView;
     @FXML private TableColumn<ReportRowViewModel, String> reportCol1;
     @FXML private TableColumn<ReportRowViewModel, String> reportCol2;
     @FXML private TableColumn<ReportRowViewModel, String> reportCol3;
+    @FXML private TabPane adminTabPane;
 
     private final RootViewController root;
     private final EventAdminController controller;
@@ -172,8 +179,12 @@ public class EventAdminDashboardController {
                 controller,
                 reportTypeComboBox, eventFilterForReportsComboBox,
                 reportDateFromPicker, reportDateToPicker,
+                reportSummaryLabel1, reportSummaryLabel2, reportSummaryLabel3,
                 reportTableView, reportCol1, reportCol2, reportCol3,
-                this::loadAllEventsForCombos
+                this::loadAllEventsForCombos,
+                () -> { if (adminTabPane != null) adminTabPane.getSelectionModel().select(1); }, // Events tab index 1
+                () -> { if (adminTabPane != null) adminTabPane.getSelectionModel().select(2); }, // Sessions tab index 2
+                () -> { if (adminTabPane != null) adminTabPane.getSelectionModel().select(3); }  // Tickets tab index 3
         );
 
         overviewHelper.init();
@@ -340,6 +351,21 @@ public class EventAdminDashboardController {
     @FXML
     private void onExportCsvClicked() {
         reportsHelper.onExportCsvClicked();
+    }
+
+    @FXML
+    private void onClearReportFiltersClicked() {
+        reportsHelper.onClearReportFiltersClicked();
+    }
+
+    @FXML
+    private void onThisWeekClicked() {
+        reportsHelper.onThisWeekClicked();
+    }
+
+    @FXML
+    private void onThisMonthClicked() {
+        reportsHelper.onThisMonthClicked();
     }
 }
 

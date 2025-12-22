@@ -8,12 +8,15 @@ import com.groupX.ems.MainApp;
 import com.groupX.ems.controllers.EventControllerAPI;
 import com.groupX.ems.controllers.PresenterControllerAPI;
 import com.groupX.ems.models.Session;
+import com.groupX.ems.models.enums.Role;
+import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_models.EventViewModel;
 import com.groupX.ems.view_models.PresenterViewModel;
 import com.groupX.ems.view_models.SessionViewModel;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
@@ -54,6 +57,8 @@ public class EventDetailViewController {
     private Label venueLabel;
     @FXML
     private TabPane tabPane;
+    @FXML
+    private Button registerEventButton;
 
     private final RootViewController root;
     private final EventControllerAPI eventControllerAPI;
@@ -75,6 +80,10 @@ public class EventDetailViewController {
             }
         } catch (Exception ignored) {
         }
+        
+        // Update button state based on login status
+        updateRegisterButtonState();
+        
         if (event != null) {
             refresh();
         }
@@ -132,6 +141,38 @@ public class EventDetailViewController {
 
     private String safe(String v) {
         return v == null ? "" : v;
+    }
+
+    @FXML
+    private void onRegisterEventButtonClicked() {
+        var userOpt = LocalStorageUtil.loadCurrentUser();
+        
+        if (userOpt.isEmpty() || userOpt.get().role() == Role.VISITOR) {
+            // Not logged in -> go to Login
+            MainApp.switchScene("/views/login.fxml");
+        } else if (userOpt.get().role() == Role.ATTENDEE) {
+            // Logged in as Attendee -> go to Attendee dashboard
+            MainApp.switchScene("/views/attendee-dashboard.fxml");
+        } else {
+            // Other roles (Presenter, Admin) -> show message or go to their dashboard
+            MainApp.switchScene("/views/login.fxml");
+        }
+    }
+
+    private void updateRegisterButtonState() {
+        if (registerEventButton == null) return;
+        
+        var userOpt = LocalStorageUtil.loadCurrentUser();
+        if (userOpt.isEmpty() || userOpt.get().role() == Role.VISITOR) {
+            registerEventButton.setText("Register for Event (Login Required)");
+            registerEventButton.setDisable(false);
+        } else if (userOpt.get().role() == Role.ATTENDEE) {
+            registerEventButton.setText("Go to My Dashboard");
+            registerEventButton.setDisable(false);
+        } else {
+            registerEventButton.setText("Register for Event");
+            registerEventButton.setDisable(true);
+        }
     }
 }
 

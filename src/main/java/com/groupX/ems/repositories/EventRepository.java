@@ -573,6 +573,50 @@ public class EventRepository {
         }
     }
 
+    public record EventTypeSummaryRow(EventType eventType, long eventCount, long totalRegistrations) {
+    }
+
+    public List<EventTypeSummaryRow> findEventTypeSummary(LocalDate from, LocalDate to) {
+        String sql = """
+                SELECT 
+                    e.type AS event_type,
+                    COUNT(DISTINCT e.id) AS event_count,
+                    COUNT(DISTINCT t.attendee_id) AS total_registrations
+                FROM events e
+                LEFT JOIN sessions s ON s.event_id = e.id AND s.status != 'CANCELLED'::session_status
+                LEFT JOIN tickets t ON t.session_id = s.id AND t.status IN ('ACTIVE','USED')
+                WHERE (? IS NULL OR e.start_date >= ?)
+                  AND (? IS NULL OR e.start_date <= ?)
+                GROUP BY e.type
+                ORDER BY e.type
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int paramIdx = 1;
+            ps.setObject(paramIdx++, from);
+            ps.setObject(paramIdx++, from);
+            ps.setObject(paramIdx++, to);
+            ps.setObject(paramIdx, to);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<EventTypeSummaryRow> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    String typeStr = rs.getString("event_type");
+                    if (typeStr != null) {
+                        EventType eventType = EventType.valueOf(typeStr.toUpperCase());
+                        results.add(new EventTypeSummaryRow(
+                                eventType,
+                                rs.getLong("event_count"),
+                                rs.getLong("total_registrations")
+                        ));
+                    }
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find event type summary from {} to {}", from, to, e);
+            return List.of();
+        }
+    }
+
     private void bindEvent(PreparedStatement ps, Event event, boolean includeId) throws SQLException {
         ps.setString(1, event.getName());
         ps.setString(2, event.getType() != null ? event.getType().name() : null);

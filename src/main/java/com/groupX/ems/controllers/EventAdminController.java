@@ -180,6 +180,16 @@ public class EventAdminController {
                     .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
                     .toList();
         }
+        if ("Registration Trends".equalsIgnoreCase(reportType)) {
+            return reportService.buildRegistrationTrendsReport(eventId, dateFrom, dateTo).stream()
+                    .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
+                    .toList();
+        }
+        if ("Event Type Summary".equalsIgnoreCase(reportType)) {
+            return reportService.buildEventTypeSummaryReport(dateFrom, dateTo).stream()
+                    .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
+                    .toList();
+        }
         return List.of();
     }
 
