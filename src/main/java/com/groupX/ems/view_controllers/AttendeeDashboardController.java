@@ -1,6 +1,393 @@
 package com.groupX.ems.view_controllers;
 
-public class AttendeeDashboardController {
-    // TODO: Implement attendee dashboard bindings.
-}
+import java.io.File;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
+import com.groupX.ems.controllers.AttendeeController;
+import com.groupX.ems.models.enums.TicketStatus;
+import com.groupX.ems.models.enums.TicketType;
+import com.groupX.ems.utils.CsvExportUtil;
+import com.groupX.ems.utils.LocalStorageUtil;
+import com.groupX.ems.view_models.EventViewModel;
+import com.groupX.ems.view_models.SessionViewModel;
+import com.groupX.ems.view_models.TicketViewModel;
+import javafx.collections.FXCollections;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+
+/**
+ * @author 13
+ */
+public class AttendeeDashboardController {
+
+    @FXML
+    private Label welcomeLabel;
+
+    // --- Navbar ---
+    @FXML
+    private NavbarController navbarController;
+
+    // --- View Containers (StackPane Switching) ---
+    @FXML
+    private VBox eventsView;
+    @FXML
+    private VBox sessionsView;
+    @FXML
+    private Label selectedEventLabel;
+
+    // --- Events Table ---
+    @FXML
+    private TableView<EventViewModel> eventsTable;
+    @FXML
+    private TableColumn<EventViewModel, String> colEventName;
+    @FXML
+    private TableColumn<EventViewModel, String> colEventVenue;
+    @FXML
+    private TableColumn<EventViewModel, LocalDate> colEventDate;
+
+    // --- Sessions Table ---
+    @FXML
+    private TableView<SessionViewModel> sessionsTable;
+    @FXML
+    private TableColumn<SessionViewModel, String> colSessionTitle;
+    @FXML
+    private TableColumn<SessionViewModel, String> colSessionVenue;
+    @FXML
+    private TableColumn<SessionViewModel, String> colSessionTime;
+
+    // --- Tickets Filter Controls ---
+    @FXML
+    private ComboBox<TicketType> filterType;
+    @FXML
+    private ComboBox<TicketStatus> filterStatus;
+    @FXML
+    private DatePicker filterDate;
+
+    // --- Tickets Table ---
+    @FXML
+    private TableView<TicketViewModel> ticketsTable;
+    @FXML
+    private TableColumn<TicketViewModel, String> colTicketCode;
+    @FXML
+    private TableColumn<TicketViewModel, String> colTicketType;
+    @FXML
+    private TableColumn<TicketViewModel, String> colTicketSession;
+    @FXML
+    private TableColumn<TicketViewModel, String> colTicketStatus;
+    @FXML
+    private TableColumn<TicketViewModel, Number> colTicketPrice;
+
+    // History Table
+    @FXML
+    private TableView<SessionViewModel> historyTable;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryEvent;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryTitle;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryVenue;
+    @FXML
+    private TableColumn<SessionViewModel, String> colHistoryTime;
+
+    private AttendeeController attendeeController;
+    private long currentUserId;
+
+    /**
+     * Setter for Dependency Injection (called by RootViewController/AppConfig).
+     */
+    public void setAttendeeController(AttendeeController attendeeController) {
+        this.attendeeController = attendeeController;
+        loadData();
+    }
+
+    @FXML
+    public void initialize() {
+
+        // Initialize Navbar to update "Login/Logout" state
+        if (navbarController != null) {
+            navbarController.refreshUserState();
+        }
+
+        // Setup Event Columns
+        colEventName.setCellValueFactory(new PropertyValueFactory<>("name"));
+        colEventVenue.setCellValueFactory(new PropertyValueFactory<>("location"));
+        colEventDate.setCellValueFactory(new PropertyValueFactory<>("dateRange"));
+        // Setup Session Columns
+        colSessionTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
+        colSessionVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
+        colSessionTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
+
+        // Setup Ticket Columns
+        colTicketCode.setCellValueFactory(new PropertyValueFactory<>("ticketCode"));
+        colTicketSession.setCellValueFactory(new PropertyValueFactory<>("sessionTitle"));
+        colTicketType.setCellValueFactory(new PropertyValueFactory<>("type"));
+        colTicketStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
+        colTicketPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
+
+        // History (Reusing SessionViewModel logic)
+        colHistoryEvent.setCellValueFactory(new PropertyValueFactory<>("eventName"));
+        colHistoryTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
+        colHistoryVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
+        colHistoryTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
+
+        // --- Setup Filters ---
+        if (filterType != null) {
+            filterType.setItems(FXCollections.observableArrayList(TicketType.values()));
+        }
+        if (filterStatus != null) {
+            filterStatus.setItems(FXCollections.observableArrayList(TicketStatus.values()));
+        }
+
+        // Load user context
+        var user = LocalStorageUtil.loadCurrentUser();
+        if (user.isPresent()) {
+            this.currentUserId = user.get().personId();
+            welcomeLabel.setText("Welcome, " + user.get().username());
+            System.out.println("DEBUG: AttendeeDashboard initialized for User ID: " + currentUserId);
+        } else {
+            System.err.println("DEBUG: No logged-in user found in LocalStorage!");
+            welcomeLabel.setText("Welcome, Guest");
+        }
+
+        // Default view state
+        if (eventsView != null)
+            eventsView.setVisible(true);
+        if (sessionsView != null)
+            sessionsView.setVisible(false);
+
+        // Initial View State
+        if (eventsView != null)
+            eventsView.setVisible(true);
+        if (sessionsView != null)
+            sessionsView.setVisible(false);
+
+        // ADDED: Load data on initialization
+        loadData();
+
+    }
+
+    private void loadData() {
+        if (attendeeController == null) {
+            System.err.println("DEBUG: AttendeeController is null, cannot load data.");
+            return;
+        }
+        if (currentUserId == 0) {
+            System.err.println("DEBUG: currentUserId is 0, cannot load specific data.");
+            return;
+        }
+
+        // Load Events
+        try {
+            eventsTable.setItems(FXCollections.observableArrayList(attendeeController.getAllEvents()));
+        } catch (Exception e) {
+            System.err.println("DEBUG: Error loading events: " + e.getMessage());
+        }
+
+        // Load Tickets
+        handleFilterTickets();
+
+        // Load History
+        historyTable.setItems(FXCollections.observableArrayList(
+                attendeeController.getPastSessions(currentUserId)));
+    }
+
+    @FXML
+    private void handleFilterTickets() {
+        if (attendeeController == null || currentUserId == 0)
+            return;
+
+        TicketType type = (filterType != null) ? filterType.getValue() : null;
+        TicketStatus status = (filterStatus != null) ? filterStatus.getValue() : null;
+        LocalDate date = (filterDate != null) ? filterDate.getValue() : null;
+
+        System.out.println("DEBUG: Fetching tickets for User " + currentUserId);
+        List<TicketViewModel> filtered = attendeeController.getMyTickets(currentUserId, type, status, date);
+        System.out.println("DEBUG: Found " + filtered.size() + " tickets.");
+
+        ticketsTable.setItems(FXCollections.observableArrayList(filtered));
+        ticketsTable.refresh();
+    }
+
+    @FXML
+    private void handleClearFilters() {
+        if (filterType != null)
+            filterType.setValue(null);
+        if (filterStatus != null)
+            filterStatus.setValue(null);
+        if (filterDate != null)
+            filterDate.setValue(null);
+        handleFilterTickets();
+    }
+
+    @FXML
+    private void handleViewSessions() {
+        EventViewModel selectedEvent = eventsTable.getSelectionModel().getSelectedItem();
+        if (selectedEvent == null) {
+            showAlert(Alert.AlertType.WARNING, "No Event Selected", "Please select an event to view sessions.");
+            return;
+        }
+
+        eventsView.setVisible(false);
+        sessionsView.setVisible(true);
+
+        if (selectedEventLabel != null) {
+            selectedEventLabel.setText("Sessions for: " + selectedEvent.getName());
+        }
+
+        sessionsTable.setItems(FXCollections.observableArrayList(
+                attendeeController.getSessionsForEvent(selectedEvent.getId())));
+    }
+
+    @FXML
+    private void handleBackToEvents() {
+        sessionsView.setVisible(false);
+        eventsView.setVisible(true);
+        sessionsTable.getItems().clear();
+    }
+
+    @FXML
+    private void handleRegister() {
+        SessionViewModel selected = sessionsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "No Selection", "Please select a session to register.");
+            return;
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Register for " + selected.getTitle() + "?",
+                ButtonType.YES, ButtonType.NO);
+        confirm.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.YES) {
+                try {
+                    attendeeController.registerForSession(currentUserId, selected.getId());
+                    showAlert(Alert.AlertType.INFORMATION, "Success", "Registration successful!");
+                    loadData(); // Refresh data
+                } catch (Exception e) {
+                    showAlert(Alert.AlertType.ERROR, "Registration Failed", e.getMessage());
+                }
+            }
+        });
+    }
+
+    @FXML
+    private void handleCancelRegistration() {
+        TicketViewModel selected = ticketsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "No Selection", "Please select a ticket to cancel.");
+            return;
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Are you sure you want to cancel this ticket?",
+                ButtonType.YES, ButtonType.NO);
+        confirm.showAndWait().ifPresent(response -> {
+            if (response == ButtonType.YES) {
+                try {
+                    attendeeController.cancelRegistration(selected.getId());
+                    showAlert(Alert.AlertType.INFORMATION, "Success", "Ticket cancelled successfully!");
+                    loadData(); // Refresh data
+                } catch (Exception e) {
+                    showAlert(Alert.AlertType.ERROR, "Cancellation Failed", e.getMessage());
+                }
+            }
+        });
+    }
+
+    // --- NEW: Export Logic using CsvExportUtil ---
+
+    @FXML
+    private void handleExportTickets() {
+        if (ticketsTable.getItems().isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "No Data", "No tickets to export.");
+            return;
+        }
+
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Save Tickets CSV");
+        fileChooser.setInitialFileName("my_tickets.csv");
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+        File file = fileChooser.showSaveDialog(ticketsTable.getScene().getWindow());
+
+        if (file != null) {
+            try {
+                List<String[]> data = new ArrayList<>();
+                data.add(new String[] { "Ticket Code", "Session", "Type", "Status", "Price" }); // Header
+
+                for (TicketViewModel t : ticketsTable.getItems()) {
+                    data.add(new String[] {
+                            t.getTicketCode(),
+                            t.getSessionTitle(),
+                            t.getType().toString(),
+                            t.getStatus().toString(),
+                            t.getPrice().toString()
+                    });
+                }
+
+                // Write using existing CsvExportUtil
+                CsvExportUtil.writeCsv(file.toPath(), data);
+                showAlert(Alert.AlertType.INFORMATION, "Success", "Tickets exported successfully!");
+            } catch (Exception e) {
+                e.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Export Failed", "Could not save file: " + e.getMessage());
+            }
+        }
+    }
+
+    @FXML
+    private void handleExportHistory() {
+        if (historyTable.getItems().isEmpty()) {
+            showAlert(Alert.AlertType.WARNING, "No Data", "No history to export.");
+            return;
+        }
+
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Save History CSV");
+        fileChooser.setInitialFileName("my_event_history.csv");
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+        File file = fileChooser.showSaveDialog(historyTable.getScene().getWindow());
+
+        if (file != null) {
+            try {
+                List<String[]> data = new ArrayList<>();
+                data.add(new String[] { "Event", "Session Title", "Venue", "Time" }); // Header
+
+                for (SessionViewModel s : historyTable.getItems()) {
+                    data.add(new String[] {
+                            s.getEventName(),
+                            s.getTitle(),
+                            s.getVenue(),
+                            s.getTimeRangeText()
+                    });
+                }
+
+                CsvExportUtil.writeCsv(file.toPath(), data);
+                showAlert(Alert.AlertType.INFORMATION, "Success", "History exported successfully!");
+            } catch (Exception e) {
+                e.printStackTrace();
+                showAlert(Alert.AlertType.ERROR, "Export Failed", "Could not save file: " + e.getMessage());
+            }
+        }
+    }
+
+    @FXML
+    private void handleRefresh() {
+        loadData();
+    }
+
+    private void showAlert(Alert.AlertType type, String title, String content) {
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(content);
+        alert.showAndWait();
+    }
+}

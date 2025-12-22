@@ -60,10 +60,10 @@ public class LoginViewController {
 
     private void switchToDashboard(Role role) {
         String fxml = switch (role) {
-            // case ATTENDEE -> "/views/attendee-dashboard.fxml";
-            // case PRESENTER -> "/views/presenter-dashboard.fxml";
-            // case EVENT_ADMIN -> "/views/event-admin-dashboard.fxml";
-            // case SYSTEM_ADMIN -> "/views/system-admin-dashboard.fxml";
+            case ATTENDEE -> "/views/attendee-dashboard.fxml";
+            case PRESENTER -> "/views/presenter-dashboard.fxml";
+            case EVENT_ADMIN -> "/views/event-admin-dashboard.fxml";
+            case SYSTEM_ADMIN -> "/views/system-admin-dashboard.fxml";
             default -> "/views/root.fxml";
         };
         try {

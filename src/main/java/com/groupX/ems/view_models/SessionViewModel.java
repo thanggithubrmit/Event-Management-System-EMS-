@@ -5,6 +5,7 @@ package com.groupX.ems.view_models;
  */
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class SessionViewModel {
     private long id;
@@ -17,6 +18,7 @@ public class SessionViewModel {
     private int capacity;
     private int registered;
     private int available;
+    private String eventName;
 
     public SessionViewModel() {
     }
@@ -27,16 +29,18 @@ public class SessionViewModel {
         this.venue = venue;
         this.startTime = startTime;
         this.endTime = endTime;
-        this.timeRangeText = (startTime != null && endTime != null) ? startTime.toLocalTime() + " - " + endTime.toLocalTime() : "";
+        this.timeRangeText = (startTime != null && endTime != null)
+                ? startTime.toLocalTime() + " - " + endTime.toLocalTime()
+                : "";
     }
 
     public SessionViewModel(long id,
-                            String title,
-                            String dateTimeRangeText,
-                            String presenterNames,
-                            int capacity,
-                            int registered,
-                            int available) {
+            String title,
+            String dateTimeRangeText,
+            String presenterNames,
+            int capacity,
+            int registered,
+            int available) {
         this.id = id;
         this.title = title;
         this.timeRangeText = dateTimeRangeText;
@@ -44,6 +48,24 @@ public class SessionViewModel {
         this.capacity = capacity;
         this.registered = registered;
         this.available = available;
+    }
+
+    public SessionViewModel(long id, String title, String venue, LocalDateTime startTime, LocalDateTime endTime,
+            String eventName) {
+        this.id = id;
+        this.title = title;
+        this.venue = venue;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.eventName = eventName;
+        this.timeRangeText = formatTimeRange(startTime, endTime);
+    }
+
+    private String formatTimeRange(LocalDateTime start, LocalDateTime end) {
+        if (start == null || end == null)
+            return "N/A";
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        return start.format(formatter) + " - " + end.format(DateTimeFormatter.ofPattern("HH:mm"));
     }
 
     public long getId() {
@@ -126,6 +148,14 @@ public class SessionViewModel {
         this.available = available;
     }
 
+    public String getEventName() {
+        return eventName;
+    }
+
+    public void setEventName(String eventName) {
+        this.eventName = eventName;
+    }
+
     @Override
     public String toString() {
         String t = title != null ? title : "";
@@ -134,4 +164,3 @@ public class SessionViewModel {
         return tr.isBlank() ? (t + (v.isBlank() ? "" : " @ " + v)) : (tr + " • " + t + (v.isBlank() ? "" : " @ " + v));
     }
 }
-

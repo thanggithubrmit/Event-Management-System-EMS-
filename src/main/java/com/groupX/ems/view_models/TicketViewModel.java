@@ -31,12 +31,22 @@ public class TicketViewModel {
         this.price = price;
     }
 
+    public TicketViewModel(long id, String ticketCode, TicketType type, TicketStatus status, BigDecimal price,
+            String sessionTitle) {
+        this.id = id;
+        this.ticketCode = ticketCode;
+        this.type = type;
+        this.status = status;
+        this.price = price;
+        this.sessionTitle = sessionTitle;
+    }
+
     public TicketViewModel(long id,
-                           String attendeeName,
-                           String eventName,
-                           String sessionTitle,
-                           TicketStatus status,
-                           String registrationDate) {
+            String attendeeName,
+            String eventName,
+            String sessionTitle,
+            TicketStatus status,
+            String registrationDate) {
         this.id = id;
         this.attendeeName = attendeeName;
         this.eventName = eventName;
@@ -117,4 +127,3 @@ public class TicketViewModel {
         this.registrationDate = registrationDate;
     }
 }
-
