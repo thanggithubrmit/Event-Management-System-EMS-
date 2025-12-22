@@ -61,8 +61,7 @@ public class AppConfig {
     private final EventAdminController eventAdminController;
     private final SystemAdminController systemAdminController;
     private final AttendeeController attendeeController;
-    private final TicketService ticketService = new TicketService(
-            new com.groupX.ems.repositories.TicketRepository(DatabaseConnection.getInstance()));
+    private final TicketService ticketService;
     private final Map<Class<?>, Supplier<Object>> controllerSuppliers;
 
     public AppConfig() {
@@ -79,7 +78,7 @@ public class AppConfig {
 
         SessionRepository sessionRepository = new SessionRepository(connection);
         PresenterSessionRepository presenterSessionRepository = new PresenterSessionRepository(connection);
-        this.sessionService = new SessionService(sessionRepository, presenterSessionRepository);
+        this.sessionService = new SessionService(sessionRepository, presenterSessionRepository, eventRepository);
 
         VisitorController visitorController = new VisitorController(eventService, presenterService);
         this.visitorControllerAPI = new VisitorControllerAPI(visitorController);
@@ -98,17 +97,17 @@ public class AppConfig {
         ScheduleRepository scheduleRepository = new ScheduleRepository(connection);
         NotificationRepository notificationRepository = new NotificationRepository(connection);
 
-        // Attendee wiring
-        AttendeeRepository attendeeRepository = new AttendeeRepository(connection);
-        AttendeeService attendeeService = new AttendeeService(attendeeRepository, sessionRepository, ticketRepository);
-        this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService);
-
         // Person (profile)
         PersonService personService = new PersonService(personRepository);
         PersonController personController = new PersonController(personService);
         this.personControllerAPI = new PersonControllerAPI(personController);
 
-        TicketService ticketService = new TicketService(ticketRepository);
+        this.ticketService = new TicketService(ticketRepository, eventRepository, sessionRepository);
+
+        // Attendee wiring
+        AttendeeRepository attendeeRepository = new AttendeeRepository(connection);
+        AttendeeService attendeeService = new AttendeeService(attendeeRepository, sessionRepository, ticketRepository, eventRepository);
+        this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService);
         ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
         this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService,
                 personRepository);  

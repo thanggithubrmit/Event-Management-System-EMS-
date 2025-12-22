@@ -10,16 +10,19 @@ import com.groupX.ems.models.Session;
 import com.groupX.ems.models.Ticket;
 import com.groupX.ems.models.enums.EventStatus;
 import com.groupX.ems.models.enums.EventType;
+import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.SessionStatus;
+import com.groupX.ems.models.enums.Role;
+import com.groupX.ems.repositories.EventRepository;
 import com.groupX.ems.repositories.PersonRepository;
 import com.groupX.ems.services.EventService;
 import com.groupX.ems.services.ReportService;
 import com.groupX.ems.services.SessionService;
 import com.groupX.ems.services.TicketService;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -57,6 +60,10 @@ public class EventAdminController {
         return eventService.findEventsByAdminFilters(type, status, searchText);
     }
 
+    public List<EventRepository.EventAdminOverviewRow> findEventAdminOverviewRows(EventType type, EventStatus status, String searchText) {
+        return eventService.findAdminOverviewRows(type, status, searchText);
+    }
+
     public Event createEvent(Event event) {
         event.setId(0);
         return eventService.saveOrUpdateEvent(event);
@@ -68,10 +75,15 @@ public class EventAdminController {
 
     public void deleteEvents(List<Long> eventIds) {
         eventService.deleteEventsByIds(eventIds);
+        sessionService.cancelSessionsByEventIds(eventIds);
     }
 
     public List<Session> findSessionsForEvent(long eventId) {
         return sessionService.findByEventId(eventId);
+    }
+
+    public List<Session> findSessionsForEvent(long eventId, String searchText, SessionStatus status) {
+        return sessionService.findByEventIdFiltered(eventId, searchText, status);
     }
 
     public Session createSession(Session session, long eventId) {
@@ -87,6 +99,18 @@ public class EventAdminController {
         return sessionService.saveOrUpdateSession(session);
     }
 
+    public void updateSessionSchedule(long sessionId,
+                                      java.time.LocalDateTime start,
+                                      java.time.LocalDateTime end,
+                                      String venue,
+                                      int capacity) {
+        sessionService.updateSessionSchedule(sessionId, start, end, venue, capacity);
+    }
+
+    public void updateSessionDetails(long sessionId, String title, String description, SessionStatus status) {
+        sessionService.updateSessionDetails(sessionId, title, description, status);
+    }
+
     public void deleteSessions(List<Long> sessionIds) {
         sessionService.deleteSessionsByIds(sessionIds);
     }
@@ -95,15 +119,46 @@ public class EventAdminController {
         sessionService.assignPresenterToSession(sessionId, presenterId);
     }
 
+    public void removePresenterFromSession(long sessionId, long presenterId) {
+        sessionService.removePresenterFromSession(sessionId, presenterId);
+    }
+
+    public List<Person> findPresentersForSession(long sessionId) {
+        List<Long> presenterIds = sessionService.findPresenterIdsBySessionId(sessionId);
+        return presenterIds.stream()
+                .map(personRepository::findById)
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .toList();
+    }
+
     public List<Ticket> findTicketsForAdmin(Long eventId,
+                                            Long sessionId,
                                             TicketStatus status,
                                             LocalDate dateFrom,
                                             LocalDate dateTo) {
-        return ticketService.findTicketsForAdmin(eventId, status, dateFrom, dateTo);
+        return ticketService.findTicketsForAdmin(eventId, sessionId, status, dateFrom, dateTo, null);
+    }
+
+    public List<Ticket> findTicketsForAdmin(Long eventId,
+                                            Long sessionId,
+                                            TicketStatus status,
+                                            LocalDate dateFrom,
+                                            LocalDate dateTo,
+                                            String searchText) {
+        return ticketService.findTicketsForAdmin(eventId, sessionId, status, dateFrom, dateTo, searchText);
     }
 
     public void updateTicketStatus(long ticketId, TicketStatus newStatus) {
         ticketService.updateTicketStatus(ticketId, newStatus);
+    }
+
+    public int generateTicketsForEvent(long eventId, TicketType type, BigDecimal price) {
+        return ticketService.bulkGenerateTicketsForEvent(eventId, type, price);
+    }
+
+    public int generateTicketsForSession(long sessionId, TicketType type, BigDecimal price) {
+        return ticketService.bulkGenerateTicketsForSession(sessionId, type, price);
     }
 
     public List<ReportRow> generateReport(String reportType,
@@ -125,11 +180,25 @@ public class EventAdminController {
                     .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
                     .toList();
         }
+        if ("Registration Trends".equalsIgnoreCase(reportType)) {
+            return reportService.buildRegistrationTrendsReport(eventId, dateFrom, dateTo).stream()
+                    .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
+                    .toList();
+        }
+        if ("Event Type Summary".equalsIgnoreCase(reportType)) {
+            return reportService.buildEventTypeSummaryReport(dateFrom, dateTo).stream()
+                    .map(r -> new ReportRow(r.column1(), r.column2(), r.column3()))
+                    .toList();
+        }
         return List.of();
     }
 
     public Optional<Person> findPerson(long personId) {
         return personRepository.findById(personId);
+    }
+
+    public List<Person> findPresenters() {
+        return personRepository.findAllByRole(Role.PRESENTER);
     }
 
     public Optional<Session> findSession(long sessionId) {
@@ -142,6 +211,10 @@ public class EventAdminController {
 
     public Map<Long, Integer> countRegisteredBySessionIds(List<Long> sessionIds) {
         return ticketService.countRegisteredBySessionIds(sessionIds);
+    }
+
+    public Map<Long, String> findPresenterNamesBySessionIds(List<Long> sessionIds) {
+        return sessionService.findPresenterNamesBySessionIds(sessionIds);
     }
 
     public record OverviewMetrics(long totalEvents,

@@ -50,10 +50,41 @@
                             </HBox>
 
                             <HBox spacing="10">
-                                <Button fx:id="createEventButton" text="Create Event" onAction="#onCreateEventClicked" styleClass="btn-primary"/>
-                                <Button fx:id="manageSessionsButton" text="Manage Sessions" onAction="#onManageSessionsClicked" styleClass="btn-ghost"/>
-                                <Button fx:id="openReportsButton" text="Open Reports" onAction="#onOpenReportsClicked" styleClass="btn-ghost"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshOverviewButton" text="Refresh" onAction="#onRefreshOverviewClicked" styleClass="btn-ghost"/>
                             </HBox>
+
+                            <Separator/>
+
+                            <HBox spacing="10">
+                                <ComboBox fx:id="overviewEventTypeFilterComboBox" promptText="Event Type" prefWidth="220"/>
+                                <ComboBox fx:id="overviewEventStatusFilterComboBox" promptText="Event Status" prefWidth="220"/>
+                                <TextField fx:id="overviewEventSearchField" promptText="Search name/location..." prefWidth="260"/>
+                                <Button fx:id="searchOverviewEventsButton" text="Search" onAction="#onSearchOverviewEventsClicked" styleClass="btn-primary"/>
+                                <Button fx:id="clearOverviewEventFiltersButton" text="Clear" onAction="#onClearOverviewEventFiltersClicked" styleClass="btn-ghost"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshOverviewEventsButton" text="Refresh List" onAction="#onRefreshOverviewEventsClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <TableView fx:id="overviewEventsTableView" prefHeight="320">
+                                <columns>
+                                    <TableColumn fx:id="overviewEventIdCol" text="ID" prefWidth="70"/>
+                                    <TableColumn fx:id="overviewEventNameCol" text="Name" prefWidth="220"/>
+                                    <TableColumn fx:id="overviewEventTypeCol" text="Type" prefWidth="120"/>
+                                    <TableColumn fx:id="overviewEventStatusCol" text="Status" prefWidth="120"/>
+                                    <TableColumn fx:id="overviewEventStartCol" text="Start" prefWidth="120"/>
+                                    <TableColumn fx:id="overviewEventEndCol" text="End" prefWidth="120"/>
+                                    <TableColumn fx:id="overviewEventLocationCol" text="Location" prefWidth="160"/>
+                                    <TableColumn fx:id="overviewSessionCountCol" text="Sessions" prefWidth="90"/>
+                                    <TableColumn fx:id="overviewRegistrationCountCol" text="Registrations" prefWidth="120"/>
+                                    <TableColumn fx:id="overviewActiveTicketCountCol" text="Active" prefWidth="80"/>
+                                    <TableColumn fx:id="overviewUsedTicketCountCol" text="Used" prefWidth="80"/>
+                                    <TableColumn fx:id="overviewCancelledTicketCountCol" text="Cancelled" prefWidth="95"/>
+                                    <TableColumn fx:id="overviewPresenterCountCol" text="Presenters" prefWidth="105"/>
+                                    <TableColumn fx:id="overviewTotalCapacityCol" text="Total Cap." prefWidth="105"/>
+                                    <TableColumn fx:id="overviewOccupancyPercentCol" text="Occupancy %" prefWidth="110"/>
+                                </columns>
+                            </TableView>
                         </VBox>
                     </content>
                 </Tab>
@@ -72,6 +103,7 @@
                                 <Button fx:id="searchEventsButton" text="Search" onAction="#onSearchEventsClicked" styleClass="btn-primary"/>
                                 <Button fx:id="clearEventFiltersButton" text="Clear Filters" onAction="#onClearEventFiltersClicked" styleClass="btn-ghost"/>
                                 <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshEventsButton" text="Refresh" onAction="#onRefreshEventsClicked" styleClass="btn-ghost"/>
                             </HBox>
 
                             <TableView fx:id="eventsTableView" prefHeight="340">
@@ -105,6 +137,15 @@
                                 <Label text="Event:" styleClass="subtitle-label"/>
                                 <ComboBox fx:id="eventForSessionsComboBox" prefWidth="360"/>
                                 <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshSessionsButton" text="Refresh" onAction="#onRefreshSessionsClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <HBox spacing="10">
+                                <TextField fx:id="sessionsSearchField" promptText="Search title/venue..." prefWidth="260"/>
+                                <ComboBox fx:id="sessionStatusFilterComboBox" promptText="Status" prefWidth="200"/>
+                                <Button fx:id="clearSessionFiltersButton" text="Clear" onAction="#onClearSessionFiltersClicked" styleClass="btn-ghost"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="searchSessionsButton" text="Search" onAction="#onSearchSessionsClicked" styleClass="btn-primary"/>
                             </HBox>
 
                             <TableView fx:id="sessionsTableView" prefHeight="340">
@@ -124,6 +165,7 @@
                                 <Button fx:id="deleteSessionButton" text="Delete Selected" onAction="#onDeleteSessionClicked" styleClass="btn-ghost"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <Button fx:id="assignPresenterButton" text="Assign Presenter" onAction="#onAssignPresenterClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="generateTicketsForSessionButton" text="Generate Tickets (Session)" onAction="#onGenerateTicketsForSelectedSessionClicked" styleClass="btn-ghost"/>
                             </HBox>
                         </VBox>
                     </content>
@@ -138,9 +180,16 @@
 
                             <HBox spacing="10">
                                 <ComboBox fx:id="eventFilterForTicketsComboBox" promptText="Event" prefWidth="280"/>
+                                <ComboBox fx:id="sessionFilterForTicketsComboBox" promptText="Session" prefWidth="280"/>
                                 <ComboBox fx:id="ticketStatusFilterComboBox" promptText="Status" prefWidth="160"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshTicketsButton" text="Refresh" onAction="#onRefreshTicketsClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <HBox spacing="10">
                                 <DatePicker fx:id="ticketDateFromPicker" promptText="From"/>
                                 <DatePicker fx:id="ticketDateToPicker" promptText="To"/>
+                                <TextField fx:id="ticketSearchField" promptText="Search attendee/event/session/QR..." prefWidth="280"/>
                                 <Button fx:id="clearTicketFiltersButton" text="Clear" onAction="#onClearTicketFiltersClicked" styleClass="btn-ghost"/>
                                 <Button fx:id="loadTicketsButton" text="Load" onAction="#onLoadTicketsClicked" styleClass="btn-primary"/>
                             </HBox>
@@ -158,6 +207,7 @@
 
                             <HBox spacing="10">
                                 <Button fx:id="updateTicketStatusButton" text="Update Status" onAction="#onUpdateTicketStatusClicked" styleClass="btn-primary"/>
+                                <Button fx:id="generateTicketsForEventButton" text="Generate Tickets (Event)" onAction="#onGenerateTicketsForSelectedEventClicked" styleClass="btn-ghost"/>
                             </HBox>
                         </VBox>
                     </content>
@@ -175,10 +225,20 @@
                                 <ComboBox fx:id="eventFilterForReportsComboBox" promptText="Event" prefWidth="280"/>
                                 <DatePicker fx:id="reportDateFromPicker" promptText="From"/>
                                 <DatePicker fx:id="reportDateToPicker" promptText="To"/>
-                                <Button fx:id="generateReportButton" text="Generate" onAction="#onGenerateReportClicked" styleClass="btn-primary"/>
+                                <Button fx:id="thisWeekButton" text="This Week" onAction="#onThisWeekClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="thisMonthButton" text="This Month" onAction="#onThisMonthClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="clearReportFiltersButton" text="Clear Filters" onAction="#onClearReportFiltersClicked" styleClass="btn-ghost"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshReportsButton" text="Refresh" onAction="#onRefreshReportsClicked" styleClass="btn-ghost"/>
                             </HBox>
 
-                            <TableView fx:id="reportTableView" prefHeight="340">
+                            <HBox spacing="12" styleClass="card" style="-fx-padding: 10;">
+                                <Label fx:id="reportSummaryLabel1" text="Summary 1" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="reportSummaryLabel2" text="Summary 2" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="reportSummaryLabel3" text="Summary 3" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
+                            </HBox>
+
+                            <TableView fx:id="reportTableView" prefHeight="310">
                                 <columns>
                                     <TableColumn fx:id="reportCol1" text="Column 1" prefWidth="260"/>
                                     <TableColumn fx:id="reportCol2" text="Column 2" prefWidth="260"/>
@@ -187,6 +247,7 @@
                             </TableView>
 
                             <HBox spacing="10">
+                            <Button fx:id="generateReportButton" text="Generate" onAction="#onGenerateReportClicked" styleClass="btn-primary"/>
                                 <Button fx:id="exportCsvButton" text="Export CSV" onAction="#onExportCsvClicked" styleClass="btn-ghost"/>
                             </HBox>
                         </VBox>

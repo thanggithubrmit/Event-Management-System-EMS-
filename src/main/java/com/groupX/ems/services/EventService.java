@@ -60,6 +60,10 @@ public class EventService {
         return eventRepository.findByFilters(type, status, searchText);
     }
 
+    public List<EventRepository.EventAdminOverviewRow> findAdminOverviewRows(EventType type, EventStatus status, String searchText) {
+        return eventRepository.findAdminOverviewRows(type, status, searchText);
+    }
+
     public Event saveOrUpdateEvent(Event event) {
         return eventRepository.save(event);
     }

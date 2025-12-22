@@ -55,6 +55,7 @@ public class EventAdminService {
 
     public void deleteEvent(long eventId, long adminPersonId) {
         eventRepository.deleteEvent(eventId);
+        sessionRepository.cancelSessionsByEventId(eventId);
         auditLogRepository.log(buildLog(adminPersonId, "EVENT_DELETED", "EVENT", eventId, null));
     }
 

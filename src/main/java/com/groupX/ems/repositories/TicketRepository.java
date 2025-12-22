@@ -183,6 +183,15 @@ public class TicketRepository {
     }
 
     public List<Ticket> findForAdmin(Long eventId, TicketStatus status, LocalDate dateFrom, LocalDate dateTo) {
+        return findForAdmin(eventId, null, status, dateFrom, dateTo, null);
+    }
+
+    public List<Ticket> findForAdmin(Long eventId,
+                                     Long sessionId,
+                                     TicketStatus status,
+                                     LocalDate dateFrom,
+                                     LocalDate dateTo,
+                                     String searchText) {
         String sql = """
                 SELECT t.*,
                        q.qr_code_data AS qr_code_data,
@@ -195,6 +204,7 @@ public class TicketRepository {
                 FROM tickets t
                 JOIN sessions s ON s.id = t.session_id
                 JOIN events e ON e.id = s.event_id
+                JOIN persons p ON p.id = t.attendee_id
                 LEFT JOIN LATERAL (
                     SELECT q1.*
                     FROM ticket_qr_codes q1
@@ -203,26 +213,117 @@ public class TicketRepository {
                     LIMIT 1
                 ) q ON TRUE
                 WHERE (?::bigint IS NULL OR e.id = ?::bigint)
+                  AND (?::bigint IS NULL OR s.id = ?::bigint)
                   AND (?::text IS NULL OR t.status = ?::ticket_status)
                   AND (?::date IS NULL OR q.created_at::date >= ?::date)
                   AND (?::date IS NULL OR q.created_at::date <= ?::date)
+                  AND (
+                        ?::text IS NULL
+                        OR ?::text = ''
+                        OR LOWER(e.name) LIKE LOWER(?::text)
+                        OR LOWER(s.title) LIKE LOWER(?::text)
+                        OR LOWER(p.full_name) LIKE LOWER(?::text)
+                        OR LOWER(p.username) LIKE LOWER(?::text)
+                        OR LOWER(p.email) LIKE LOWER(?::text)
+                        OR LOWER(COALESCE(q.code_string,'')) LIKE LOWER(?::text)
+                  )
                 ORDER BY q.created_at DESC NULLS LAST, t.id DESC
                 """;
+        String sText = searchText != null ? searchText.trim() : null;
+        String pattern = (sText != null && !sText.isBlank()) ? "%" + sText + "%" : null;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setObject(1, eventId);
             ps.setObject(2, eventId);
-            ps.setString(3, status != null ? status.name() : null);
-            ps.setString(4, status != null ? status.name() : null);
+            ps.setObject(3, sessionId);
+            ps.setObject(4, sessionId);
+            ps.setString(5, status != null ? status.name() : null);
+            ps.setString(6, status != null ? status.name() : null);
             java.sql.Date from = dateFrom != null ? java.sql.Date.valueOf(dateFrom) : null;
             java.sql.Date to = dateTo != null ? java.sql.Date.valueOf(dateTo) : null;
-            ps.setDate(5, from);
-            ps.setDate(6, from);
-            ps.setDate(7, to);
-            ps.setDate(8, to);
+            ps.setDate(7, from);
+            ps.setDate(8, from);
+            ps.setDate(9, to);
+            ps.setDate(10, to);
+            ps.setString(11, sText);
+            ps.setString(12, sText);
+            ps.setString(13, pattern);
+            ps.setString(14, pattern);
+            ps.setString(15, pattern);
+            ps.setString(16, pattern);
+            ps.setString(17, pattern);
+            ps.setString(18, pattern);
             return queryTickets(ps);
         } catch (SQLException e) {
             LOGGER.error("Failed to query tickets for admin", e);
             return List.of();
+        }
+    }
+
+    public int bulkGenerateTicketsForSession(long sessionId, TicketType type, BigDecimal price) {
+        String insertTickets = """
+                INSERT INTO tickets (ticket_type, price, status, attendee_id, session_id)
+                SELECT ?::ticket_type,
+                       ?,
+                       'ACTIVE'::ticket_status,
+                       sch.attendee_id,
+                       sch.session_id
+                FROM schedules sch
+                WHERE sch.session_id = ?
+                ON CONFLICT (attendee_id, session_id) DO NOTHING
+                """;
+        String selectMissingQr = """
+                SELECT t.id
+                FROM tickets t
+                WHERE t.session_id = ?
+                  AND NOT EXISTS (SELECT 1 FROM ticket_qr_codes q WHERE q.ticket_id = t.id)
+                ORDER BY t.id ASC
+                """;
+        String insertQr = """
+                INSERT INTO ticket_qr_codes (ticket_id, qr_code_data, code_string, status, expires_at)
+                VALUES (?, ?, ?, 'ACTIVE'::ticket_status, ?)
+                """;
+        try {
+            connection.setAutoCommit(false);
+            int inserted;
+            try (PreparedStatement ps = connection.prepareStatement(insertTickets)) {
+                ps.setString(1, (type != null ? type : TicketType.STANDARD).name());
+                ps.setBigDecimal(2, price != null ? price : BigDecimal.ZERO);
+                ps.setLong(3, sessionId);
+                inserted = ps.executeUpdate();
+            }
+
+            try (PreparedStatement psSel = connection.prepareStatement(selectMissingQr)) {
+                psSel.setLong(1, sessionId);
+                try (ResultSet rs = psSel.executeQuery()) {
+                    while (rs.next()) {
+                        long ticketId = rs.getLong("id");
+                        try (PreparedStatement psIns = connection.prepareStatement(insertQr)) {
+                            psIns.setLong(1, ticketId);
+                            psIns.setBytes(2, "QR_PLACEHOLDER".getBytes());
+                            psIns.setString(3, UUID.randomUUID().toString());
+                            psIns.setTimestamp(4, Timestamp.valueOf(LocalDateTime.now().plusDays(30)));
+                            psIns.executeUpdate();
+                        }
+                    }
+                }
+            }
+
+            connection.commit();
+            return inserted;
+        } catch (SQLException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException ex) {
+                LOGGER.warn("Failed to rollback bulk ticket generation for session", ex);
+            }
+            LOGGER.error("Failed to bulk generate tickets for session {}", sessionId, e);
+            throw new RuntimeException("Could not generate tickets", e);
+        } finally {
+            try {
+                connection.setAutoCommit(true);
+            } catch (SQLException e) {
+                LOGGER.warn("Failed to reset autocommit", e);
+            }
         }
     }
 
@@ -249,6 +350,57 @@ public class TicketRepository {
         } catch (SQLException e) {
             LOGGER.error("Failed to count registered by session ids {}", sessionIds, e);
             return Map.of();
+        }
+    }
+
+    public record RegistrationTrendRow(LocalDate periodDate, long registrationsCount, long uniqueAttendeesCount, long eventsCount) {
+    }
+
+    public List<RegistrationTrendRow> findRegistrationTrends(Long eventId, LocalDate from, LocalDate to) {
+        String sql = """
+                SELECT 
+                    DATE(sch.created_at) AS period_date,
+                    COUNT(*) AS registrations_count,
+                    COUNT(DISTINCT t.attendee_id) AS unique_attendees_count,
+                    COUNT(DISTINCT s.event_id) AS events_count
+                FROM tickets t
+                JOIN sessions s ON s.id = t.session_id
+                JOIN schedules sch ON sch.attendee_id = t.attendee_id AND sch.session_id = t.session_id
+                WHERE t.status IN ('ACTIVE','USED')
+                  AND (?::bigint IS NULL OR s.event_id = ?::bigint)
+                  AND (?::date IS NULL OR DATE(sch.created_at) >= ?::date)
+                  AND (?::date IS NULL OR DATE(sch.created_at) <= ?::date)
+                GROUP BY DATE(sch.created_at)
+                ORDER BY period_date ASC
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int paramIdx = 1;
+            ps.setObject(paramIdx++, eventId);
+            ps.setObject(paramIdx++, eventId);
+            java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+            ps.setDate(paramIdx++, fromDate);
+            ps.setDate(paramIdx++, fromDate);
+            java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+            ps.setDate(paramIdx++, toDate);
+            ps.setDate(paramIdx, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<RegistrationTrendRow> results = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    LocalDate periodDate = rs.getDate("period_date") != null ? rs.getDate("period_date").toLocalDate() : null;
+                    if (periodDate != null) {
+                        results.add(new RegistrationTrendRow(
+                                periodDate,
+                                rs.getLong("registrations_count"),
+                                rs.getLong("unique_attendees_count"),
+                                rs.getLong("events_count")
+                        ));
+                    }
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find registration trends for event {} from {} to {}", eventId, from, to, e);
+            return List.of();
         }
     }
 
