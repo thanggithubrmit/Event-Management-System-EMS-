@@ -27,7 +27,7 @@ public class MainApp extends Application {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/root.fxml"));
         loader.setControllerFactory(APP_CONFIG::createController);
         Parent root = loader.load();
-        primaryStage.setTitle("Event Management System");
+        primaryStage.setTitle("EventHub");
         primaryStage.setWidth(1400);
         primaryStage.setHeight(900);
         primaryStage.setResizable(false);
@@ -51,7 +51,9 @@ public class MainApp extends Application {
             loader.setControllerFactory(APP_CONFIG::createController);
             Parent root = loader.load();
             if (primaryStageRef != null) {
-                primaryStageRef.setScene(new Scene(root));
+                Scene scene = new Scene(root);
+                scene.getStylesheets().add(MainApp.class.getResource("/css/style.css").toExternalForm());
+                primaryStageRef.setScene(scene);
             }
         } catch (Exception e) {
             e.printStackTrace();

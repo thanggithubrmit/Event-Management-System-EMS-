@@ -15,6 +15,8 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 
@@ -73,13 +75,13 @@ public class SessionRepository {
     }
 
     public void deleteSession(long sessionId) {
-        String sql = "DELETE FROM sessions WHERE id = ?";
+        String sql = "UPDATE sessions SET status = 'CANCELLED'::session_status, updated_at = NOW() WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, sessionId);
             ps.executeUpdate();
         } catch (SQLException e) {
-            LOGGER.error("Failed to delete session {}", sessionId, e);
-            throw new RuntimeException("Could not delete session", e);
+            LOGGER.error("Failed to cancel session {}", sessionId, e);
+            throw new RuntimeException("Could not cancel session", e);
         }
     }
 
@@ -99,7 +101,7 @@ public class SessionRepository {
     }
 
     public List<Session> findAll() {
-        String sql = "SELECT * FROM sessions ORDER BY start_time ASC";
+        String sql = "SELECT * FROM sessions WHERE status != 'CANCELLED'::session_status ORDER BY start_time ASC";
         return querySessions(sql, ps -> {});
     }
 
@@ -119,8 +121,36 @@ public class SessionRepository {
         }
     }
 
+    public Map<Long, String> findPresenterNamesBySessionIds(List<Long> sessionIds) {
+        if (sessionIds == null || sessionIds.isEmpty()) {
+            return Map.of();
+        }
+        String sql = """
+                SELECT sp.session_id,
+                       COALESCE(string_agg(p.full_name, ', ' ORDER BY p.full_name), '') AS presenter_names
+                FROM session_presenters sp
+                JOIN persons p ON p.id = sp.presenter_id
+                WHERE sp.session_id = ANY (?)
+                GROUP BY sp.session_id
+                ORDER BY sp.session_id
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setArray(1, connection.createArrayOf("bigint", sessionIds.toArray()));
+            try (ResultSet rs = ps.executeQuery()) {
+                LinkedHashMap<Long, String> map = new LinkedHashMap<>();
+                while (rs.next()) {
+                    map.put(rs.getLong("session_id"), rs.getString("presenter_names"));
+                }
+                return map;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to load presenter names for sessions {}", sessionIds, e);
+            return Map.of();
+        }
+    }
+
     public List<Session> findByEventId(long eventId) {
-        String sql = "SELECT * FROM sessions WHERE event_id = ? ORDER BY start_time ASC";
+        String sql = "SELECT * FROM sessions WHERE event_id = ? AND status != 'CANCELLED'::session_status ORDER BY start_time ASC";
         return querySessions(sql, ps -> ps.setLong(1, eventId));
     }
 
@@ -128,13 +158,24 @@ public class SessionRepository {
         if (sessionIds == null || sessionIds.isEmpty()) {
             return;
         }
-        String sql = "DELETE FROM sessions WHERE id = ANY (?)";
+        String sql = "UPDATE sessions SET status = 'CANCELLED'::session_status, updated_at = NOW() WHERE id = ANY (?)";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setArray(1, connection.createArrayOf("bigint", sessionIds.toArray()));
             ps.executeUpdate();
         } catch (SQLException e) {
-            LOGGER.error("Failed to delete sessions by ids {}", sessionIds, e);
-            throw new RuntimeException("Could not delete sessions", e);
+            LOGGER.error("Failed to cancel sessions by ids {}", sessionIds, e);
+            throw new RuntimeException("Could not cancel sessions", e);
+        }
+    }
+
+    public void cancelSessionsByEventId(long eventId) {
+        String sql = "UPDATE sessions SET status = 'CANCELLED'::session_status, updated_at = NOW() WHERE event_id = ? AND status != 'CANCELLED'::session_status";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to cancel sessions for event {}", eventId, e);
+            throw new RuntimeException("Could not cancel sessions for event", e);
         }
     }
 
@@ -144,6 +185,7 @@ public class SessionRepository {
                 FROM schedules sch
                 JOIN sessions s ON s.id = sch.session_id
                 WHERE sch.attendee_id = ?
+                  AND s.status != 'CANCELLED'::session_status
                 ORDER BY s.start_time ASC
                 """;
         return querySessions(sql, ps -> ps.setLong(1, attendeeId));
@@ -155,6 +197,7 @@ public class SessionRepository {
                 FROM session_presenters sp
                 JOIN sessions s ON s.id = sp.session_id
                 WHERE sp.presenter_id = ?
+                  AND s.status != 'CANCELLED'::session_status
                 ORDER BY s.start_time ASC
                 """;
         return querySessions(sql, ps -> ps.setLong(1, presenterId));
@@ -205,6 +248,51 @@ public class SessionRepository {
             LOGGER.error("Failed to update schedule for session {}", sessionId, e);
             throw new RuntimeException("Could not update session schedule", e);
         }
+    }
+
+    public void updateSessionDetails(long sessionId, String title, String description, SessionStatus status) {
+        String sql = """
+                UPDATE sessions
+                   SET title = ?,
+                       description = ?,
+                       status = ?::session_status,
+                       updated_at = NOW()
+                 WHERE id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, title);
+            ps.setString(2, description);
+            SessionStatus st = status != null ? status : SessionStatus.SCHEDULED;
+            ps.setString(3, st.name());
+            ps.setLong(4, sessionId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to update details for session {}", sessionId, e);
+            throw new RuntimeException("Could not update session details", e);
+        }
+    }
+
+    public List<Session> findByEventIdFiltered(long eventId, String searchText, SessionStatus status) {
+        String sql = """
+                SELECT *
+                FROM sessions
+                WHERE event_id = ?
+                  AND (?::text IS NULL OR ?::text = '' OR LOWER(title) LIKE LOWER(?::text) OR LOWER(COALESCE(venue,'')) LIKE LOWER(?::text))
+                  AND ((? IS NULL AND status != 'CANCELLED'::session_status) OR (? IS NOT NULL AND status = ?::session_status))
+                ORDER BY start_time ASC, id ASC
+                """;
+        String s = searchText != null ? searchText.trim() : null;
+        String pattern = (s != null && !s.isBlank()) ? "%" + s + "%" : null;
+        return querySessions(sql, ps -> {
+            ps.setLong(1, eventId);
+            ps.setString(2, s);
+            ps.setString(3, s);
+            ps.setString(4, pattern);
+            ps.setString(5, pattern);
+            ps.setString(6, status != null ? status.name() : null);
+            ps.setString(7, status != null ? status.name() : null);
+            ps.setString(8, status != null ? status.name() : null);
+        });
     }
 
     public boolean hasAttendeeConflict(long attendeeId, LocalDateTime start, LocalDateTime end) {

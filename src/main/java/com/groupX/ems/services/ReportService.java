@@ -112,6 +112,73 @@ public class ReportService {
         return rows;
     }
 
+    public List<ReportRow> buildRegistrationTrendsReport(Long eventId, LocalDate from, LocalDate to) {
+        List<TicketRepository.RegistrationTrendRow> trends = ticketRepository.findRegistrationTrends(eventId, from, to);
+        List<ReportRow> rows = new ArrayList<>();
+        for (TicketRepository.RegistrationTrendRow trend : trends) {
+            rows.add(new ReportRow(
+                    trend.periodDate() != null ? trend.periodDate().toString() : "",
+                    String.valueOf(trend.registrationsCount()),
+                    "Attendees: " + trend.uniqueAttendeesCount() + ", Events: " + trend.eventsCount()
+            ));
+        }
+        if (rows.isEmpty()) {
+            rows.add(new ReportRow("No data", "", ""));
+        }
+        return rows;
+    }
+
+    public List<ReportRow> buildEventTypeSummaryReport(LocalDate from, LocalDate to) {
+        List<EventRepository.EventTypeSummaryRow> summaries = eventRepository.findEventTypeSummary(from, to);
+        List<ReportRow> rows = new ArrayList<>();
+        for (EventRepository.EventTypeSummaryRow summary : summaries) {
+            // Calculate average occupancy percent for this event type
+            double avgOccupancy = calculateAvgOccupancyForEventType(summary.eventType(), from, to);
+            rows.add(new ReportRow(
+                    summary.eventType().name(),
+                    "Events: " + summary.eventCount() + ", Registrations: " + summary.totalRegistrations(),
+                    String.format("Avg Occupancy: %.2f%%", avgOccupancy)
+            ));
+        }
+        if (rows.isEmpty()) {
+            rows.add(new ReportRow("No data", "", ""));
+        }
+        return rows;
+    }
+
+    private double calculateAvgOccupancyForEventType(com.groupX.ems.models.enums.EventType eventType, LocalDate from, LocalDate to) {
+        List<Event> events = eventRepository.findByFilters(eventType, null);
+        events = events.stream()
+                .filter(e -> (from == null || e.getStartDate() == null || !e.getStartDate().isBefore(from)))
+                .filter(e -> (to == null || e.getStartDate() == null || !e.getStartDate().isAfter(to)))
+                .toList();
+
+        if (events.isEmpty()) {
+            return 0.0;
+        }
+
+        double totalOccupancy = 0.0;
+        int sessionsWithCapacity = 0;
+
+        for (Event event : events) {
+            List<Session> sessions = sessionRepository.findByEventId(event.getId());
+            Map<Long, Integer> registeredMap = ticketRepository.countRegisteredBySessionIds(
+                    sessions.stream().map(Session::getId).toList()
+            );
+
+            for (Session session : sessions) {
+                if (session.getCapacity() > 0) {
+                    int registered = registeredMap.getOrDefault(session.getId(), 0);
+                    double occupancy = (double) registered / (double) session.getCapacity() * 100.0;
+                    totalOccupancy += occupancy;
+                    sessionsWithCapacity++;
+                }
+            }
+        }
+
+        return sessionsWithCapacity > 0 ? totalOccupancy / sessionsWithCapacity : 0.0;
+    }
+
     public record ReportRow(String column1, String column2, String column3) {
     }
 
