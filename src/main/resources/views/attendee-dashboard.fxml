@@ -7,6 +7,7 @@
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
@@ -43,8 +44,16 @@
                               <Insets bottom="10.0" left="10.0" right="10.0" top="10.0" />
                            </padding>
                            <children>
-                              <Label text="Step 1: Select an Event" styleClass="section-title"/>
-                              <TableView fx:id="eventsTable" VBox.vgrow="ALWAYS" styleClass="table-view">
+                              <Label text="Step 1: Select an Event" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+                              
+                              <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #e0e0e0; -fx-padding: 10; -fx-background-radius: 5;">
+                                 <children>
+                                    <Label text="Search:" style="-fx-font-weight: bold;"/>
+                                    <TextField fx:id="searchEventField" promptText="Name or Location" HBox.hgrow="ALWAYS"/>
+                                 </children>
+                              </HBox>
+
+                              <TableView fx:id="eventsTable" VBox.vgrow="ALWAYS">
                                 <columns>
                                   <TableColumn fx:id="colEventName" prefWidth="250.0" text="Event Name" />
                                   <TableColumn fx:id="colEventVenue" prefWidth="150.0" text="Location" />
