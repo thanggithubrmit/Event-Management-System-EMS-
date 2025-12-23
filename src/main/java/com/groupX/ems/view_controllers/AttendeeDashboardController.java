@@ -13,7 +13,12 @@ import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_models.EventViewModel;
 import com.groupX.ems.view_models.SessionViewModel;
 import com.groupX.ems.view_models.TicketViewModel;
+
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
@@ -22,6 +27,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -45,6 +51,16 @@ public class AttendeeDashboardController {
     private VBox sessionsView;
     @FXML
     private Label selectedEventLabel;
+
+    // --- EVENTS SEARCH ---
+    @FXML
+    private TextField searchEventField;
+    @FXML
+    private DatePicker searchEventDate;
+
+    // --- DATA LISTS for Filtering ---
+    private ObservableList<EventViewModel> masterEventData = FXCollections.observableArrayList();
+    private FilteredList<EventViewModel> filteredEventData;
 
     // --- Events Table ---
     @FXML
@@ -98,7 +114,7 @@ public class AttendeeDashboardController {
     @FXML
     private TableColumn<SessionViewModel, String> colHistoryVenue;
     @FXML
-    private TableColumn<SessionViewModel, String> colHistoryTime;
+    private TableColumn<SessionViewModel, LocalDate> colHistoryTime;
 
     private AttendeeController attendeeController;
     private long currentUserId;
@@ -108,7 +124,6 @@ public class AttendeeDashboardController {
      */
     public void setAttendeeController(AttendeeController attendeeController) {
         this.attendeeController = attendeeController;
-        loadData();
     }
 
     @FXML
@@ -119,7 +134,9 @@ public class AttendeeDashboardController {
             navbarController.refreshUserState();
         }
 
-        // Setup Event Columns
+        setupFilters();
+
+        // Events
         colEventName.setCellValueFactory(new PropertyValueFactory<>("name"));
         colEventVenue.setCellValueFactory(new PropertyValueFactory<>("location"));
         colEventDate.setCellValueFactory(new PropertyValueFactory<>("dateRange"));
@@ -141,13 +158,21 @@ public class AttendeeDashboardController {
         colHistoryVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
         colHistoryTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
 
-        // --- Setup Filters ---
-        if (filterType != null) {
-            filterType.setItems(FXCollections.observableArrayList(TicketType.values()));
+        // Default view state
+        if (eventsView != null)
+            eventsView.setVisible(true);
+        if (sessionsView != null)
+            sessionsView.setVisible(false);
+
+        // --- SETUP EVENT FILTERING ---
+        filteredEventData = new FilteredList<>(masterEventData, p -> true);
+
+        if (searchEventField != null) {
+            searchEventField.textProperty().addListener((observable, oldValue, newValue) -> updateEventFilter());
         }
-        if (filterStatus != null) {
-            filterStatus.setItems(FXCollections.observableArrayList(TicketStatus.values()));
-        }
+        SortedList<EventViewModel> sortedData = new SortedList<>(filteredEventData);
+        sortedData.comparatorProperty().bind(eventsTable.comparatorProperty());
+        eventsTable.setItems(sortedData);
 
         // Load user context
         var user = LocalStorageUtil.loadCurrentUser();
@@ -160,46 +185,52 @@ public class AttendeeDashboardController {
             welcomeLabel.setText("Welcome, Guest");
         }
 
-        // Default view state
-        if (eventsView != null)
-            eventsView.setVisible(true);
-        if (sessionsView != null)
-            sessionsView.setVisible(false);
-
-        // Initial View State
-        if (eventsView != null)
-            eventsView.setVisible(true);
-        if (sessionsView != null)
-            sessionsView.setVisible(false);
-
-        // ADDED: Load data on initialization
         loadData();
 
     }
 
+    private void updateEventFilter() {
+        filteredEventData.setPredicate(event -> {
+            String lowerCaseFilter = "";
+            if (searchEventField != null && searchEventField.getText() != null) {
+                lowerCaseFilter = searchEventField.getText().toLowerCase();
+            }
+
+            boolean matchesSearch = true;
+            if (!lowerCaseFilter.isEmpty()) {
+                boolean nameMatch = event.getName().toLowerCase().contains(lowerCaseFilter);
+                boolean locMatch = event.getLocation().toLowerCase().contains(lowerCaseFilter);
+                matchesSearch = nameMatch || locMatch;
+            }
+
+            return matchesSearch;
+        });
+    }
+
     private void loadData() {
-        if (attendeeController == null) {
-            System.err.println("DEBUG: AttendeeController is null, cannot load data.");
+        if (attendeeController == null || currentUserId == 0)
             return;
-        }
-        if (currentUserId == 0) {
-            System.err.println("DEBUG: currentUserId is 0, cannot load specific data.");
-            return;
-        }
 
         // Load Events
-        try {
-            eventsTable.setItems(FXCollections.observableArrayList(attendeeController.getAllEvents()));
-        } catch (Exception e) {
-            System.err.println("DEBUG: Error loading events: " + e.getMessage());
-        }
+        masterEventData.setAll(attendeeController.getAllEvents());
+        updateEventFilter();
 
         // Load Tickets
         handleFilterTickets();
 
         // Load History
-        historyTable.setItems(FXCollections.observableArrayList(
-                attendeeController.getPastSessions(currentUserId)));
+        if (historyTable != null) {
+            historyTable.setItems(FXCollections.observableArrayList(
+                    attendeeController.getPastSessions(currentUserId)));
+        }
+    }
+
+    // --- Setup Filters ---
+    private void setupFilters() {
+        if (filterType != null)
+            filterType.setItems(FXCollections.observableArrayList(TicketType.values()));
+        if (filterStatus != null)
+            filterStatus.setItems(FXCollections.observableArrayList(TicketStatus.values()));
     }
 
     @FXML
@@ -320,7 +351,7 @@ public class AttendeeDashboardController {
         if (file != null) {
             try {
                 List<String[]> data = new ArrayList<>();
-                data.add(new String[] { "Ticket Code", "Session", "Type", "Status", "Price" }); // Header
+                data.add(new String[] { "Ticket Code", "Session", "Type", "Status", "Price" });
 
                 for (TicketViewModel t : ticketsTable.getItems()) {
                     data.add(new String[] {

@@ -9,6 +9,7 @@ import com.groupX.ems.models.TicketQrCode;
 import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.models.filters.TicketFilter;
+import com.groupX.ems.utils.QRCodeGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -70,9 +71,15 @@ public class TicketRepository {
                 }
             }
 
-            // Create QR row (placeholder image bytes; code_string is UUID)
-            byte[] qrBytes = ticket.getQrCodeData() != null ? ticket.getQrCodeData() : "QR_PLACEHOLDER".getBytes();
-            String codeString = UUID.randomUUID().toString();
+            // Generate Real QR Data
+            String codeString = "TICKET-" + UUID.randomUUID().toString(); 
+
+            // GENERATE QR IMAGE USING LIBRARY
+            byte[] qrBytes = QRCodeGenerator.generateQRCodeImage(codeString, 200, 200);
+            if (qrBytes == null) {
+                LOGGER.warn("QR Generation failed, using placeholder");
+                qrBytes = "QR_ERROR".getBytes();
+            }
             // Default expiry: 30 days
             LocalDateTime expiresAt = LocalDateTime.now().plusDays(30);
 
@@ -85,7 +92,8 @@ public class TicketRepository {
                 ps.executeUpdate();
             }
 
-            TicketQrCode qr = new TicketQrCode(0, ticket.getId(), qrBytes, codeString, status, expiresAt, null, LocalDateTime.now());
+            TicketQrCode qr = new TicketQrCode(0, ticket.getId(), qrBytes, codeString, status, expiresAt, null,
+                    LocalDateTime.now());
             ticket.setQrCode(qr);
 
             connection.commit();
@@ -96,7 +104,8 @@ public class TicketRepository {
             } catch (SQLException ex) {
                 LOGGER.warn("Failed to rollback ticket create", ex);
             }
-            LOGGER.error("Failed to create ticket for attendee {} session {}", ticket.getAttendeeId(), ticket.getSessionId(), e);
+            LOGGER.error("Failed to create ticket for attendee {} session {}", ticket.getAttendeeId(),
+                    ticket.getSessionId(), e);
             throw new RuntimeException("Could not create ticket", e);
         } finally {
             try {

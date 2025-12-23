@@ -100,7 +100,8 @@ public class AppConfig {
 
         // Attendee wiring
         AttendeeRepository attendeeRepository = new AttendeeRepository(connection);
-        AttendeeService attendeeService = new AttendeeService(attendeeRepository, sessionRepository, ticketRepository);
+        AttendeeService attendeeService = new AttendeeService(attendeeRepository, sessionRepository, ticketRepository,
+                eventRepository, personRepository);
         this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService);
 
         // Person (profile)
@@ -111,7 +112,7 @@ public class AppConfig {
         TicketService ticketService = new TicketService(ticketRepository);
         ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
         this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService,
-                personRepository);  
+                personRepository);
 
         SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository,
                 sessionRepository, ticketRepository, scheduleRepository, auditLogRepository);

@@ -1,5 +1,8 @@
 package com.groupX.ems.services;
 
+import com.groupX.ems.models.Event;
+import com.groupX.ems.models.Person;
+
 /**
  * @author 13
  */
@@ -10,6 +13,8 @@ import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.models.filters.TicketFilter;
 import com.groupX.ems.repositories.AttendeeRepository;
+import com.groupX.ems.repositories.EventRepository;
+import com.groupX.ems.repositories.PersonRepository;
 import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.TicketRepository;
 import com.groupX.ems.utils.TicketUtils;
@@ -28,13 +33,19 @@ public class AttendeeService {
     private final AttendeeRepository attendeeRepository;
     private final SessionRepository sessionRepository;
     private final TicketRepository ticketRepository;
+    private final PersonRepository personRepository;
+    private final EventRepository eventRepository;
 
     public AttendeeService(AttendeeRepository attendeeRepository,
             SessionRepository sessionRepository,
-            TicketRepository ticketRepository) {
+            TicketRepository ticketRepository,
+            EventRepository eventRepository,
+            PersonRepository personRepository) {
         this.attendeeRepository = Objects.requireNonNull(attendeeRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
+        this.eventRepository = Objects.requireNonNull(eventRepository);
+        this.personRepository = Objects.requireNonNull(personRepository);
     }
 
     public void registerForSession(long attendeeId, long sessionId) {
@@ -68,7 +79,24 @@ public class AttendeeService {
         }
 
         // 4. Generate Ticket
-        TicketUtils.generateAutoTicket(ticketRepository, attendeeId, sessionId);
+        Ticket ticket = TicketUtils.generateAutoTicket(ticketRepository, attendeeId, sessionId);
+
+        // 5. Generate Visual Ticket Image
+        try {
+            Optional<Person> attendeeOpt = personRepository.findById(attendeeId);
+            Optional<Event> eventOpt = eventRepository.findById(session.getEventId());
+
+            if (attendeeOpt.isPresent() && eventOpt.isPresent()) {
+                // Generate PNG Image
+                TicketUtils.generateTicketImage(ticket, eventOpt.get(), session, attendeeOpt.get());
+                // Generate PDF
+                TicketUtils.generateTicketPDF(ticket, eventOpt.get(), session, attendeeOpt.get());
+            } else {
+                LOGGER.warn("Could not generate visual/PDF ticket: Missing person or event data.");
+            }
+        } catch (Exception e) {
+            LOGGER.error("Failed to generate ticket files", e);
+        }
     }
 
     public void cancelRegistration(long ticketId) {
@@ -83,6 +111,7 @@ public class AttendeeService {
         if (ticket.getStatus() != TicketStatus.CANCELLED) {
             ticketRepository.updateTicketStatus(ticketId, TicketStatus.CANCELLED);
             LOGGER.info("Ticket {} set to CANCELLED.", ticketId);
+            TicketUtils.invalidateQr(ticketId);
         } else {
             LOGGER.warn("Ticket {} was already cancelled.", ticketId);
         }
