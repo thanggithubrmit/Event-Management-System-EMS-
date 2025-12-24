@@ -21,6 +21,7 @@ import com.groupX.ems.repositories.NotificationRepository;
 import com.groupX.ems.repositories.PersonRepository;
 import com.groupX.ems.repositories.PresenterSessionRepository;
 import com.groupX.ems.repositories.ScheduleRepository;
+import com.groupX.ems.repositories.SessionMaterialRepository;
 import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.PresenterRepository;
 import com.groupX.ems.services.AttendeeService;
@@ -74,10 +75,11 @@ public class AppConfig {
         this.eventService = new EventService(eventRepository);
 
         PresenterRepository presenterRepository = new PresenterRepository(connection);
-        this.presenterService = new PresenterService(presenterRepository);
-
         SessionRepository sessionRepository = new SessionRepository(connection);
+        SessionMaterialRepository sessionMaterialRepository = new SessionMaterialRepository(connection);
         PresenterSessionRepository presenterSessionRepository = new PresenterSessionRepository(connection);
+        this.presenterService = new PresenterService(presenterRepository, sessionRepository, presenterSessionRepository,
+                sessionMaterialRepository);
         this.sessionService = new SessionService(sessionRepository, presenterSessionRepository, eventRepository);
 
         VisitorController visitorController = new VisitorController(eventService, presenterService);
@@ -150,8 +152,11 @@ public class AppConfig {
             c.setAttendeeController(attendeeController);
             return c;
         });
-        suppliers.put(PresenterDashboardController.class, PresenterDashboardController::new);
-        // EventAdminDashboardController is loaded via RootViewController with
+        suppliers.put(PresenterDashboardController.class, () -> {
+            PresenterDashboardController c = new PresenterDashboardController();
+            c.setPresenterController(presenterController);
+            return c;
+        }); // EventAdminDashboardController is loaded via RootViewController with
         // constructor args (no factory mapping here)
         suppliers.put(SystemAdminDashboardController.class, SystemAdminDashboardController::new);
         suppliers.put(ReportViewController.class, ReportViewController::new);

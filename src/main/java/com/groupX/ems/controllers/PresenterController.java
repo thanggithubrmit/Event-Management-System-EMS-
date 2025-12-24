@@ -9,11 +9,15 @@ import com.groupX.ems.models.Presenter;
 import com.groupX.ems.models.Session;
 import com.groupX.ems.services.EventService;
 import com.groupX.ems.services.PresenterService;
+import com.groupX.ems.view_models.SessionViewModel;
 
+import java.io.File;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class PresenterController {
 
@@ -23,6 +27,39 @@ public class PresenterController {
     public PresenterController(PresenterService presenterService, EventService eventService) {
         this.presenterService = Objects.requireNonNull(presenterService);
         this.eventService = Objects.requireNonNull(eventService);
+    }
+
+    public List<SessionViewModel> getAssignedSessions(long presenterId) {
+        return presenterService.getAssignedSessions(presenterId).stream()
+                .map(this::convertToSessionViewModel)
+                .collect(Collectors.toList());
+    }
+
+    public void uploadMaterial(long sessionId, long presenterId, File file) {
+        presenterService.uploadMaterial(sessionId, presenterId, file);
+    }
+
+    public Map<String, Integer> getAudienceStats(long presenterId) {
+        return presenterService.getAudienceStats(presenterId);
+    }
+
+    public Map<String, Integer> getEventTypeStats(long presenterId) {
+        return presenterService.getEventTypeStats(presenterId);
+    }
+
+    public Map<String, Integer> getEngagementTrends(long presenterId) {
+        return presenterService.getEngagementTrends(presenterId);
+    }
+
+    private SessionViewModel convertToSessionViewModel(Session session) {
+        // Simple mapping; real world might join Event name
+        return new SessionViewModel(
+                session.getId(),
+                session.getTitle(),
+                session.getVenue(),
+                session.getStartTime(),
+                session.getEndTime(),
+                "Event #" + session.getEventId());
     }
 
     public List<Presenter> getFeaturedPresenters(int limit) {
@@ -41,8 +78,8 @@ public class PresenterController {
         return eventService.findEventsForPresenterLimited(presenterId, limit);
     }
 
-    public void updatePresenterProfile(long presenterId, String bio, com.groupX.ems.models.enums.PresenterRole presenterRole) {
+    public void updatePresenterProfile(long presenterId, String bio,
+            com.groupX.ems.models.enums.PresenterRole presenterRole) {
         presenterService.updatePresenterProfile(presenterId, bio, presenterRole);
     }
 }
-

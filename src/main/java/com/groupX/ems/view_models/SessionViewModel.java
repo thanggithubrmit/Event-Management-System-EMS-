@@ -6,6 +6,8 @@ package com.groupX.ems.view_models;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.IntegerProperty;
 
 public class SessionViewModel {
     private long id;
@@ -19,6 +21,7 @@ public class SessionViewModel {
     private int registered;
     private int available;
     private String eventName;
+    private IntegerProperty audienceCount;
 
     public SessionViewModel() {
     }
@@ -59,6 +62,8 @@ public class SessionViewModel {
         this.endTime = endTime;
         this.eventName = eventName;
         this.timeRangeText = formatTimeRange(startTime, endTime);
+        this.audienceCount = new SimpleIntegerProperty(0);
+
     }
 
     private String formatTimeRange(LocalDateTime start, LocalDateTime end) {
@@ -154,6 +159,18 @@ public class SessionViewModel {
 
     public void setEventName(String eventName) {
         this.eventName = eventName;
+    }
+
+    public IntegerProperty audienceCountProperty() {
+        return audienceCount;
+    }
+
+    public int getAudienceCount() {
+        return audienceCount.get();
+    }
+
+    public void setAudienceCount(int count) {
+        this.audienceCount.set(count);
     }
 
     @Override
