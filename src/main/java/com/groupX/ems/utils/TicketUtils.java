@@ -109,7 +109,7 @@ public class TicketUtils {
             byte[] deadQrBytes = QRCodeGenerator.generateQRCodeImage(message, 250, 250);
 
             if (deadQrBytes != null) {
-                String filename = "ticket_" + ticketId + "_CANCELLED.png";
+                String filename = "ticket_" + ticketId + "_qr_CANCELLED.png";
                 Path filePath = dir.resolve(filename);
                 Files.write(filePath, deadQrBytes);
                 System.out.println(">>> [QR UPDATED] Cancelled QR saved to: " + filePath.toAbsolutePath());

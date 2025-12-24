@@ -77,7 +77,8 @@ public class AttendeeService {
             Map<Long, Integer> registeredCountMap = ticketRepository.countRegisteredBySessionIds(List.of(sessionId));
             int registeredCount = registeredCountMap.getOrDefault(sessionId, 0);
             if (registeredCount >= session.getCapacity()) {
-                throw new IllegalStateException("Session is full. Capacity: " + session.getCapacity() + ", Registered: " + registeredCount);
+                throw new IllegalStateException(
+                        "Session is full. Capacity: " + session.getCapacity() + ", Registered: " + registeredCount);
             }
         }
 
@@ -112,7 +113,7 @@ public class AttendeeService {
         // 5. Generate Visual Ticket Image
         try {
             Optional<Person> attendeeOpt = personRepository.findById(attendeeId);
-            Optional<Event> eventOpt = eventRepository.findById(session.getEventId());
+            eventOpt = eventRepository.findById(session.getEventId());
 
             if (attendeeOpt.isPresent() && eventOpt.isPresent()) {
                 // Generate PNG Image
