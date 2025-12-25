@@ -5,21 +5,99 @@ package com.groupX.ems.services;
  */
 
 import com.groupX.ems.models.Presenter;
+import com.groupX.ems.models.Session;
+import com.groupX.ems.models.SessionMaterial;
+import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.repositories.PresenterRepository;
+import com.groupX.ems.repositories.PresenterSessionRepository;
+import com.groupX.ems.repositories.SessionMaterialRepository;
+import com.groupX.ems.repositories.SessionRepository;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public class PresenterService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(PresenterService.class);
     private final PresenterRepository presenterRepository;
+    private final SessionRepository sessionRepository;
+    private final PresenterSessionRepository presenterSessionRepository;
+    private final SessionMaterialRepository sessionMaterialRepository;
 
-    public PresenterService(PresenterRepository presenterRepository) {
+    public PresenterService(PresenterRepository presenterRepository,
+            SessionRepository sessionRepository,
+            PresenterSessionRepository presenterSessionRepository,
+            SessionMaterialRepository sessionMaterialRepository) {
         this.presenterRepository = Objects.requireNonNull(presenterRepository);
+        this.sessionRepository = Objects.requireNonNull(sessionRepository);
+        this.presenterSessionRepository = Objects.requireNonNull(presenterSessionRepository);
+        this.sessionMaterialRepository = Objects.requireNonNull(sessionMaterialRepository);
+    }
+
+    public List<Session> getAssignedSessions(long presenterId) {
+        return sessionRepository.findByPresenter(presenterId);
+    }
+
+    public void uploadMaterial(long sessionId, long presenterId, File file) {
+        if (file == null || !file.exists()) {
+            throw new IllegalArgumentException("Invalid file.");
+        }
+
+        try {
+            byte[] fileData = Files.readAllBytes(file.toPath());
+            String mimeType = Files.probeContentType(file.toPath());
+            if (mimeType == null)
+                mimeType = "application/octet-stream";
+
+            SessionMaterial material = new SessionMaterial();
+            material.setSessionId(sessionId);
+            material.setUploadedBy(presenterId);
+            material.setFileName(file.getName());
+            material.setMimeType(mimeType);
+            material.setFileData(fileData);
+
+            sessionMaterialRepository.save(material);
+        } catch (IOException e) {
+            throw new RuntimeException("Error reading file: " + e.getMessage(), e);
+        }
+    }
+
+    public Map<String, Integer> getAudienceStats(long presenterId) {
+        // Repository already returns Map<String, Integer> here
+        return presenterRepository.getSessionAudienceStats(presenterId);
+    }
+
+    public Map<String, Integer> getEventTypeStats(long presenterId) {
+        // 1. Get raw stats from Repo (Map<EventType, Long>)
+        Map<EventType, Long> repoStats = presenterRepository.getEventTypeDistribution(presenterId);
+
+        // 2. Convert to Map<String, Integer> for Controller/View
+        return repoStats.entrySet().stream()
+                .collect(Collectors.toMap(
+                        e -> e.getKey().name(), // Convert Enum to String
+                        e -> e.getValue().intValue() // Convert Long to Integer
+                ));
+    }
+
+    public Map<String, Integer> getEngagementTrends(long presenterId) {
+        // 1. Get raw stats from Repo (Map<LocalDate, Integer>)
+        Map<LocalDate, Integer> repoStats = presenterRepository.getEngagementTrends(presenterId);
+
+        // 2. Convert to Map<String, Integer> using LinkedHashMap to keep date order
+        Map<String, Integer> result = new LinkedHashMap<>();
+        repoStats.forEach((date, count) -> result.put(date.toString(), count));
+        return result;
     }
 
     public List<Presenter> findPublicPresentersByEventId(long eventId) {
@@ -64,8 +142,8 @@ public class PresenterService {
         }
     }
 
-    public void updatePresenterProfile(long presenterId, String bio, com.groupX.ems.models.enums.PresenterRole presenterRole) {
+    public void updatePresenterProfile(long presenterId, String bio,
+            com.groupX.ems.models.enums.PresenterRole presenterRole) {
         presenterRepository.updatePresenterProfile(presenterId, bio, presenterRole);
     }
 }
-

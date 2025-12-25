@@ -17,6 +17,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
@@ -64,7 +65,8 @@ public class PresenterRepository {
                 FROM presenters pr
                 JOIN persons p ON p.id = pr.person_id
                 """;
-        return queryPresenters(sql, ps -> {});
+        return queryPresenters(sql, ps -> {
+        });
     }
 
     public List<Presenter> findByEventId(long eventId) {
@@ -184,6 +186,30 @@ public class PresenterRepository {
         }
     }
 
+    public Map<String, Integer> getSessionAudienceStats(long presenterId) {
+        String sql = """
+                    SELECT s.title, COUNT(t.id) as cnt
+                    FROM sessions s
+                    JOIN session_presenters sp ON sp.session_id = s.id
+                    LEFT JOIN tickets t ON t.session_id = s.id AND t.status IN ('ACTIVE', 'USED')
+                    WHERE sp.presenter_id = ?
+                      AND s.status != 'CANCELLED'::session_status
+                    GROUP BY s.id, s.title
+                """;
+        Map<String, Integer> stats = new HashMap<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, presenterId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    stats.put(rs.getString("title"), rs.getInt("cnt"));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to get audience stats", e);
+        }
+        return stats;
+    }
+
     public Map<com.groupX.ems.models.enums.EventType, Long> getEventTypeDistribution(long presenterId) {
         String sql = """
                 SELECT e.type, COUNT(DISTINCT e.id) AS event_count
@@ -196,8 +222,8 @@ public class PresenterRepository {
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, presenterId);
             try (ResultSet rs = ps.executeQuery()) {
-                java.util.EnumMap<com.groupX.ems.models.enums.EventType, Long> map =
-                        new java.util.EnumMap<>(com.groupX.ems.models.enums.EventType.class);
+                java.util.EnumMap<com.groupX.ems.models.enums.EventType, Long> map = new java.util.EnumMap<>(
+                        com.groupX.ems.models.enums.EventType.class);
                 while (rs.next()) {
                     String typeStr = rs.getString("type");
                     long cnt = rs.getLong("event_count");
@@ -285,7 +311,8 @@ public class PresenterRepository {
         long eventId = rs.getLong("event_id");
         String title = rs.getString("title");
         String description = rs.getString("description");
-        LocalDateTime start = rs.getTimestamp("start_time") != null ? rs.getTimestamp("start_time").toLocalDateTime() : null;
+        LocalDateTime start = rs.getTimestamp("start_time") != null ? rs.getTimestamp("start_time").toLocalDateTime()
+                : null;
         LocalDateTime end = rs.getTimestamp("end_time") != null ? rs.getTimestamp("end_time").toLocalDateTime() : null;
         String venue = rs.getString("venue");
         int capacity = rs.getInt("capacity");
@@ -294,9 +321,14 @@ public class PresenterRepository {
                 ? com.groupX.ems.models.enums.SessionStatus.valueOf(statusStr.toUpperCase())
                 : null;
         String materialsNote = rs.getString("materials_note");
-        LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
-        LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
-        return new com.groupX.ems.models.Session(id, eventId, title, description, start, end, venue, capacity, status, materialsNote, createdAt, updatedAt);
+        LocalDateTime createdAt = rs.getTimestamp("created_at") != null
+                ? rs.getTimestamp("created_at").toLocalDateTime()
+                : null;
+        LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null
+                ? rs.getTimestamp("updated_at").toLocalDateTime()
+                : null;
+        return new com.groupX.ems.models.Session(id, eventId, title, description, start, end, venue, capacity, status,
+                materialsNote, createdAt, updatedAt);
     }
 
     @FunctionalInterface
@@ -304,4 +336,3 @@ public class PresenterRepository {
         void accept(PreparedStatement ps) throws SQLException;
     }
 }
-
