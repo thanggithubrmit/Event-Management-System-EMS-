@@ -5,6 +5,9 @@ import com.groupX.ems.utils.CsvExportUtil;
 import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_models.SessionViewModel;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.fxml.FXML;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.PieChart;
@@ -27,6 +30,8 @@ public class PresenterDashboardController {
 
     // --- SESSIONS TAB ---
     @FXML
+    private TextField searchSessionField;
+    @FXML
     private TableView<SessionViewModel> sessionsTable;
     @FXML
     private TableColumn<SessionViewModel, String> colSessionTitle;
@@ -38,6 +43,10 @@ public class PresenterDashboardController {
     private TableColumn<SessionViewModel, String> colSessionVenue;
     @FXML
     private TableColumn<SessionViewModel, Number> colAudienceSize;
+
+    // Data lists for filtering
+    private final ObservableList<SessionViewModel> masterSessionData = FXCollections.observableArrayList();
+    private FilteredList<SessionViewModel> filteredSessionData;
 
     // --- STATISTICS TAB ---
     @FXML
@@ -68,7 +77,37 @@ public class PresenterDashboardController {
             this.currentUserId = user.get().personId();
             welcomeLabel.setText("Welcome Presenter, " + user.get().username());
         }
+
+        filteredSessionData = new FilteredList<>(masterSessionData, p -> true);
+
+        if (searchSessionField != null) {
+            searchSessionField.textProperty().addListener((observable, oldValue, newValue) -> {
+                filteredSessionData.setPredicate(session -> {
+                    if (newValue == null || newValue.isEmpty()) {
+                        return true;
+                    }
+                    String lowerCaseFilter = newValue.toLowerCase();
+
+                    if (session.getTitle().toLowerCase().contains(lowerCaseFilter)) {
+                        return true;
+                    } else if (session.getEventName() != null
+                            && session.getEventName().toLowerCase().contains(lowerCaseFilter)) {
+                        return true;
+                    } else if (session.getVenue() != null
+                            && session.getVenue().toLowerCase().contains(lowerCaseFilter)) {
+                        return true;
+                    }
+                    return false;
+                });
+            });
+        }
+
+        SortedList<SessionViewModel> sortedData = new SortedList<>(filteredSessionData);
+        sortedData.comparatorProperty().bind(sessionsTable.comparatorProperty());
+        sessionsTable.setItems(sortedData);
+
         loadData();
+
     }
 
     private void setupTable() {
@@ -83,10 +122,8 @@ public class PresenterDashboardController {
         if (presenterController == null || currentUserId == 0)
             return;
 
-        // 1. Load Sessions
         List<SessionViewModel> sessions = presenterController.getAssignedSessions(currentUserId);
 
-        // 2. Load Stats
         Map<String, Integer> audienceStats = presenterController.getAudienceStats(currentUserId);
         int totalAudience = 0;
 
@@ -96,22 +133,19 @@ public class PresenterDashboardController {
             totalAudience += count;
         }
 
-        sessionsTable.setItems(FXCollections.observableArrayList(sessions));
+        masterSessionData.setAll(sessions);
 
-        // 3. Update KPI Labels
         if (totalSessionsLabel != null)
             totalSessionsLabel.setText(String.valueOf(sessions.size()));
         if (totalAudienceLabel != null)
             totalAudienceLabel.setText(String.valueOf(totalAudience));
 
-        // 4. Update Pie Chart (Event Types)
         if (eventTypePieChart != null) {
             eventTypePieChart.getData().clear();
             Map<String, Integer> typeStats = presenterController.getEventTypeStats(currentUserId);
             typeStats.forEach((type, count) -> eventTypePieChart.getData().add(new PieChart.Data(type, count)));
         }
 
-        // 5. Update Line Chart (Trends)
         if (engagementLineChart != null) {
             engagementLineChart.getData().clear();
             XYChart.Series<String, Number> series = new XYChart.Series<>();

@@ -11,6 +11,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.control.Separator?>
@@ -41,10 +42,18 @@
                      </padding>
                      <children>
                         <Label text="Assigned Sessions" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+                        
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #e0e0e0; -fx-padding: 10; -fx-background-radius: 5;">
+                           <children>
+                              <Label text="Search Sessions:" style="-fx-font-weight: bold;"/>
+                              <TextField fx:id="searchSessionField" promptText="Filter by Title, Event, or Venue..." HBox.hgrow="ALWAYS"/>
+                           </children>
+                        </HBox>
+
                         <TableView fx:id="sessionsTable" VBox.vgrow="ALWAYS">
                           <columns>
                             <TableColumn fx:id="colSessionTitle" prefWidth="250.0" text="Title" />
-                            <TableColumn fx:id="colSessionEvent" prefWidth="150.0" text="Event ID" />
+                            <TableColumn fx:id="colSessionEvent" prefWidth="150.0" text="Event" />
                             <TableColumn fx:id="colSessionTime" prefWidth="200.0" text="Time" />
                             <TableColumn fx:id="colSessionVenue" prefWidth="150.0" text="Venue" />
                             <TableColumn fx:id="colAudienceSize" prefWidth="100.0" text="Audience" />
