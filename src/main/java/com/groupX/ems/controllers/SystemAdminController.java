@@ -5,16 +5,22 @@ package com.groupX.ems.controllers;
  */
 
 import com.groupX.ems.models.AuditLog;
+import com.groupX.ems.models.Event;
 import com.groupX.ems.models.Person;
+import com.groupX.ems.models.Schedule;
+import com.groupX.ems.models.Session;
+import com.groupX.ems.models.Ticket;
 import com.groupX.ems.models.enums.Role;
 import com.groupX.ems.services.SystemAdminService;
 import com.groupX.ems.view_models.ReportViewModel;
+import com.groupX.ems.view_models.SystemOverviewMetrics;
 import com.groupX.ems.view_models.UserProfileViewModel;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public class SystemAdminController {
 
@@ -84,6 +90,50 @@ public class SystemAdminController {
 
     public List<AuditLog> loadAuditLogsByDateRange(LocalDateTime from, LocalDateTime to) {
         return systemAdminService.getAuditLogsByDateRange(from, to);
+    }
+
+    public SystemOverviewMetrics getOverviewMetrics() {
+        return systemAdminService.getOverviewMetrics();
+    }
+
+    public void changeUserRole(long personId, Role newRole, long adminPersonId) {
+        systemAdminService.changeUserRole(personId, newRole, adminPersonId);
+    }
+
+    public List<AuditLog> findAuditLogs(SystemAdminService.AuditLogFilter filter) {
+        return systemAdminService.getAuditLogsByFilter(filter);
+    }
+
+    public List<Event> findAllEvents() {
+        return systemAdminService.getAllEvents();
+    }
+
+    public List<Session> findAllSessions() {
+        return systemAdminService.getAllSessions();
+    }
+
+    public List<Ticket> findAllTickets() {
+        return systemAdminService.getAllTickets();
+    }
+
+    public List<Schedule> findAllSchedules() {
+        return systemAdminService.getAllSchedules();
+    }
+
+    public List<Person> findAllPersons() {
+        return systemAdminService.getAllPersons();
+    }
+
+    public Optional<Person> getPersonById(long personId) {
+        return systemAdminService.getPersonById(personId);
+    }
+
+    public List<AuditLog> getRecentAuditLogs(int limit) {
+        return systemAdminService.getRecentAuditLogs(limit);
+    }
+
+    public List<AuditLog> getRecentAuditLogsForUser(long personId, int limit) {
+        return systemAdminService.getRecentAuditLogsForUser(personId, limit);
     }
 
     public record PersonForm(

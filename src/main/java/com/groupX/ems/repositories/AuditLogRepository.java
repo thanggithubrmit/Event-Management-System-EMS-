@@ -71,6 +71,11 @@ public class AuditLogRepository {
         });
     }
 
+    public List<AuditLog> findLatest(int limit) {
+        String sql = "SELECT * FROM audit_logs ORDER BY created_at DESC, id DESC LIMIT ?";
+        return queryLogs(sql, ps -> ps.setInt(1, limit));
+    }
+
     public AuditLog save(AuditLog auditLog) {
         String sql = """
                 INSERT INTO audit_logs (actor_person_id, action_type, entity_type, entity_id, details)

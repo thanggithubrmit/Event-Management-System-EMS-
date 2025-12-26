@@ -16,6 +16,8 @@ import javafx.scene.layout.StackPane;
 
 public class RootViewController {
 
+    private static volatile boolean shouldShowProfileOnInit = false;
+
     @FXML
     private StackPane contentStack;
 
@@ -28,12 +30,26 @@ public class RootViewController {
             navbarController.setRootViewController(this);
             navbarController.refreshUserState();
         }
+        
+        // Check if we should show profile page (navigated from standalone dashboard)
+        if (shouldShowProfileOnInit) {
+            shouldShowProfileOnInit = false;
+            showPersonProfile();
+            return;
+        }
+        
         Role role = LocalStorageUtil.getCurrentRoleOrAnonymous();
-        if (role == Role.EVENT_ADMIN || role == Role.SYSTEM_ADMIN) {
+        if (role == Role.SYSTEM_ADMIN) {
+            showSystemAdminDashboard();
+        } else if (role == Role.EVENT_ADMIN) {
             showEventAdminDashboard();
         } else {
             showLandingView();
         }
+    }
+
+    public static void setShowProfileOnInit(boolean value) {
+        shouldShowProfileOnInit = value;
     }
 
     public void showLandingView() {
@@ -74,6 +90,11 @@ public class RootViewController {
     public void showEventAdminDashboard() {
         setContent(loadWithController("/views/event_admin_dashboard.fxml",
                 () -> new EventAdminDashboardController(this, MainApp.getAppConfig().getEventAdminController())));
+    }
+
+    public void showSystemAdminDashboard() {
+        setContent(loadWithController("/views/system_admin_dashboard.fxml",
+                () -> new SystemAdminDashboardController(this, MainApp.getAppConfig().getSystemAdminController())));
     }
 
     public void refreshNavbar() {

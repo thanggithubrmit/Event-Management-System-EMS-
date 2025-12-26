@@ -86,6 +86,21 @@ public class EventRepository {
         }
     }
 
+    public List<Event> findAllEventsIncludingCancelled() {
+        String sql = "SELECT e.* FROM events e ORDER BY e.start_date ASC, e.id ASC";
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            java.util.ArrayList<Event> results = new java.util.ArrayList<>();
+            while (rs.next()) {
+                results.add(mapEvent(rs));
+            }
+            return results;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to load all events including cancelled", e);
+            return List.of();
+        }
+    }
+
     public long countAll() {
         String sql = "SELECT COUNT(*) FROM events WHERE status != 'CANCELLED'::event_status";
         try (PreparedStatement ps = connection.prepareStatement(sql);

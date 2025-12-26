@@ -97,6 +97,8 @@ public class NavbarController {
         if (rootViewController != null) {
             rootViewController.showPersonProfile();
         } else {
+    
+            RootViewController.setShowProfileOnInit(true);
             MainApp.switchScene("/views/root.fxml");
         }
     }
@@ -104,9 +106,14 @@ public class NavbarController {
     @FXML
     private void onMyDashboardClicked() {
         Role role = LocalStorageUtil.getCurrentRoleOrAnonymous();
-        if (rootViewController != null && (role == Role.EVENT_ADMIN || role == Role.SYSTEM_ADMIN)) {
-            rootViewController.showEventAdminDashboard();
-            return;
+        if (rootViewController != null) {
+            if (role == Role.SYSTEM_ADMIN) {
+                rootViewController.showSystemAdminDashboard();
+                return;
+            } else if (role == Role.EVENT_ADMIN) {
+                rootViewController.showEventAdminDashboard();
+                return;
+            }
         }
         String fxml = switch (role) {
             case ATTENDEE -> "/views/attendee-dashboard.fxml";

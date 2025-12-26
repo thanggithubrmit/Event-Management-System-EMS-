@@ -159,7 +159,11 @@ public class AppConfig {
             return c;
         }); // EventAdminDashboardController is loaded via RootViewController with
         // constructor args (no factory mapping here)
-        suppliers.put(SystemAdminDashboardController.class, SystemAdminDashboardController::new);
+        suppliers.put(SystemAdminDashboardController.class, () -> {
+            SystemAdminDashboardController c = new SystemAdminDashboardController();
+            c.setController(systemAdminController);
+            return c;
+        });
         suppliers.put(ReportViewController.class, ReportViewController::new);
         suppliers.put(NotificationViewController.class, NotificationViewController::new);
         // Visitor UI now starts at root.fxml (RootViewController ->

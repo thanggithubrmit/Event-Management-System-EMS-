@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.groupX.ems.view_controllers.SystemAdminDashboardController"
+            styleClass="section-dark">
+
+    <top>
+        <HBox spacing="10" alignment="CENTER_LEFT">
+            <padding>
+                <Insets top="14" right="18" bottom="14" left="18"/>
+            </padding>
+            <Label text="System Administration" styleClass="hero-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="currentRoleLabel" text="System Admin" styleClass="role-badge"/>
+        </HBox>
+    </top>
+
+    <center>
+        <TabPane fx:id="adminTabPane">
+            <tabs>
+                <!-- Overview Tab -->
+                <Tab text="Overview">
+                    <content>
+                        <VBox spacing="12">
+                            <padding>
+                                <Insets top="14" right="18" bottom="18" left="18"/>
+                            </padding>
+
+                            <HBox spacing="12">
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Total Users" styleClass="section-title"/>
+                                    <Label fx:id="totalUsersLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Total Events" styleClass="section-title"/>
+                                    <Label fx:id="totalEventsLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Total Tickets" styleClass="section-title"/>
+                                    <Label fx:id="totalTicketsLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Active Tickets" styleClass="section-title"/>
+                                    <Label fx:id="activeTicketsLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                            </HBox>
+
+                            <HBox spacing="12">
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Attendees" styleClass="section-title"/>
+                                    <Label fx:id="attendeesCountLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Presenters" styleClass="section-title"/>
+                                    <Label fx:id="presentersCountLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Event Admins" styleClass="section-title"/>
+                                    <Label fx:id="eventAdminsCountLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="System Admins" styleClass="section-title"/>
+                                    <Label fx:id="systemAdminsCountLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                            </HBox>
+
+                            <HBox spacing="12">
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Scheduled Events" styleClass="section-title"/>
+                                    <Label fx:id="scheduledEventsLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Ongoing Events" styleClass="section-title"/>
+                                    <Label fx:id="ongoingEventsLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Completed Events" styleClass="section-title"/>
+                                    <Label fx:id="completedEventsLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Cancelled Events" styleClass="section-title"/>
+                                    <Label fx:id="cancelledEventsLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                            </HBox>
+
+                            <HBox spacing="10">
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshOverviewButton" text="Refresh" onAction="#onRefreshOverviewClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <Separator/>
+
+                            <Label text="Recent Activity" styleClass="section-title"/>
+                            <TableView fx:id="recentActivityTableView" prefHeight="200">
+                                <columns>
+                                    <TableColumn fx:id="recentActivityTimestampCol" text="Timestamp" prefWidth="180"/>
+                                    <TableColumn fx:id="recentActivityActorCol" text="Actor ID" prefWidth="90"/>
+                                    <TableColumn fx:id="recentActivityActionCol" text="Action" prefWidth="120"/>
+                                    <TableColumn fx:id="recentActivityEntityTypeCol" text="Entity Type" prefWidth="100"/>
+                                    <TableColumn fx:id="recentActivityEntityIdCol" text="Entity ID" prefWidth="90"/>
+                                    <TableColumn fx:id="recentActivityDetailsCol" text="Details" prefWidth="300"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </content>
+                </Tab>
+
+                <!-- Users Tab -->
+                <Tab text="Users">
+                    <content>
+                        <VBox spacing="12">
+                            <padding>
+                                <Insets top="14" right="18" bottom="18" left="18"/>
+                            </padding>
+
+                            <HBox spacing="10">
+                                <ComboBox fx:id="userRoleFilterComboBox" promptText="Filter by Role" prefWidth="200"/>
+                                <TextField fx:id="userSearchField" promptText="Search name/email/username..." prefWidth="300"/>
+                                <Button fx:id="searchUsersButton" text="Search" onAction="#onSearchUsersClicked" styleClass="btn-primary"/>
+                                <Button fx:id="clearUserFiltersButton" text="Clear" onAction="#onClearUserFiltersClicked" styleClass="btn-ghost"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshUsersButton" text="Refresh" onAction="#onRefreshUsersClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <TableView fx:id="usersTableView" prefHeight="400">
+                                <columns>
+                                    <TableColumn fx:id="userIdCol" text="ID" prefWidth="70"/>
+                                    <TableColumn fx:id="userFullNameCol" text="Full Name" prefWidth="200"/>
+                                    <TableColumn fx:id="userUsernameCol" text="Username" prefWidth="150"/>
+                                    <TableColumn fx:id="userEmailCol" text="Email" prefWidth="220"/>
+                                    <TableColumn fx:id="userRoleCol" text="Role" prefWidth="150"/>
+                                </columns>
+                            </TableView>
+
+                            <HBox spacing="10">
+                                <Button fx:id="viewDetailsButton" text="View Details" onAction="#onViewDetailsClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="changeRoleButton" text="Change Role" onAction="#onChangeRoleClicked" styleClass="btn-primary"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshUsersButton" text="Refresh" onAction="#onRefreshUsersClicked" styleClass="btn-ghost"/>
+                            </HBox>
+                        </VBox>
+                    </content>
+                </Tab>
+
+                <!-- Entities Tab -->
+                <Tab text="Entities">
+                    <content>
+                        <VBox spacing="12">
+                            <padding>
+                                <Insets top="14" right="18" bottom="18" left="18"/>
+                            </padding>
+
+                            <TabPane fx:id="entitiesSubTabPane">
+                                <tabs>
+                                    <Tab text="Persons">
+                                        <content>
+                                            <VBox spacing="10">
+                                                <HBox spacing="10">
+                                                    <Region HBox.hgrow="ALWAYS"/>
+                                                    <Button fx:id="refreshPersonsButton" text="Refresh" onAction="#onRefreshPersonsClicked" styleClass="btn-ghost"/>
+                                                </HBox>
+                                                <TableView fx:id="personsTableView" prefHeight="450">
+                                                    <columns>
+                                                        <TableColumn fx:id="personIdCol" text="ID" prefWidth="70"/>
+                                                        <TableColumn fx:id="personNameCol" text="Full Name" prefWidth="200"/>
+                                                        <TableColumn fx:id="personUsernameCol" text="Username" prefWidth="150"/>
+                                                        <TableColumn fx:id="personEmailCol" text="Email" prefWidth="200"/>
+                                                        <TableColumn fx:id="personRoleCol" text="Role" prefWidth="150"/>
+                                                    </columns>
+                                                </TableView>
+                                            </VBox>
+                                        </content>
+                                    </Tab>
+                                    <Tab text="Events">
+                                        <content>
+                                            <VBox spacing="10">
+                                                <HBox spacing="10">
+                                                    <Region HBox.hgrow="ALWAYS"/>
+                                                    <Button fx:id="refreshEventsEntityButton" text="Refresh" onAction="#onRefreshEventsEntityClicked" styleClass="btn-ghost"/>
+                                                </HBox>
+                                                <TableView fx:id="eventsEntityTableView" prefHeight="450">
+                                                    <columns>
+                                                        <TableColumn fx:id="eventIdCol" text="ID" prefWidth="70"/>
+                                                        <TableColumn fx:id="eventNameCol" text="Name" prefWidth="250"/>
+                                                        <TableColumn fx:id="eventTypeCol" text="Type" prefWidth="120"/>
+                                                        <TableColumn fx:id="eventStatusCol" text="Status" prefWidth="120"/>
+                                                        <TableColumn fx:id="eventStartCol" text="Start Date" prefWidth="150"/>
+                                                        <TableColumn fx:id="eventLocationCol" text="Location" prefWidth="180"/>
+                                                    </columns>
+                                                </TableView>
+                                            </VBox>
+                                        </content>
+                                    </Tab>
+                                    <Tab text="Sessions">
+                                        <content>
+                                            <VBox spacing="10">
+                                                <HBox spacing="10">
+                                                    <Region HBox.hgrow="ALWAYS"/>
+                                                    <Button fx:id="refreshSessionsEntityButton" text="Refresh" onAction="#onRefreshSessionsEntityClicked" styleClass="btn-ghost"/>
+                                                </HBox>
+                                                <TableView fx:id="sessionsEntityTableView" prefHeight="450">
+                                                    <columns>
+                                                        <TableColumn fx:id="sessionIdCol" text="ID" prefWidth="70"/>
+                                                        <TableColumn fx:id="sessionTitleCol" text="Title" prefWidth="250"/>
+                                                        <TableColumn fx:id="sessionEventIdCol" text="Event ID" prefWidth="100"/>
+                                                        <TableColumn fx:id="sessionStatusCol" text="Status" prefWidth="120"/>
+                                                        <TableColumn fx:id="sessionCapacityCol" text="Capacity" prefWidth="100"/>
+                                                        <TableColumn fx:id="sessionVenueCol" text="Venue" prefWidth="200"/>
+                                                    </columns>
+                                                </TableView>
+                                            </VBox>
+                                        </content>
+                                    </Tab>
+                                    <Tab text="Tickets">
+                                        <content>
+                                            <VBox spacing="10">
+                                                <HBox spacing="10">
+                                                    <Region HBox.hgrow="ALWAYS"/>
+                                                    <Button fx:id="refreshTicketsEntityButton" text="Refresh" onAction="#onRefreshTicketsEntityClicked" styleClass="btn-ghost"/>
+                                                </HBox>
+                                                <TableView fx:id="ticketsEntityTableView" prefHeight="450">
+                                                    <columns>
+                                                        <TableColumn fx:id="ticketIdCol" text="ID" prefWidth="70"/>
+                                                        <TableColumn fx:id="ticketSessionIdCol" text="Session ID" prefWidth="100"/>
+                                                        <TableColumn fx:id="ticketAttendeeIdCol" text="Attendee ID" prefWidth="110"/>
+                                                        <TableColumn fx:id="ticketStatusCol" text="Status" prefWidth="120"/>
+                                                        <TableColumn fx:id="ticketTypeCol" text="Type" prefWidth="120"/>
+                                                        <TableColumn fx:id="ticketPriceCol" text="Price" prefWidth="100"/>
+                                                    </columns>
+                                                </TableView>
+                                            </VBox>
+                                        </content>
+                                    </Tab>
+                                    <Tab text="Schedules">
+                                        <content>
+                                            <VBox spacing="10">
+                                                <HBox spacing="10">
+                                                    <Region HBox.hgrow="ALWAYS"/>
+                                                    <Button fx:id="refreshSchedulesButton" text="Refresh" onAction="#onRefreshSchedulesClicked" styleClass="btn-ghost"/>
+                                                </HBox>
+                                                <TableView fx:id="schedulesTableView" prefHeight="450">
+                                                    <columns>
+                                                        <TableColumn fx:id="scheduleIdCol" text="ID" prefWidth="70"/>
+                                                        <TableColumn fx:id="scheduleAttendeeIdCol" text="Attendee ID" prefWidth="120"/>
+                                                        <TableColumn fx:id="scheduleSessionIdCol" text="Session ID" prefWidth="110"/>
+                                                        <TableColumn fx:id="scheduleCreatedAtCol" text="Created At" prefWidth="200"/>
+                                                    </columns>
+                                                </TableView>
+                                            </VBox>
+                                        </content>
+                                    </Tab>
+                                </tabs>
+                            </TabPane>
+                        </VBox>
+                    </content>
+                </Tab>
+
+                <!-- Audit Log Tab -->
+                <Tab text="Audit Log">
+                    <content>
+                        <VBox spacing="12">
+                            <padding>
+                                <Insets top="14" right="18" bottom="18" left="18"/>
+                            </padding>
+
+                            <HBox spacing="10">
+                                <DatePicker fx:id="auditLogDateFromPicker" promptText="From"/>
+                                <DatePicker fx:id="auditLogDateToPicker" promptText="To"/>
+                                <TextField fx:id="auditLogActorField" promptText="Actor Person ID" prefWidth="150"/>
+                                <ComboBox fx:id="auditLogEntityTypeComboBox" promptText="Entity Type" prefWidth="150"/>
+                                <ComboBox fx:id="auditLogActionTypeComboBox" promptText="Action Type" prefWidth="150"/>
+                                <Button fx:id="searchAuditLogsButton" text="Search" onAction="#onSearchAuditLogsClicked" styleClass="btn-primary"/>
+                                <Button fx:id="clearAuditLogFiltersButton" text="Clear" onAction="#onClearAuditLogFiltersClicked" styleClass="btn-ghost"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="refreshAuditLogsButton" text="Refresh" onAction="#onRefreshAuditLogsClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="exportAuditLogCsvButton" text="Export CSV" onAction="#onExportAuditLogCsvClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <TableView fx:id="auditLogsTableView" prefHeight="450">
+                                <columns>
+                                    <TableColumn fx:id="auditLogIdCol" text="ID" prefWidth="70"/>
+                                    <TableColumn fx:id="auditLogTimestampCol" text="Timestamp" prefWidth="180"/>
+                                    <TableColumn fx:id="auditLogActorCol" text="Actor" prefWidth="100"/>
+                                    <TableColumn fx:id="auditLogActionTypeCol" text="Action" prefWidth="180"/>
+                                    <TableColumn fx:id="auditLogEntityTypeCol" text="Entity Type" prefWidth="120"/>
+                                    <TableColumn fx:id="auditLogEntityIdCol" text="Entity ID" prefWidth="100"/>
+                                    <TableColumn fx:id="auditLogDetailsCol" text="Details" prefWidth="300"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </content>
+                </Tab>
+
+                <!-- Global Reports Tab -->
+                <Tab text="Global Reports">
+                    <content>
+                        <VBox spacing="12">
+                            <padding>
+                                <Insets top="14" right="18" bottom="18" left="18"/>
+                            </padding>
+
+                            <HBox spacing="10">
+                                <ComboBox fx:id="globalReportTypeComboBox" promptText="Report Type" prefWidth="250"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="generateGlobalReportButton" text="Generate" onAction="#onGenerateGlobalReportClicked" styleClass="btn-primary"/>
+                                <Button fx:id="refreshGlobalReportsButton" text="Refresh" onAction="#onRefreshGlobalReportsClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <TableView fx:id="globalReportsTableView" prefHeight="450">
+                                <columns>
+                                    <TableColumn fx:id="globalReportCol1" text="Column 1" prefWidth="260"/>
+                                    <TableColumn fx:id="globalReportCol2" text="Column 2" prefWidth="260"/>
+                                    <TableColumn fx:id="globalReportCol3" text="Column 3" prefWidth="260"/>
+                                </columns>
+                            </TableView>
+
+                            <HBox spacing="10">
+                                <Button fx:id="exportGlobalReportCsvButton" text="Export CSV" onAction="#onExportGlobalReportCsvClicked" styleClass="btn-ghost"/>
+                            </HBox>
+                        </VBox>
+                    </content>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+</BorderPane>
+
