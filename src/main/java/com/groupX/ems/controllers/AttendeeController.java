@@ -8,6 +8,7 @@ import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.models.filters.TicketFilter;
 import com.groupX.ems.services.AttendeeService;
 import com.groupX.ems.services.EventService;
+import com.groupX.ems.services.PersonService;
 import com.groupX.ems.services.ScheduleService;
 import com.groupX.ems.services.SessionService;
 import com.groupX.ems.services.TicketService;
@@ -31,15 +32,18 @@ public class AttendeeController {
     private final TicketService ticketService;
     private final AttendeeService attendeeService;
     private final EventService eventService;
+    private final PersonService personService;
 
     public AttendeeController(SessionService sessionService,
             TicketService ticketService,
             AttendeeService attendeeService,
-            EventService eventService) {
+            EventService eventService,
+            PersonService personService) {
         this.sessionService = Objects.requireNonNull(sessionService);
         this.ticketService = Objects.requireNonNull(ticketService);
         this.attendeeService = Objects.requireNonNull(attendeeService);
         this.eventService = Objects.requireNonNull(eventService);
+        this.personService = Objects.requireNonNull(personService);
     }
 
     // --- Actions ---
@@ -54,6 +58,18 @@ public class AttendeeController {
 
     public void cancelRegistration(long ticketId) {
         attendeeService.cancelRegistration(ticketId);
+    }
+
+    public Optional<Ticket> getTicketById(long ticketId) {
+        return ticketService.findById(ticketId);
+    }
+
+    public Optional<Session> getSessionById(long sessionId) {
+        return sessionService.findById(sessionId);
+    }
+
+    public Optional<Event> getEventById(long eventId) {
+        return eventService.findById(eventId);
     }
 
     public List<EventViewModel> getAllEvents() {
@@ -105,9 +121,6 @@ public class AttendeeController {
                 .map(this::convertToSessionViewModel)
                 .collect(Collectors.toList());
     }
-
-    
-
 
     // --- Helpers for ViewModel Conversion ---
     private EventViewModel convertToEventViewModel(Event event) {

@@ -131,6 +131,7 @@
                         </TableView>
                         <HBox alignment="CENTER_RIGHT" spacing="10.0">
                            <children>
+                              <Button mnemonicParsing="false" onAction="#handleViewTicket" text="View Ticket Details" styleClass="btn-primary" />
                               <Button mnemonicParsing="false" onAction="#handleExportTickets" text="Export Ticket List (CSV)" styleClass="btn-ghost" />
                               <Button mnemonicParsing="false" onAction="#handleCancelRegistration" text="Cancel Ticket" styleClass="btn-primary" />
                            </children>

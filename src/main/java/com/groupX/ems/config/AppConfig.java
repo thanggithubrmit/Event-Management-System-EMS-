@@ -110,7 +110,8 @@ public class AppConfig {
         AttendeeRepository attendeeRepository = new AttendeeRepository(connection);
         AttendeeService attendeeService = new AttendeeService(attendeeRepository, sessionRepository, ticketRepository,
                 eventRepository, personRepository);
-        this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService);
+        this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService,
+                personService);
 
         ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
         this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService,

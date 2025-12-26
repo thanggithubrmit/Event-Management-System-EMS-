@@ -16,23 +16,23 @@ public final class LocalStorageUtil {
     private LocalStorageUtil() {
     }
 
-    public static void saveCurrentUser(long personId, String fullName, String username, Role role) {
+    public static void saveCurrentUser(long personId, String fullName, String username, Role role, String email) {
         try {
             Files.createDirectories(STORAGE_PATH.getParent());
             List<String> lines = List.of(
                     "FullName: " + (fullName != null ? fullName : ""),
                     "Username: " + username,
+                    "Email: " + (email != null ? email : ""),
                     "PersonId: " + personId,
-                    "Role: " + role.name()
-            );
+                    "Role: " + role.name());
             Files.write(STORAGE_PATH, lines);
         } catch (IOException e) {
             // In skeleton mode, ignore or log if desired.
         }
     }
 
-    public static void saveCurrentUser(long personId, String username, Role role) {
-        saveCurrentUser(personId, null, username, role);
+    public static void saveCurrentUser(long personId, String username, Role role, String email) {
+        saveCurrentUser(personId, null, username, role, email);
     }
 
     public static void clearCurrentUser() {
@@ -53,6 +53,7 @@ public final class LocalStorageUtil {
             List<String> lines = Files.readAllLines(STORAGE_PATH);
             String fullName = null;
             String username = null;
+            String email = null;
             Long personId = null;
             Role role = Role.VISITOR;
             for (String line : lines) {
@@ -60,6 +61,8 @@ public final class LocalStorageUtil {
                     fullName = line.replace("FullName:", "").trim();
                 } else if (line.startsWith("Username:")) {
                     username = line.replace("Username:", "").trim();
+                } else if (line.startsWith("Email:")) {
+                    email = line.replace("Email:", "").trim();
                 } else if (line.startsWith("PersonId:")) {
                     personId = Long.parseLong(line.replace("PersonId:", "").trim());
                 } else if (line.startsWith("Role:")) {
@@ -71,7 +74,8 @@ public final class LocalStorageUtil {
                 }
             }
             if (username != null && personId != null) {
-                return Optional.of(new CurrentUserContext(personId, fullName, username, role));
+                if (email != null && email.isEmpty()) email = null;
+                return Optional.of(new CurrentUserContext(personId, fullName, username, role, email ));
             }
         } catch (Exception e) {
             // In skeleton mode, ignore or log if desired.
@@ -85,7 +89,6 @@ public final class LocalStorageUtil {
                 .orElse(Role.VISITOR);
     }
 
-    public record CurrentUserContext(long personId, String fullName, String username, Role role) {
+    public record CurrentUserContext(long personId, String fullName, String username, Role role, String email) {
     }
 }
-

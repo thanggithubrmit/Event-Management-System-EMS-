@@ -210,7 +210,7 @@ public class PersonProfileViewController {
         }
 
         // Update local storage display name so navbar updates
-        LocalStorageUtil.saveCurrentUser(personId, loadedPerson.getFullName(), loadedPerson.getUsername(), role);
+        LocalStorageUtil.saveCurrentUser(personId, loadedPerson.getFullName(), loadedPerson.getUsername(), role, loadedPerson.getEmail());
         if (root != null) {
             root.refreshNavbar();
         }
