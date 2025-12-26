@@ -11,8 +11,11 @@ import com.groupX.ems.models.Schedule;
 import com.groupX.ems.models.Session;
 import com.groupX.ems.models.Ticket;
 import com.groupX.ems.models.enums.EventStatus;
+import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.models.enums.Role;
+import com.groupX.ems.models.enums.SessionStatus;
 import com.groupX.ems.models.enums.TicketStatus;
+import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.repositories.AuditLogRepository;
 import com.groupX.ems.view_models.SystemOverviewMetrics;
 import com.groupX.ems.repositories.EventRepository;
@@ -109,6 +112,179 @@ public class SystemAdminService {
         return scheduleRepository.findAllSchedules();
     }
 
+    // ===== Event CRUD =====
+    public Event createEvent(Event event, long adminPersonId) {
+        Event created = eventRepository.createEvent(event);
+        auditLogRepository.log(buildLog(adminPersonId, "EVENT_CREATED", "EVENT", created.getId(),
+                "{\"name\":\"" + safe(event.getName()) + "\"}"));
+        return created;
+    }
+
+    public void updateEvent(Event event, long adminPersonId) {
+        eventRepository.updateEvent(event);
+        auditLogRepository.log(buildLog(adminPersonId, "EVENT_UPDATED", "EVENT", event.getId(), null));
+    }
+
+    public void deleteEvent(long eventId, long adminPersonId) {
+        // Soft delete: set status to CANCELLED, and cancel related sessions
+        eventRepository.deleteEvent(eventId);
+        sessionRepository.cancelSessionsByEventId(eventId);
+        auditLogRepository.log(buildLog(adminPersonId, "EVENT_DELETED", "EVENT", eventId, null));
+    }
+
+    // ===== Session CRUD =====
+    public Session createSession(Session session, long adminPersonId) {
+        Session created = sessionRepository.createSession(session);
+        auditLogRepository.log(buildLog(adminPersonId, "SESSION_CREATED", "SESSION", created.getId(), null));
+        return created;
+    }
+
+    public void updateSession(Session session, long adminPersonId) {
+        sessionRepository.updateSession(session);
+        auditLogRepository.log(buildLog(adminPersonId, "SESSION_UPDATED", "SESSION", session.getId(), null));
+    }
+
+    public void deleteSession(long sessionId, long adminPersonId) {
+        // Soft delete: set status to CANCELLED
+        sessionRepository.deleteSession(sessionId);
+        auditLogRepository.log(buildLog(adminPersonId, "SESSION_DELETED", "SESSION", sessionId, null));
+    }
+
+    // ===== Ticket CRUD =====
+    public Ticket createTicket(Ticket ticket, long adminPersonId) {
+        Ticket created = ticketRepository.createTicket(ticket);
+        auditLogRepository.log(buildLog(adminPersonId, "TICKET_CREATED", "TICKET", created.getId(), null));
+        return created;
+    }
+
+    public void updateTicketStatus(long ticketId, TicketStatus status, long adminPersonId) {
+        ticketRepository.updateTicketStatus(ticketId, status);
+        auditLogRepository.log(buildLog(adminPersonId, "TICKET_UPDATED", "TICKET", ticketId,
+                "{\"status\":\"" + status.name() + "\"}"));
+    }
+
+    public void deleteTicket(long ticketId, long adminPersonId) {
+        // Hard delete for tickets (they can be cancelled via status update)
+        ticketRepository.delete(ticketId);
+        auditLogRepository.log(buildLog(adminPersonId, "TICKET_DELETED", "TICKET", ticketId, null));
+    }
+
+    // ===== Schedule CRUD =====
+    public Schedule createSchedule(Schedule schedule, long adminPersonId) {
+        if (schedule.getCreatedAt() == null) {
+            schedule.setCreatedAt(LocalDateTime.now());
+        }
+        Schedule created = scheduleRepository.createSchedule(schedule);
+        auditLogRepository.log(buildLog(adminPersonId, "SCHEDULE_CREATED", "SCHEDULE", created.getId(), null));
+        return created;
+    }
+
+    public void updateSchedule(Schedule schedule, long adminPersonId) {
+        scheduleRepository.updateSchedule(schedule);
+        auditLogRepository.log(buildLog(adminPersonId, "SCHEDULE_UPDATED", "SCHEDULE", schedule.getId(), null));
+    }
+
+    public void deleteSchedule(long scheduleId, long adminPersonId) {
+        scheduleRepository.deleteSchedule(scheduleId);
+        auditLogRepository.log(buildLog(adminPersonId, "SCHEDULE_DELETED", "SCHEDULE", scheduleId, null));
+    }
+
+    public Optional<Event> getEventById(long eventId) {
+        return eventRepository.findById(eventId);
+    }
+
+    public Optional<Session> getSessionById(long sessionId) {
+        return sessionRepository.findById(sessionId);
+    }
+
+    public Optional<Ticket> getTicketById(long ticketId) {
+        return ticketRepository.findById(ticketId);
+    }
+
+    public Optional<Schedule> getScheduleById(long scheduleId) {
+        return scheduleRepository.findById(scheduleId);
+    }
+
+    // ===== Filtering methods (in-memory filtering) =====
+    public List<Person> filterPersons(String searchText, Role role) {
+        List<Person> all = getAllPersons();
+        return all.stream()
+                .filter(p -> {
+                    if (role != null && p.getRole() != role) return false;
+                    if (searchText == null || searchText.trim().isEmpty()) return true;
+                    String search = searchText.trim().toLowerCase();
+                    String name = p.getFullName() != null ? p.getFullName().toLowerCase() : "";
+                    String email = p.getEmail() != null ? p.getEmail().toLowerCase() : "";
+                    String username = p.getUsername() != null ? p.getUsername().toLowerCase() : "";
+                    return name.contains(search) || email.contains(search) || username.contains(search);
+                })
+                .toList();
+    }
+
+    public List<Event> filterEvents(String searchText, EventStatus status, EventType type) {
+        // Use repository filtering if available, otherwise fall back to in-memory
+        List<Event> all = eventRepository.findAllEventsIncludingCancelled();
+        return all.stream()
+                .filter(e -> {
+                    if (status != null && e.getStatus() != status) return false;
+                    if (type != null && e.getType() != type) return false;
+                    if (searchText == null || searchText.trim().isEmpty()) return true;
+                    String search = searchText.trim().toLowerCase();
+                    String name = e.getName() != null ? e.getName().toLowerCase() : "";
+                    String location = e.getLocation() != null ? e.getLocation().toLowerCase() : "";
+                    return name.contains(search) || location.contains(search);
+                })
+                .toList();
+    }
+
+    public List<Session> filterSessions(String searchText, Long eventId, SessionStatus status) {
+        List<Session> all = getAllSessions();
+        return all.stream()
+                .filter(s -> {
+                    if (eventId != null && s.getEventId() != eventId) return false;
+                    if (status != null && s.getStatus() != status) return false;
+                    if (searchText == null || searchText.trim().isEmpty()) return true;
+                    String search = searchText.trim().toLowerCase();
+                    String title = s.getTitle() != null ? s.getTitle().toLowerCase() : "";
+                    String venue = s.getVenue() != null ? s.getVenue().toLowerCase() : "";
+                    return title.contains(search) || venue.contains(search);
+                })
+                .toList();
+    }
+
+    public List<Ticket> filterTickets(String searchText, TicketStatus status, TicketType type) {
+        List<Ticket> all = getAllTickets();
+        return all.stream()
+                .filter(t -> {
+                    if (status != null && t.getStatus() != status) return false;
+                    if (type != null && t.getType() != type) return false;
+                    if (searchText == null || searchText.trim().isEmpty()) return true;
+                    String search = searchText.trim();
+                    // Try to parse as number (ticket ID or attendee ID)
+                    try {
+                        long num = Long.parseLong(search);
+                        if (t.getId() == num || t.getAttendeeId() == num || t.getSessionId() == num) return true;
+                    } catch (NumberFormatException ignored) {}
+                    return false;
+                })
+                .toList();
+    }
+
+    public List<Schedule> filterSchedules(String searchText) {
+        List<Schedule> all = getAllSchedules();
+        return all.stream()
+                .filter(s -> {
+                    if (searchText == null || searchText.trim().isEmpty()) return true;
+                    String search = searchText.trim();
+                    try {
+                        long num = Long.parseLong(search);
+                        if (s.getId() == num || s.getAttendeeId() == num || s.getSessionId() == num) return true;
+                    } catch (NumberFormatException ignored) {}
+                    return false;
+                })
+                .toList();
+    }
+
     public SystemStatsReport generateSystemStats() {
         int totalEvents = eventRepository.findAllEvents().size();
         int totalSessions = sessionRepository.findAll().size();
@@ -161,33 +337,23 @@ public class SystemAdminService {
     }
 
     public SystemOverviewMetrics getOverviewMetrics() {
-        // Count total users (excluding VISITOR)
-        long totalUsers = (long) personRepository.findAll().stream()
-                .filter(p -> p.getRole() != Role.VISITOR)
-                .count();
+        // Count persons by role - single query with GROUP BY
+        Map<Role, Long> personsByRole = personRepository.countByRoleExcludingVisitor();
+        long totalUsers = personsByRole.values().stream().mapToLong(Long::longValue).sum();
+        long attendeesCount = personsByRole.getOrDefault(Role.ATTENDEE, 0L);
+        long presentersCount = personsByRole.getOrDefault(Role.PRESENTER, 0L);
+        long eventAdminsCount = personsByRole.getOrDefault(Role.EVENT_ADMIN, 0L);
+        long systemAdminsCount = personsByRole.getOrDefault(Role.SYSTEM_ADMIN, 0L);
         
-        long attendeesCount = (long) personRepository.findAllByRole(Role.ATTENDEE).size();
-        long presentersCount = (long) personRepository.findAllByRole(Role.PRESENTER).size();
-        long eventAdminsCount = (long) personRepository.findAllByRole(Role.EVENT_ADMIN).size();
-        long systemAdminsCount = (long) personRepository.findAllByRole(Role.SYSTEM_ADMIN).size();
+        // Count events by status - single query with GROUP BY
+        Map<EventStatus, Long> eventsByStatus = eventRepository.countByStatus();
+        long totalEvents = eventsByStatus.values().stream().mapToLong(Long::longValue).sum();
+        long scheduledEvents = eventsByStatus.getOrDefault(EventStatus.SCHEDULED, 0L);
+        long ongoingEvents = eventsByStatus.getOrDefault(EventStatus.ONGOING, 0L);
+        long completedEvents = eventsByStatus.getOrDefault(EventStatus.COMPLETED, 0L);
+        long cancelledEvents = eventsByStatus.getOrDefault(EventStatus.CANCELLED, 0L);
         
-        // Count events by status - Include cancelled events for admin view
-        List<Event> allEventsInclCancelled = eventRepository.findAllEventsIncludingCancelled();
-        long totalEvents = allEventsInclCancelled.size();
-        long scheduledEvents = allEventsInclCancelled.stream()
-                .filter(e -> e.getStatus() == EventStatus.SCHEDULED)
-                .count();
-        long ongoingEvents = allEventsInclCancelled.stream()
-                .filter(e -> e.getStatus() == EventStatus.ONGOING)
-                .count();
-        long completedEvents = allEventsInclCancelled.stream()
-                .filter(e -> e.getStatus() == EventStatus.COMPLETED)
-                .count();
-        long cancelledEvents = allEventsInclCancelled.stream()
-                .filter(e -> e.getStatus() == EventStatus.CANCELLED)
-                .count();
-        
-        // Count tickets by status
+        // Count tickets by status - already optimized with single query
         Map<TicketStatus, Integer> ticketsByStatus = ticketRepository.countAllTicketsByStatus();
         long totalTickets = ticketsByStatus.values().stream().mapToLong(Integer::longValue).sum();
         long activeTickets = ticketsByStatus.getOrDefault(TicketStatus.ACTIVE, 0).longValue();
@@ -293,6 +459,10 @@ public class SystemAdminService {
         log.setDetails(detailsJson);
         log.setCreatedAt(LocalDateTime.now());
         return log;
+    }
+
+    private String safe(String s) {
+        return s == null ? "" : s.replace("\"", "\\\"");
     }
 }
 

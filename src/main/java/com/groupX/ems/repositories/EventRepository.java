@@ -112,6 +112,29 @@ public class EventRepository {
         }
     }
 
+    public Map<EventStatus, Long> countByStatus() {
+        String sql = "SELECT status, COUNT(*) AS cnt FROM events GROUP BY status";
+        Map<EventStatus, Long> result = new java.util.EnumMap<>(EventStatus.class);
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String statusStr = rs.getString("status");
+                long cnt = rs.getLong("cnt");
+                if (statusStr != null) {
+                    try {
+                        EventStatus status = EventStatus.valueOf(statusStr.toUpperCase());
+                        result.put(status, cnt);
+                    } catch (IllegalArgumentException e) {
+                        LOGGER.warn("Unknown event status in database: {}", statusStr);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count events by status", e);
+        }
+        return result;
+    }
+
     public long countUpcoming(LocalDate fromDate) {
         String sql = """
                 SELECT COUNT(*)

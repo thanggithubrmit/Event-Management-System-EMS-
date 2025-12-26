@@ -6,17 +6,29 @@ package com.groupX.ems.view_controllers;
 
 import com.groupX.ems.MainApp;
 import com.groupX.ems.controllers.SystemAdminController;
+import com.groupX.ems.models.Event;
+import com.groupX.ems.models.enums.EventStatus;
+import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.models.enums.Role;
+import com.groupX.ems.models.enums.SessionStatus;
+import com.groupX.ems.models.enums.TicketStatus;
+import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_controllers.systemadmin.SysAuditTabHelper;
-import com.groupX.ems.view_controllers.systemadmin.SysEntitiesTabHelper;
+import com.groupX.ems.view_controllers.systemadmin.SysEventsTabHelper;
 import com.groupX.ems.view_controllers.systemadmin.SysOverviewTabHelper;
+import com.groupX.ems.view_controllers.systemadmin.SysPersonsTabHelper;
 import com.groupX.ems.view_controllers.systemadmin.SysReportsTabHelper;
-import com.groupX.ems.view_controllers.systemadmin.SysUsersTabHelper;
+import com.groupX.ems.view_controllers.systemadmin.SysSchedulesTabHelper;
+import com.groupX.ems.view_controllers.systemadmin.SysSessionsTabHelper;
+import com.groupX.ems.view_controllers.systemadmin.SysTicketsTabHelper;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 
 public class SystemAdminDashboardController {
+
+    @FXML
+    private TabPane adminTabPane;
 
     @FXML
     private Label currentRoleLabel;
@@ -43,60 +55,89 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.groupX.ems.models.AuditLog, Long> recentActivityEntityIdCol;
     @FXML private TableColumn<com.groupX.ems.models.AuditLog, String> recentActivityDetailsCol;
 
-    // Users Tab
-    @FXML private ComboBox<Role> userRoleFilterComboBox;
-    @FXML private TextField userSearchField;
-    @FXML private Button searchUsersButton;
-    @FXML private Button clearUserFiltersButton;
-    @FXML private Button refreshUsersButton;
-    @FXML private TableView<com.groupX.ems.view_models.UserProfileViewModel> usersTableView;
-    @FXML private TableColumn<com.groupX.ems.view_models.UserProfileViewModel, Long> userIdCol;
-    @FXML private TableColumn<com.groupX.ems.view_models.UserProfileViewModel, String> userFullNameCol;
-    @FXML private TableColumn<com.groupX.ems.view_models.UserProfileViewModel, String> userUsernameCol;
-    @FXML private TableColumn<com.groupX.ems.view_models.UserProfileViewModel, String> userEmailCol;
-    @FXML private TableColumn<com.groupX.ems.view_models.UserProfileViewModel, String> userRoleCol;
-    @FXML private Button viewDetailsButton;
-    @FXML private Button changeRoleButton;
-
-    // Entities Tab
-    @FXML private TabPane entitiesSubTabPane;
+    // Persons Tab
+    @FXML private TextField personSearchField;
+    @FXML private ComboBox<Role> personRoleFilterComboBox;
+    @FXML private Button personSearchButton;
+    @FXML private Button personClearFiltersButton;
+    @FXML private Button personRefreshButton;
+    @FXML private Button personCreateButton;
+    @FXML private Button personEditButton;
+    @FXML private Button personDeleteButton;
     @FXML private TableView<com.groupX.ems.models.Person> personsTableView;
     @FXML private TableColumn<com.groupX.ems.models.Person, Long> personIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Person, String> personNameCol;
     @FXML private TableColumn<com.groupX.ems.models.Person, String> personUsernameCol;
     @FXML private TableColumn<com.groupX.ems.models.Person, String> personEmailCol;
     @FXML private TableColumn<com.groupX.ems.models.Person, String> personRoleCol;
-    @FXML private Button refreshPersonsButton;
-    @FXML private TableView<com.groupX.ems.models.Event> eventsEntityTableView;
+
+    // Events Tab
+    @FXML private TextField eventSearchField;
+    @FXML private ComboBox<com.groupX.ems.models.enums.EventStatus> eventStatusFilterComboBox;
+    @FXML private ComboBox<com.groupX.ems.models.enums.EventType> eventTypeFilterComboBox;
+    @FXML private Button eventSearchButton;
+    @FXML private Button eventClearFiltersButton;
+    @FXML private Button eventRefreshButton;
+    @FXML private Button eventCreateButton;
+    @FXML private Button eventEditButton;
+    @FXML private Button eventDeleteButton;
+    @FXML private TableView<com.groupX.ems.models.Event> eventsTableView;
     @FXML private TableColumn<com.groupX.ems.models.Event, Long> eventIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Event, String> eventNameCol;
     @FXML private TableColumn<com.groupX.ems.models.Event, String> eventTypeCol;
     @FXML private TableColumn<com.groupX.ems.models.Event, String> eventStatusCol;
     @FXML private TableColumn<com.groupX.ems.models.Event, String> eventStartCol;
     @FXML private TableColumn<com.groupX.ems.models.Event, String> eventLocationCol;
-    @FXML private Button refreshEventsEntityButton;
-    @FXML private TableView<com.groupX.ems.models.Session> sessionsEntityTableView;
+
+    // Sessions Tab
+    @FXML private TextField sessionSearchField;
+    @FXML private ComboBox<com.groupX.ems.models.Event> sessionEventFilterComboBox;
+    @FXML private ComboBox<com.groupX.ems.models.enums.SessionStatus> sessionStatusFilterComboBox;
+    @FXML private Button sessionSearchButton;
+    @FXML private Button sessionClearFiltersButton;
+    @FXML private Button sessionRefreshButton;
+    @FXML private Button sessionCreateButton;
+    @FXML private Button sessionEditButton;
+    @FXML private Button sessionDeleteButton;
+    @FXML private TableView<com.groupX.ems.models.Session> sessionsTableView;
     @FXML private TableColumn<com.groupX.ems.models.Session, Long> sessionIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Session, String> sessionTitleCol;
     @FXML private TableColumn<com.groupX.ems.models.Session, Long> sessionEventIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Session, String> sessionStatusCol;
     @FXML private TableColumn<com.groupX.ems.models.Session, Integer> sessionCapacityCol;
     @FXML private TableColumn<com.groupX.ems.models.Session, String> sessionVenueCol;
-    @FXML private Button refreshSessionsEntityButton;
-    @FXML private TableView<com.groupX.ems.models.Ticket> ticketsEntityTableView;
+
+    // Tickets Tab
+    @FXML private TextField ticketSearchField;
+    @FXML private ComboBox<com.groupX.ems.models.enums.TicketStatus> ticketStatusFilterComboBox;
+    @FXML private ComboBox<com.groupX.ems.models.enums.TicketType> ticketTypeFilterComboBox;
+    @FXML private Button ticketSearchButton;
+    @FXML private Button ticketClearFiltersButton;
+    @FXML private Button ticketRefreshButton;
+    @FXML private Button ticketCreateButton;
+    @FXML private Button ticketEditButton;
+    @FXML private Button ticketDeleteButton;
+    @FXML private TableView<com.groupX.ems.models.Ticket> ticketsTableView;
     @FXML private TableColumn<com.groupX.ems.models.Ticket, Long> ticketIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Ticket, Long> ticketSessionIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Ticket, Long> ticketAttendeeIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Ticket, String> ticketStatusCol;
     @FXML private TableColumn<com.groupX.ems.models.Ticket, String> ticketTypeCol;
     @FXML private TableColumn<com.groupX.ems.models.Ticket, String> ticketPriceCol;
-    @FXML private Button refreshTicketsEntityButton;
+
+    // Schedules Tab
+    @FXML private TextField scheduleSearchField;
+    @FXML private Button scheduleSearchButton;
+    @FXML private Button scheduleClearFiltersButton;
+    @FXML private Button scheduleRefreshButton;
+    @FXML private Button scheduleCreateButton;
+    @FXML private Button scheduleEditButton;
+    @FXML private Button scheduleDeleteButton;
     @FXML private TableView<com.groupX.ems.models.Schedule> schedulesTableView;
     @FXML private TableColumn<com.groupX.ems.models.Schedule, Long> scheduleIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Schedule, Long> scheduleAttendeeIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Schedule, Long> scheduleSessionIdCol;
     @FXML private TableColumn<com.groupX.ems.models.Schedule, String> scheduleCreatedAtCol;
-    @FXML private Button refreshSchedulesButton;
 
     // Audit Log Tab
     @FXML private DatePicker auditLogDateFromPicker;
@@ -131,8 +172,11 @@ public class SystemAdminDashboardController {
     private RootViewController root;
 
     private SysOverviewTabHelper overviewHelper;
-    private SysUsersTabHelper usersHelper;
-    private SysEntitiesTabHelper entitiesHelper;
+    private SysPersonsTabHelper personsHelper;
+    private SysEventsTabHelper eventsHelper;
+    private SysSessionsTabHelper sessionsHelper;
+    private SysTicketsTabHelper ticketsHelper;
+    private SysSchedulesTabHelper schedulesHelper;
     private SysAuditTabHelper auditHelper;
     private SysReportsTabHelper reportsHelper;
 
@@ -176,20 +220,44 @@ public class SystemAdminDashboardController {
                 recentActivityActionCol, recentActivityEntityTypeCol, recentActivityEntityIdCol, recentActivityDetailsCol
         );
 
-        usersHelper = new SysUsersTabHelper(
-                controller,
-                userRoleFilterComboBox, userSearchField,
-                usersTableView, userIdCol, userFullNameCol, userUsernameCol, userEmailCol, userRoleCol,
-                viewDetailsButton
-        );
-
-        entitiesHelper = new SysEntitiesTabHelper(
+        personsHelper = new SysPersonsTabHelper(
                 controller,
                 personsTableView, personIdCol, personNameCol, personUsernameCol, personEmailCol, personRoleCol,
-                eventsEntityTableView, eventIdCol, eventNameCol, eventTypeCol, eventStatusCol, eventStartCol, eventLocationCol,
-                sessionsEntityTableView, sessionIdCol, sessionTitleCol, sessionEventIdCol, sessionStatusCol, sessionCapacityCol, sessionVenueCol,
-                ticketsEntityTableView, ticketIdCol, ticketSessionIdCol, ticketAttendeeIdCol, ticketStatusCol, ticketTypeCol, ticketPriceCol,
-                schedulesTableView, scheduleIdCol, scheduleAttendeeIdCol, scheduleSessionIdCol, scheduleCreatedAtCol
+                personSearchField, personRoleFilterComboBox,
+                personSearchButton, personClearFiltersButton, personRefreshButton,
+                personCreateButton, personEditButton, personDeleteButton
+        );
+
+        eventsHelper = new SysEventsTabHelper(
+                controller,
+                eventsTableView, eventIdCol, eventNameCol, eventTypeCol, eventStatusCol, eventStartCol, eventLocationCol,
+                eventSearchField, eventStatusFilterComboBox, eventTypeFilterComboBox,
+                eventSearchButton, eventClearFiltersButton, eventRefreshButton,
+                eventCreateButton, eventEditButton, eventDeleteButton
+        );
+
+        sessionsHelper = new SysSessionsTabHelper(
+                controller,
+                sessionsTableView, sessionIdCol, sessionTitleCol, sessionEventIdCol, sessionStatusCol, sessionCapacityCol, sessionVenueCol,
+                sessionSearchField, sessionEventFilterComboBox, sessionStatusFilterComboBox,
+                sessionSearchButton, sessionClearFiltersButton, sessionRefreshButton,
+                sessionCreateButton, sessionEditButton, sessionDeleteButton
+        );
+
+        ticketsHelper = new SysTicketsTabHelper(
+                controller,
+                ticketsTableView, ticketIdCol, ticketSessionIdCol, ticketAttendeeIdCol, ticketStatusCol, ticketTypeCol, ticketPriceCol,
+                ticketSearchField, ticketStatusFilterComboBox, ticketTypeFilterComboBox,
+                ticketSearchButton, ticketClearFiltersButton, ticketRefreshButton,
+                ticketCreateButton, ticketEditButton, ticketDeleteButton
+        );
+
+        schedulesHelper = new SysSchedulesTabHelper(
+                controller,
+                schedulesTableView, scheduleIdCol, scheduleAttendeeIdCol, scheduleSessionIdCol, scheduleCreatedAtCol,
+                scheduleSearchField,
+                scheduleSearchButton, scheduleClearFiltersButton, scheduleRefreshButton,
+                scheduleCreateButton, scheduleEditButton, scheduleDeleteButton
         );
 
         auditHelper = new SysAuditTabHelper(
@@ -206,99 +274,126 @@ public class SystemAdminDashboardController {
                 globalReportCol1, globalReportCol2, globalReportCol3
         );
 
-        // Initialize all helpers
+        // Initialize all helpers (no refresh calls in init)
         overviewHelper.init();
-        usersHelper.init();
-        entitiesHelper.init();
+        personsHelper.init();
+        eventsHelper.init();
+        sessionsHelper.init();
+        ticketsHelper.init();
+        schedulesHelper.init();
         auditHelper.init();
         reportsHelper.init();
+
+        // Setup tab selection listeners for lazy loading
+        setupTabSelectionListeners();
+
+        // Load Overview tab immediately (it's the default tab)
+        if (adminTabPane != null && adminTabPane.getTabs().size() > 0) {
+            Tab selectedTab = adminTabPane.getSelectionModel().getSelectedItem();
+            if (selectedTab != null && "Overview".equals(selectedTab.getText())) {
+                overviewHelper.refreshAsync();
+            }
+        }
+    }
+
+    private void setupTabSelectionListeners() {
+        if (adminTabPane == null) return;
+
+        // Overview tab - load immediately if selected
+        Tab overviewTab = findTabByText("Overview");
+        if (overviewTab != null) {
+            overviewTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !overviewHelper.isLoaded()) {
+                    overviewHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Persons tab - lazy load
+        Tab personsTab = findTabByText("Persons");
+        if (personsTab != null) {
+            personsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !personsHelper.isLoaded()) {
+                    personsHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Events tab - lazy load
+        Tab eventsTab = findTabByText("Events");
+        if (eventsTab != null) {
+            eventsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !eventsHelper.isLoaded()) {
+                    eventsHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Sessions tab - lazy load
+        Tab sessionsTab = findTabByText("Sessions");
+        if (sessionsTab != null) {
+            sessionsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !sessionsHelper.isLoaded()) {
+                    sessionsHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Tickets tab - lazy load
+        Tab ticketsTab = findTabByText("Tickets");
+        if (ticketsTab != null) {
+            ticketsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !ticketsHelper.isLoaded()) {
+                    ticketsHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Schedules tab - lazy load
+        Tab schedulesTab = findTabByText("Schedules");
+        if (schedulesTab != null) {
+            schedulesTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !schedulesHelper.isLoaded()) {
+                    schedulesHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Audit Log tab - lazy load
+        Tab auditLogTab = findTabByText("Audit Log");
+        if (auditLogTab != null) {
+            auditLogTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !auditHelper.isLoaded()) {
+                    auditHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Global Reports tab - no DB loading needed, it's already handled
+    }
+
+    private Tab findTabByText(String text) {
+        if (adminTabPane == null) return null;
+        return adminTabPane.getTabs().stream()
+                .filter(tab -> text.equals(tab.getText()))
+                .findFirst()
+                .orElse(null);
     }
 
     // ===== Overview Tab Actions =====
     @FXML
     private void onRefreshOverviewClicked() {
         if (overviewHelper != null) {
-            overviewHelper.refresh();
+            overviewHelper.refreshAsync();
         }
     }
 
-    // ===== Users Tab Actions =====
-    @FXML
-    private void onSearchUsersClicked() {
-        if (usersHelper != null) {
-            usersHelper.loadUsers();
-        }
-    }
-
-    @FXML
-    private void onClearUserFiltersClicked() {
-        if (usersHelper != null) {
-            usersHelper.onClearFilters();
-        }
-    }
-
-    @FXML
-    private void onRefreshUsersClicked() {
-        if (usersHelper != null) {
-            usersHelper.refresh();
-        }
-    }
-
-    @FXML
-    private void onViewDetailsClicked() {
-        if (usersHelper != null) {
-            usersHelper.onViewDetailsClicked();
-        }
-    }
-
-    @FXML
-    private void onChangeRoleClicked() {
-        if (usersHelper != null) {
-            usersHelper.onChangeRoleClicked();
-        }
-    }
-
-    // ===== Entities Tab Actions =====
-    @FXML
-    private void onRefreshPersonsClicked() {
-        if (entitiesHelper != null) {
-            entitiesHelper.refreshPersons();
-        }
-    }
-
-    @FXML
-    private void onRefreshEventsEntityClicked() {
-        if (entitiesHelper != null) {
-            entitiesHelper.refreshEvents();
-        }
-    }
-
-    @FXML
-    private void onRefreshSessionsEntityClicked() {
-        if (entitiesHelper != null) {
-            entitiesHelper.refreshSessions();
-        }
-    }
-
-    @FXML
-    private void onRefreshTicketsEntityClicked() {
-        if (entitiesHelper != null) {
-            entitiesHelper.refreshTickets();
-        }
-    }
-
-    @FXML
-    private void onRefreshSchedulesClicked() {
-        if (entitiesHelper != null) {
-            entitiesHelper.refreshSchedules();
-        }
-    }
 
     // ===== Audit Log Tab Actions =====
     @FXML
     private void onSearchAuditLogsClicked() {
         if (auditHelper != null) {
-            auditHelper.loadAuditLogs();
+            auditHelper.loadAuditLogsAsync();
         }
     }
 
@@ -312,7 +407,7 @@ public class SystemAdminDashboardController {
     @FXML
     private void onRefreshAuditLogsClicked() {
         if (auditHelper != null) {
-            auditHelper.refresh();
+            auditHelper.refreshAsync();
         }
     }
 

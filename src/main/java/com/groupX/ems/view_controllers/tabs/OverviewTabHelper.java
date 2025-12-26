@@ -8,19 +8,28 @@ import com.groupX.ems.controllers.EventAdminController;
 import com.groupX.ems.models.enums.EventStatus;
 import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.repositories.EventRepository;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.concurrent.Task;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Objects;
 
 public class OverviewTabHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(OverviewTabHelper.class);
+
     private final EventAdminController controller;
+    private boolean isLoaded = false;
 
     private final Label totalEventsLabel;
     private final Label activeSessionsLabel;
@@ -111,46 +120,111 @@ public class OverviewTabHelper {
         configureOverviewColumns();
     }
 
+    public boolean isLoaded() {
+        return isLoaded;
+    }
+
+    public void loadOverviewMetricsAsync() {
+        Task<EventAdminController.OverviewMetrics> task = new Task<EventAdminController.OverviewMetrics>() {
+            @Override
+            protected EventAdminController.OverviewMetrics call() throws Exception {
+                return controller.getOverviewMetrics();
+            }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    EventAdminController.OverviewMetrics m = getValue();
+                    if (totalEventsLabel != null) totalEventsLabel.setText(String.valueOf(m.totalEvents()));
+                    if (activeSessionsLabel != null) activeSessionsLabel.setText(String.valueOf(m.activeSessions()));
+                    if (totalRegistrationsLabel != null) totalRegistrationsLabel.setText(String.valueOf(m.totalRegistrations()));
+                    if (upcomingEventsLabel != null) upcomingEventsLabel.setText(String.valueOf(m.upcomingEvents()));
+                });
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load overview metrics", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR,
+                        "Failed to load overview metrics: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+        new Thread(task).start();
+    }
+
     public void loadOverviewMetrics() {
-        EventAdminController.OverviewMetrics m = controller.getOverviewMetrics();
-        if (totalEventsLabel != null) totalEventsLabel.setText(String.valueOf(m.totalEvents()));
-        if (activeSessionsLabel != null) activeSessionsLabel.setText(String.valueOf(m.activeSessions()));
-        if (totalRegistrationsLabel != null) totalRegistrationsLabel.setText(String.valueOf(m.totalRegistrations()));
-        if (upcomingEventsLabel != null) upcomingEventsLabel.setText(String.valueOf(m.upcomingEvents()));
+        loadOverviewMetricsAsync();
+    }
+
+    public void loadOverviewEventsAsync(EventType type, EventStatus status, String searchText) {
+        if (overviewEventsTableView == null) return;
+
+        Task<List<EventRepository.EventAdminOverviewRow>> task = new Task<List<EventRepository.EventAdminOverviewRow>>() {
+            @Override
+            protected List<EventRepository.EventAdminOverviewRow> call() throws Exception {
+                return controller.findEventAdminOverviewRows(type, status, searchText);
+            }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    overviewEventsTableView.setItems(FXCollections.observableArrayList(getValue()));
+                });
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load overview events", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR,
+                        "Failed to load overview events: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+        new Thread(task).start();
     }
 
     public void loadOverviewEvents(EventType type, EventStatus status, String searchText) {
-        if (overviewEventsTableView == null) return;
-        var rows = controller.findEventAdminOverviewRows(type, status, searchText);
-        overviewEventsTableView.setItems(FXCollections.observableArrayList(rows));
+        loadOverviewEventsAsync(type, status, searchText);
+    }
+
+    public void refreshAsync() {
+        loadOverviewMetricsAsync();
+        onRefreshOverviewEventsClickedAsync();
+        if (reloadAllEventCombos != null) {
+            reloadAllEventCombos.run();
+        }
+        isLoaded = true;
     }
 
 
     public void onRefreshOverviewClicked() {
-        loadOverviewMetrics();
-        onRefreshOverviewEventsClicked();
-        if (reloadAllEventCombos != null) {
-            reloadAllEventCombos.run();
-        }
+        refreshAsync();
     }
 
-    public void onRefreshOverviewEventsClicked() {
-        loadOverviewEvents(
+    public void onRefreshOverviewEventsClickedAsync() {
+        loadOverviewEventsAsync(
                 overviewEventTypeFilterComboBox != null ? overviewEventTypeFilterComboBox.getSelectionModel().getSelectedItem() : null,
                 overviewEventStatusFilterComboBox != null ? overviewEventStatusFilterComboBox.getSelectionModel().getSelectedItem() : null,
                 overviewEventSearchField != null ? overviewEventSearchField.getText() : null
         );
     }
 
+    public void onRefreshOverviewEventsClicked() {
+        onRefreshOverviewEventsClickedAsync();
+    }
+
     public void onSearchOverviewEventsClicked() {
-        onRefreshOverviewEventsClicked();
+        onRefreshOverviewEventsClickedAsync();
     }
 
     public void onClearOverviewEventFiltersClicked() {
         if (overviewEventTypeFilterComboBox != null) overviewEventTypeFilterComboBox.getSelectionModel().clearSelection();
         if (overviewEventStatusFilterComboBox != null) overviewEventStatusFilterComboBox.getSelectionModel().clearSelection();
         if (overviewEventSearchField != null) overviewEventSearchField.clear();
-        loadOverviewEvents(null, null, null);
+        loadOverviewEventsAsync(null, null, null);
     }
 
     private void configureOverviewColumns() {

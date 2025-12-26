@@ -7,19 +7,28 @@ package com.groupX.ems.view_controllers.systemadmin;
 import com.groupX.ems.controllers.SystemAdminController;
 import com.groupX.ems.models.AuditLog;
 import com.groupX.ems.view_models.SystemOverviewMetrics;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 
 public class SysOverviewTabHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(SysOverviewTabHelper.class);
+
     private final SystemAdminController controller;
+    private boolean isLoaded = false;
 
     private final Label totalUsersLabel;
     private final Label totalEventsLabel;
@@ -86,7 +95,11 @@ public class SysOverviewTabHelper {
 
     public void init() {
         setupRecentActivityTable();
-        refresh();
+        // Don't refresh here - will be called async when tab is selected
+    }
+
+    public boolean isLoaded() {
+        return isLoaded;
     }
 
     private void setupRecentActivityTable() {
@@ -120,11 +133,44 @@ public class SysOverviewTabHelper {
         }
     }
 
-    public void refresh() {
+    public void refreshAsync() {
         if (controller == null) return;
-        
-        SystemOverviewMetrics metrics = controller.getOverviewMetrics();
-        
+
+        Task<Void> task = new Task<Void>() {
+            @Override
+            protected Void call() throws Exception {
+                // DB work happens in background thread
+                SystemOverviewMetrics metrics = controller.getOverviewMetrics();
+                List<AuditLog> recentLogs = controller.getRecentAuditLogs(10);
+
+                // Update UI on JavaFX Application Thread
+                Platform.runLater(() -> {
+                    updateUI(metrics, recentLogs);
+                    isLoaded = true;
+                });
+                return null;
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to refresh overview", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR, 
+                        "Failed to load overview data: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+
+        new Thread(task).start();
+    }
+
+    public void refresh() {
+        // Synchronous version kept for backward compatibility if needed
+        // But should use refreshAsync() instead
+        refreshAsync();
+    }
+
+    private void updateUI(SystemOverviewMetrics metrics, List<AuditLog> recentLogs) {
         if (totalUsersLabel != null) totalUsersLabel.setText(String.valueOf(metrics.totalUsers()));
         if (totalEventsLabel != null) totalEventsLabel.setText(String.valueOf(metrics.totalEvents()));
         if (totalTicketsLabel != null) totalTicketsLabel.setText(String.valueOf(metrics.totalTickets()));
@@ -140,7 +186,6 @@ public class SysOverviewTabHelper {
 
         // Load recent activity
         if (recentActivityTableView != null) {
-            var recentLogs = controller.getRecentAuditLogs(10);
             recentActivityTableView.setItems(FXCollections.observableArrayList(recentLogs));
         }
     }

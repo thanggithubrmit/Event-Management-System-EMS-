@@ -193,24 +193,106 @@ public class EventAdminDashboardController {
         ticketsHelper.init();
         reportsHelper.init();
 
-        overviewHelper.loadOverviewMetrics();
-        overviewHelper.loadOverviewEvents(null, null, null);
-        eventsHelper.loadEventsForAdmin(
-                eventTypeFilterComboBox != null ? eventTypeFilterComboBox.getValue() : null,
-                eventStatusFilterComboBox != null ? eventStatusFilterComboBox.getValue() : null,
-                null
-        );
-        loadAllEventsForCombos();
+        // Setup tab selection listeners for lazy loading
+        setupTabSelectionListeners();
+
+        // Load Overview tab immediately (it's the default tab)
+        if (adminTabPane != null && adminTabPane.getTabs().size() > 0) {
+            Tab selectedTab = adminTabPane.getSelectionModel().getSelectedItem();
+            if (selectedTab != null && "Overview".equals(selectedTab.getText())) {
+                overviewHelper.refreshAsync();
+                loadAllEventsForCombosAsync(); // Load events for combo boxes
+            }
+        }
+    }
+
+    private void setupTabSelectionListeners() {
+        if (adminTabPane == null) return;
+
+        // Overview tab - load immediately if selected
+        Tab overviewTab = findTabByText("Overview");
+        if (overviewTab != null) {
+            overviewTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !overviewHelper.isLoaded()) {
+                    overviewHelper.refreshAsync();
+                    loadAllEventsForCombosAsync();
+                }
+            });
+        }
+
+        // Events tab - lazy load
+        Tab eventsTab = findTabByText("Events");
+        if (eventsTab != null) {
+            eventsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !eventsHelper.isLoaded()) {
+                    eventsHelper.refreshAsync();
+                }
+            });
+        }
+
+        // Sessions tab - lazy load
+        Tab sessionsTab = findTabByText("Sessions");
+        if (sessionsTab != null) {
+            sessionsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected) {
+                    // Sessions tab requires event combo to be loaded
+                    if (!overviewHelper.isLoaded()) {
+                        loadAllEventsForCombosAsync();
+                    }
+                    // Don't set isLoaded for sessions since it depends on event selection
+                }
+            });
+        }
+
+        // Tickets tab - lazy load
+        Tab ticketsTab = findTabByText("Tickets");
+        if (ticketsTab != null) {
+            ticketsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !ticketsHelper.isLoaded()) {
+                    // Tickets tab requires event combo to be loaded
+                    if (!overviewHelper.isLoaded()) {
+                        loadAllEventsForCombosAsync();
+                    }
+                    // Don't set isLoaded for tickets since it depends on filters
+                }
+            });
+        }
+
+        // Reports tab - no lazy loading needed, it loads on demand
+    }
+
+    private Tab findTabByText(String text) {
+        if (adminTabPane == null) return null;
+        return adminTabPane.getTabs().stream()
+                .filter(tab -> text.equals(tab.getText()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void loadAllEventsForCombosAsync() {
+        javafx.concurrent.Task<List<EventViewModel>> task = new javafx.concurrent.Task<List<EventViewModel>>() {
+            @Override
+            protected List<EventViewModel> call() throws Exception {
+                return controller.findEventsForAdmin(null, null, null).stream()
+                        .map(EventViewModel::fromEvent)
+                        .toList();
+            }
+
+            @Override
+            protected void succeeded() {
+                javafx.application.Platform.runLater(() -> {
+                    ObservableList<EventViewModel> items = FXCollections.observableArrayList(getValue());
+                    if (eventForSessionsComboBox != null) eventForSessionsComboBox.setItems(items);
+                    if (eventFilterForTicketsComboBox != null) eventFilterForTicketsComboBox.setItems(items);
+                    if (eventFilterForReportsComboBox != null) eventFilterForReportsComboBox.setItems(items);
+                });
+            }
+        };
+        new Thread(task).start();
     }
 
     private void loadAllEventsForCombos() {
-        List<EventViewModel> events = controller.findEventsForAdmin(null, null, null).stream()
-                .map(EventViewModel::fromEvent)
-                .toList();
-        ObservableList<EventViewModel> items = FXCollections.observableArrayList(events);
-        if (eventForSessionsComboBox != null) eventForSessionsComboBox.setItems(items);
-        if (eventFilterForTicketsComboBox != null) eventFilterForTicketsComboBox.setItems(items);
-        if (eventFilterForReportsComboBox != null) eventFilterForReportsComboBox.setItems(items);
+        loadAllEventsForCombosAsync();
     }
 
     // ===== Overview actions =====

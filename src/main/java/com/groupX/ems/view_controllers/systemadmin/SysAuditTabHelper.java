@@ -8,7 +8,9 @@ import com.groupX.ems.controllers.SystemAdminController;
 import com.groupX.ems.models.AuditLog;
 import com.groupX.ems.services.SystemAdminService;
 import com.groupX.ems.utils.CsvExportUtil;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
@@ -17,6 +19,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.FileChooser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -28,7 +32,10 @@ import java.util.Objects;
 
 public class SysAuditTabHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(SysAuditTabHelper.class);
+
     private final SystemAdminController controller;
+    private boolean isLoaded = false;
 
     private final DatePicker auditLogDateFromPicker;
     private final DatePicker auditLogDateToPicker;
@@ -122,14 +129,22 @@ public class SysAuditTabHelper {
             });
         }
 
-        refresh();
+        // Don't refresh here - will be called async when tab is selected
+    }
+
+    public boolean isLoaded() {
+        return isLoaded;
+    }
+
+    public void refreshAsync() {
+        loadAuditLogsAsync();
     }
 
     public void refresh() {
-        loadAuditLogs();
+        refreshAsync();
     }
 
-    public void loadAuditLogs() {
+    public void loadAuditLogsAsync() {
         if (controller == null || auditLogsTableView == null) return;
         
         LocalDate from = auditLogDateFromPicker != null ? auditLogDateFromPicker.getValue() : null;
@@ -151,8 +166,36 @@ public class SysAuditTabHelper {
         
         SystemAdminService.AuditLogFilter filter = new SystemAdminService.AuditLogFilter(
                 actorId, from, to, entityType, actionType);
-        var logs = controller.findAuditLogs(filter);
-        auditLogsTableView.setItems(FXCollections.observableArrayList(logs));
+
+        Task<List<AuditLog>> task = new Task<List<AuditLog>>() {
+            @Override
+            protected List<AuditLog> call() throws Exception {
+                return controller.findAuditLogs(filter);
+            }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    auditLogsTableView.setItems(FXCollections.observableArrayList(getValue()));
+                    isLoaded = true;
+                });
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load audit logs", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR, 
+                        "Failed to load audit logs: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+
+        new Thread(task).start();
+    }
+
+    public void loadAuditLogs() {
+        loadAuditLogsAsync();
     }
 
     public void onClearFilters() {
@@ -161,7 +204,7 @@ public class SysAuditTabHelper {
         if (auditLogActorField != null) auditLogActorField.clear();
         if (auditLogEntityTypeComboBox != null) auditLogEntityTypeComboBox.getSelectionModel().clearSelection();
         if (auditLogActionTypeComboBox != null) auditLogActionTypeComboBox.getSelectionModel().clearSelection();
-        loadAuditLogs();
+        loadAuditLogsAsync();
     }
 
     public void onExportCsvClicked() {

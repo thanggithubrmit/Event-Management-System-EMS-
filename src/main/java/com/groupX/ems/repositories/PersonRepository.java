@@ -19,6 +19,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class PersonRepository {
@@ -111,6 +112,34 @@ public class PersonRepository {
             LOGGER.error("Failed to load persons by role {}", role, e);
         }
         return results;
+    }
+
+    public Map<Role, Long> countByRoleExcludingVisitor() {
+        String sql = """
+                SELECT role, COUNT(*) AS cnt
+                FROM persons
+                WHERE role IS NOT NULL AND role != 'VISITOR'::user_role
+                GROUP BY role
+                """;
+        Map<Role, Long> result = new java.util.EnumMap<>(Role.class);
+        try (PreparedStatement ps = getConnection().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                String roleStr = rs.getString("role");
+                long cnt = rs.getLong("cnt");
+                if (roleStr != null) {
+                    try {
+                        Role role = Role.valueOf(roleStr.toUpperCase());
+                        result.put(role, cnt);
+                    } catch (IllegalArgumentException e) {
+                        LOGGER.warn("Unknown role in database: {}", roleStr);
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count persons by role", e);
+        }
+        return result;
     }
 
     // Backward-compat naming for prompt.txt

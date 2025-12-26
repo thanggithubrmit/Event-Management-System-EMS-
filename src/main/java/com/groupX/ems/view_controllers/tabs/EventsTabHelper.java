@@ -10,13 +10,17 @@ import com.groupX.ems.models.enums.EventStatus;
 import com.groupX.ems.models.enums.EventType;
 import com.groupX.ems.view_controllers.dialogs.EventEditDialog;
 import com.groupX.ems.view_models.EventViewModel;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Objects;
@@ -24,7 +28,10 @@ import java.util.Optional;
 
 public class EventsTabHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(EventsTabHelper.class);
+
     private final EventAdminController controller;
+    private boolean isLoaded = false;
 
     private final ComboBox<EventType> eventTypeFilterComboBox;
     private final ComboBox<EventStatus> eventStatusFilterComboBox;
@@ -78,23 +85,47 @@ public class EventsTabHelper {
         configureEventColumns(eventNameCol, eventTypeCol, eventStartCol, eventEndCol, eventStatusCol, eventLocationCol);
     }
 
-    public void loadEventsForAdmin(EventType type, EventStatus status, String searchText) {
+    public boolean isLoaded() {
+        return isLoaded;
+    }
+
+    public void loadEventsForAdminAsync(EventType type, EventStatus status, String searchText) {
         if (eventsTableView == null) return;
-        var rows = controller.findEventsForAdmin(type, status, searchText).stream()
-                .map(EventViewModel::fromEvent)
-                .toList();
-        eventsTableView.setItems(FXCollections.observableArrayList(rows));
+
+        Task<List<EventViewModel>> task = new Task<List<EventViewModel>>() {
+            @Override
+            protected List<EventViewModel> call() throws Exception {
+                return controller.findEventsForAdmin(type, status, searchText).stream()
+                        .map(EventViewModel::fromEvent)
+                        .toList();
+            }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    eventsTableView.setItems(FXCollections.observableArrayList(getValue()));
+                    isLoaded = true;
+                });
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load events", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR,
+                        "Failed to load events: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+        new Thread(task).start();
     }
 
-    public void onClearEventFiltersClicked() {
-        if (eventTypeFilterComboBox != null) eventTypeFilterComboBox.getSelectionModel().clearSelection();
-        if (eventStatusFilterComboBox != null) eventStatusFilterComboBox.getSelectionModel().clearSelection();
-        if (eventSearchField != null) eventSearchField.clear();
-        loadEventsForAdmin(null, null, null);
+    public void loadEventsForAdmin(EventType type, EventStatus status, String searchText) {
+        loadEventsForAdminAsync(type, status, searchText);
     }
 
-    public void onRefreshEventsClicked() {
-        loadEventsForAdmin(
+    public void refreshAsync() {
+        loadEventsForAdminAsync(
                 eventTypeFilterComboBox != null ? eventTypeFilterComboBox.getValue() : null,
                 eventStatusFilterComboBox != null ? eventStatusFilterComboBox.getValue() : null,
                 eventSearchField != null ? eventSearchField.getText() : null
@@ -104,8 +135,19 @@ public class EventsTabHelper {
         }
     }
 
+    public void onClearEventFiltersClicked() {
+        if (eventTypeFilterComboBox != null) eventTypeFilterComboBox.getSelectionModel().clearSelection();
+        if (eventStatusFilterComboBox != null) eventStatusFilterComboBox.getSelectionModel().clearSelection();
+        if (eventSearchField != null) eventSearchField.clear();
+        loadEventsForAdminAsync(null, null, null);
+    }
+
+    public void onRefreshEventsClicked() {
+        refreshAsync();
+    }
+
     public void onSearchEventsClicked() {
-        loadEventsForAdmin(
+        loadEventsForAdminAsync(
                 eventTypeFilterComboBox != null ? eventTypeFilterComboBox.getValue() : null,
                 eventStatusFilterComboBox != null ? eventStatusFilterComboBox.getValue() : null,
                 eventSearchField != null ? eventSearchField.getText() : null
@@ -117,7 +159,7 @@ public class EventsTabHelper {
         Optional<Event> result = dialog.showAndWait();
         result.ifPresent(e -> {
             controller.createEvent(e);
-            loadEventsForAdmin(
+            loadEventsForAdminAsync(
                     eventTypeFilterComboBox != null ? eventTypeFilterComboBox.getValue() : null,
                     eventStatusFilterComboBox != null ? eventStatusFilterComboBox.getValue() : null,
                     eventSearchField != null ? eventSearchField.getText() : null
@@ -136,7 +178,7 @@ public class EventsTabHelper {
         dialog.showAndWait().ifPresent(e -> {
             e.setId(selected.getId());
             controller.updateEvent(e);
-            loadEventsForAdmin(
+            loadEventsForAdminAsync(
                     eventTypeFilterComboBox != null ? eventTypeFilterComboBox.getValue() : null,
                     eventStatusFilterComboBox != null ? eventStatusFilterComboBox.getValue() : null,
                     eventSearchField != null ? eventSearchField.getText() : null

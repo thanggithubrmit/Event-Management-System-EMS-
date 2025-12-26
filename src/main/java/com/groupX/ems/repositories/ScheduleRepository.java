@@ -14,6 +14,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public class ScheduleRepository {
 
@@ -126,6 +127,65 @@ public class ScheduleRepository {
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
         LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
         return new com.groupX.ems.models.Session(id, eventId, title, description, start, end, venue, capacity, status, materialsNote, createdAt, updatedAt);
+    }
+
+    public Schedule createSchedule(Schedule schedule) {
+        String sql = "INSERT INTO schedules (attendee_id, session_id, created_at) VALUES (?, ?, ?) RETURNING id";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, schedule.getAttendeeId());
+            ps.setLong(2, schedule.getSessionId());
+            ps.setTimestamp(3, schedule.getCreatedAt() != null 
+                    ? java.sql.Timestamp.valueOf(schedule.getCreatedAt())
+                    : java.sql.Timestamp.valueOf(java.time.LocalDateTime.now()));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    schedule.setId(rs.getLong(1));
+                }
+            }
+            return schedule;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to create schedule", e);
+            throw new RuntimeException("Could not create schedule", e);
+        }
+    }
+
+    public void updateSchedule(Schedule schedule) {
+        String sql = "UPDATE schedules SET attendee_id = ?, session_id = ? WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, schedule.getAttendeeId());
+            ps.setLong(2, schedule.getSessionId());
+            ps.setLong(3, schedule.getId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to update schedule {}", schedule.getId(), e);
+            throw new RuntimeException("Could not update schedule", e);
+        }
+    }
+
+    public void deleteSchedule(long scheduleId) {
+        String sql = "DELETE FROM schedules WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, scheduleId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to delete schedule {}", scheduleId, e);
+            throw new RuntimeException("Could not delete schedule", e);
+        }
+    }
+
+    public Optional<Schedule> findById(long id) {
+        String sql = "SELECT * FROM schedules WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapSchedule(rs));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find schedule by id {}", id, e);
+        }
+        return Optional.empty();
     }
 
     @FunctionalInterface

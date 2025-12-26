@@ -14,8 +14,10 @@ import com.groupX.ems.view_controllers.dialogs.TicketGenDialog;
 import com.groupX.ems.view_models.EventViewModel;
 import com.groupX.ems.view_models.SessionViewModel;
 import com.groupX.ems.view_models.TicketViewModel;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
@@ -25,6 +27,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -34,9 +38,11 @@ import java.util.Objects;
 
 public class TicketsTabHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(TicketsTabHelper.class);
     private static final DateTimeFormatter DT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final EventAdminController controller;
+    private boolean isLoaded = false;
 
     private final ComboBox<EventViewModel> eventFilterForTicketsComboBox;
     private final ComboBox<SessionViewModel> sessionFilterForTicketsComboBox;
@@ -120,12 +126,14 @@ public class TicketsTabHelper {
     }
 
     public void onRefreshTicketsClicked() {
-        if (reloadAllEventCombos != null) reloadAllEventCombos.run();
-        refreshTicketSessionsCombo();
-        onLoadTicketsClicked();
+        refreshAsync();
     }
 
-    public void onLoadTicketsClicked() {
+    public boolean isLoaded() {
+        return isLoaded;
+    }
+
+    public void onLoadTicketsClickedAsync() {
         EventViewModel ev = eventFilterForTicketsComboBox != null ? eventFilterForTicketsComboBox.getSelectionModel().getSelectedItem() : null;
         Long eventId = ev != null ? ev.getId() : null;
         SessionViewModel sv = sessionFilterForTicketsComboBox != null ? sessionFilterForTicketsComboBox.getSelectionModel().getSelectedItem() : null;
@@ -134,26 +142,60 @@ public class TicketsTabHelper {
         LocalDate from = ticketDateFromPicker != null ? ticketDateFromPicker.getValue() : null;
         LocalDate to = ticketDateToPicker != null ? ticketDateToPicker.getValue() : null;
         String q = ticketSearchField != null ? ticketSearchField.getText() : null;
+        String eventNameFallback = ev != null ? ev.getName() : "";
 
-        List<Ticket> tickets = controller.findTicketsForAdmin(eventId, sessionId, st, from, to, q);
-        List<TicketViewModel> vms = new ArrayList<>();
-        for (Ticket t : tickets) {
-            String attendee = controller.findPerson(t.getAttendeeId()).map(Person::getFullName).orElse("Attendee #" + t.getAttendeeId());
-            Session session = controller.findSession(t.getSessionId()).orElse(null);
-            String sessionTitle = session != null ? session.getTitle() : ("Session #" + t.getSessionId());
-            String eventName = "";
-            if (session != null) {
-                eventName = controller.findEvent(session.getEventId()).map(Event::getName).orElse("Event #" + session.getEventId());
-            } else if (ev != null) {
-                eventName = ev.getName();
+        Task<List<TicketViewModel>> task = new Task<List<TicketViewModel>>() {
+            @Override
+            protected List<TicketViewModel> call() throws Exception {
+                List<Ticket> tickets = controller.findTicketsForAdmin(eventId, sessionId, st, from, to, q);
+                List<TicketViewModel> vms = new ArrayList<>();
+                for (Ticket t : tickets) {
+                    String attendee = controller.findPerson(t.getAttendeeId()).map(Person::getFullName).orElse("Attendee #" + t.getAttendeeId());
+                    Session session = controller.findSession(t.getSessionId()).orElse(null);
+                    String sessionTitle = session != null ? session.getTitle() : ("Session #" + t.getSessionId());
+                    String eventName = "";
+                    if (session != null) {
+                        eventName = controller.findEvent(session.getEventId()).map(Event::getName).orElse("Event #" + session.getEventId());
+                    } else if (!eventNameFallback.isEmpty()) {
+                        eventName = eventNameFallback;
+                    }
+                    String regDate = (t.getQrCode() != null && t.getQrCode().getCreatedAt() != null) ? t.getQrCode().getCreatedAt().toString() : "";
+                    TicketViewModel vm = new TicketViewModel(t.getId(), attendee, eventName, sessionTitle, t.getStatus(), regDate);
+                    vms.add(vm);
+                }
+                return vms;
             }
-            String regDate = (t.getQrCode() != null && t.getQrCode().getCreatedAt() != null) ? t.getQrCode().getCreatedAt().toString() : "";
-            TicketViewModel vm = new TicketViewModel(t.getId(), attendee, eventName, sessionTitle, t.getStatus(), regDate);
-            vms.add(vm);
-        }
-        if (ticketsTableView != null) {
-            ticketsTableView.setItems(FXCollections.observableArrayList(vms));
-        }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    if (ticketsTableView != null) {
+                        ticketsTableView.setItems(FXCollections.observableArrayList(getValue()));
+                        isLoaded = true;
+                    }
+                });
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load tickets", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR,
+                        "Failed to load tickets: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+        new Thread(task).start();
+    }
+
+    public void onLoadTicketsClicked() {
+        onLoadTicketsClickedAsync();
+    }
+
+    public void refreshAsync() {
+        if (reloadAllEventCombos != null) reloadAllEventCombos.run();
+        refreshTicketSessionsCombo();
+        onLoadTicketsClickedAsync();
     }
 
     public void onGenerateTicketsForSelectedEventClicked() {
@@ -167,7 +209,7 @@ public class TicketsTabHelper {
             int inserted = controller.generateTicketsForEvent(ev.getId(), cfg.type(), cfg.price());
             new Alert(Alert.AlertType.INFORMATION, "Generated " + inserted + " ticket(s) for scheduled attendees.").showAndWait();
             if (reloadOverviewMetrics != null) reloadOverviewMetrics.run();
-            onLoadTicketsClicked();
+            onLoadTicketsClickedAsync();
         });
     }
 
@@ -180,7 +222,7 @@ public class TicketsTabHelper {
         dialog.setHeaderText("Select new status");
         dialog.showAndWait().ifPresent(newStatus -> {
             controller.updateTicketStatus(selected.getId(), newStatus);
-            onLoadTicketsClicked();
+            onLoadTicketsClickedAsync();
             if (reloadOverviewMetrics != null) reloadOverviewMetrics.run();
         });
     }

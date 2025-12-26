@@ -13,8 +13,10 @@ import com.groupX.ems.view_controllers.dialogs.SessionEditDialog;
 import com.groupX.ems.view_controllers.dialogs.TicketGenDialog;
 import com.groupX.ems.view_models.EventViewModel;
 import com.groupX.ems.view_models.SessionViewModel;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.concurrent.Task;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
@@ -23,6 +25,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.util.StringConverter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -31,9 +35,11 @@ import java.util.Optional;
 
 public class SessionsTabHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(SessionsTabHelper.class);
     private static final DateTimeFormatter DT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final EventAdminController controller;
+    private boolean isLoaded = false;
 
     private final ComboBox<EventViewModel> eventForSessionsComboBox;
     private final TextField sessionsSearchField;
@@ -92,13 +98,13 @@ public class SessionsTabHelper {
         if (sessionAvailableCol != null) sessionAvailableCol.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getAvailable())));
 
         if (eventForSessionsComboBox != null) {
-            eventForSessionsComboBox.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> loadSessionsForSelectedEvent());
+            eventForSessionsComboBox.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> loadSessionsForSelectedEventAsync());
         }
         if (sessionsSearchField != null) {
-            sessionsSearchField.textProperty().addListener((obs, o, n) -> loadSessionsForSelectedEvent());
+            sessionsSearchField.textProperty().addListener((obs, o, n) -> loadSessionsForSelectedEventAsync());
         }
         if (sessionStatusFilterComboBox != null) {
-            sessionStatusFilterComboBox.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> loadSessionsForSelectedEvent());
+            sessionStatusFilterComboBox.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> loadSessionsForSelectedEventAsync());
         }
     }
 
@@ -109,7 +115,7 @@ public class SessionsTabHelper {
         SessionEditDialog dialog = new SessionEditDialog(null, null, controller);
         dialog.showAndWait().ifPresent(s -> {
             controller.createSession(s, ev.getId());
-            loadSessionsForSelectedEvent();
+            loadSessionsForSelectedEventAsync();
             if (reloadOverviewMetrics != null) reloadOverviewMetrics.run();
         });
     }
@@ -124,7 +130,7 @@ public class SessionsTabHelper {
         dialog.showAndWait().ifPresent(s -> {
             controller.updateSessionSchedule(sel.getId(), s.getStartTime(), s.getEndTime(), s.getVenue(), s.getCapacity());
             controller.updateSessionDetails(sel.getId(), s.getTitle(), s.getDescription(), s.getStatus());
-            loadSessionsForSelectedEvent();
+            loadSessionsForSelectedEventAsync();
         });
     }
 
@@ -141,7 +147,7 @@ public class SessionsTabHelper {
             return;
         }
         controller.deleteSessions(List.of(sel.getId()));
-        loadSessionsForSelectedEvent();
+            loadSessionsForSelectedEventAsync();
         if (reloadOverviewMetrics != null) reloadOverviewMetrics.run();
     }
 
@@ -155,23 +161,27 @@ public class SessionsTabHelper {
             for (Person p : selectedPresenters) {
                 controller.assignPresenterToSession(sel.getId(), p.getId());
             }
-            loadSessionsForSelectedEvent();
+            loadSessionsForSelectedEventAsync();
         });
     }
 
-    public void onRefreshSessionsClicked() {
+    public void refreshAsync() {
         if (reloadAllEventCombos != null) reloadAllEventCombos.run();
-        loadSessionsForSelectedEvent();
+        loadSessionsForSelectedEventAsync();
+    }
+
+    public void onRefreshSessionsClicked() {
+        refreshAsync();
     }
 
     public void onSearchSessionsClicked() {
-        loadSessionsForSelectedEvent();
+        loadSessionsForSelectedEventAsync();
     }
 
     public void onClearSessionFiltersClicked() {
         if (sessionsSearchField != null) sessionsSearchField.clear();
         if (sessionStatusFilterComboBox != null) sessionStatusFilterComboBox.getSelectionModel().clearSelection();
-        loadSessionsForSelectedEvent();
+        loadSessionsForSelectedEventAsync();
     }
 
     public void onGenerateTicketsForSelectedSessionClicked() {
@@ -189,31 +199,64 @@ public class SessionsTabHelper {
         });
     }
 
-    public void loadSessionsForSelectedEvent() {
+    public boolean isLoaded() {
+        return isLoaded;
+    }
+
+    public void loadSessionsForSelectedEventAsync() {
         if (eventForSessionsComboBox == null || sessionsTableView == null) return;
         EventViewModel ev = eventForSessionsComboBox.getSelectionModel().getSelectedItem();
         if (ev == null) {
             sessionsTableView.setItems(FXCollections.observableArrayList());
             return;
         }
+
         String q = sessionsSearchField != null ? sessionsSearchField.getText() : null;
         SessionStatus st = sessionStatusFilterComboBox != null ? sessionStatusFilterComboBox.getSelectionModel().getSelectedItem() : null;
-        List<Session> sessions = controller.findSessionsForEvent(ev.getId(), q, st);
-        List<Long> sessionIds = sessions.stream().map(Session::getId).toList();
-        var registeredMap = controller.countRegisteredBySessionIds(sessionIds);
-        var presenterNamesMap = controller.findPresenterNamesBySessionIds(sessionIds);
-        List<SessionViewModel> vms = sessions.stream().map(s -> {
-            int reg = registeredMap.getOrDefault(s.getId(), 0);
-            int avail = Math.max(0, s.getCapacity() - reg);
-            String dt = (s.getStartTime() != null ? DT.format(s.getStartTime()) : "") + " - " + (s.getEndTime() != null ? DT.format(s.getEndTime()) : "");
-            String presenters = presenterNamesMap.getOrDefault(s.getId(), "");
-            SessionViewModel vm = new SessionViewModel(s.getId(), s.getTitle(), dt, presenters, s.getCapacity(), reg, avail);
-            vm.setVenue(s.getVenue());
-            vm.setStartTime(s.getStartTime());
-            vm.setEndTime(s.getEndTime());
-            return vm;
-        }).toList();
-        sessionsTableView.setItems(FXCollections.observableArrayList(vms));
+        Long eventId = ev.getId();
+
+        Task<List<SessionViewModel>> task = new Task<List<SessionViewModel>>() {
+            @Override
+            protected List<SessionViewModel> call() throws Exception {
+                List<Session> sessions = controller.findSessionsForEvent(eventId, q, st);
+                List<Long> sessionIds = sessions.stream().map(Session::getId).toList();
+                var registeredMap = controller.countRegisteredBySessionIds(sessionIds);
+                var presenterNamesMap = controller.findPresenterNamesBySessionIds(sessionIds);
+                return sessions.stream().map(s -> {
+                    int reg = registeredMap.getOrDefault(s.getId(), 0);
+                    int avail = Math.max(0, s.getCapacity() - reg);
+                    String dt = (s.getStartTime() != null ? DT.format(s.getStartTime()) : "") + " - " + (s.getEndTime() != null ? DT.format(s.getEndTime()) : "");
+                    String presenters = presenterNamesMap.getOrDefault(s.getId(), "");
+                    SessionViewModel vm = new SessionViewModel(s.getId(), s.getTitle(), dt, presenters, s.getCapacity(), reg, avail);
+                    vm.setVenue(s.getVenue());
+                    vm.setStartTime(s.getStartTime());
+                    vm.setEndTime(s.getEndTime());
+                    return vm;
+                }).toList();
+            }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    sessionsTableView.setItems(FXCollections.observableArrayList(getValue()));
+                    isLoaded = true;
+                });
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load sessions", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR,
+                        "Failed to load sessions: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+        new Thread(task).start();
+    }
+
+    public void loadSessionsForSelectedEvent() {
+        loadSessionsForSelectedEventAsync();
     }
 
     private void configureEventCombo(ComboBox<EventViewModel> combo) {
