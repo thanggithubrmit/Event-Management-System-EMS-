@@ -4,10 +4,12 @@ import com.groupX.ems.controllers.PresenterController;
 import com.groupX.ems.utils.CsvExportUtil;
 import com.groupX.ems.utils.LocalStorageUtil;
 import com.groupX.ems.view_models.SessionViewModel;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.PieChart;
@@ -15,6 +17,8 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.FileChooser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -23,10 +27,14 @@ import java.util.Map;
 
 public class PresenterDashboardController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PresenterDashboardController.class);
+
     @FXML
     private Label welcomeLabel;
     @FXML
     private NavbarController navbarController;
+    @FXML
+    private TabPane dashboardTabPane;
 
     // --- SESSIONS TAB ---
     @FXML
@@ -60,6 +68,8 @@ public class PresenterDashboardController {
 
     private PresenterController presenterController;
     private long currentUserId;
+    private boolean sessionsTabLoaded = false;
+    private boolean statisticsTabLoaded = false;
 
     public void setPresenterController(PresenterController presenterController) {
         this.presenterController = presenterController;
@@ -106,8 +116,16 @@ public class PresenterDashboardController {
         sortedData.comparatorProperty().bind(sessionsTable.comparatorProperty());
         sessionsTable.setItems(sortedData);
 
-        loadData();
+        // Setup tab selection listeners for lazy loading
+        setupTabSelectionListeners();
 
+        // Load "My Sessions" tab immediately (it's the default tab)
+        if (dashboardTabPane != null && dashboardTabPane.getTabs().size() > 0) {
+            Tab selectedTab = dashboardTabPane.getSelectionModel().getSelectedItem();
+            if (selectedTab != null && "My Sessions".equals(selectedTab.getText())) {
+                loadSessionsDataAsync();
+            }
+        }
     }
 
     private void setupTable() {
@@ -118,44 +136,149 @@ public class PresenterDashboardController {
         colAudienceSize.setCellValueFactory(new PropertyValueFactory<>("audienceCount"));
     }
 
-    private void loadData() {
+    private void setupTabSelectionListeners() {
+        if (dashboardTabPane == null) return;
+
+        // My Sessions tab - load immediately if selected
+        Tab sessionsTab = findTabByText("My Sessions");
+        if (sessionsTab != null) {
+            sessionsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !sessionsTabLoaded) {
+                    loadSessionsDataAsync();
+                }
+            });
+        }
+
+        // Statistics & Analytics tab - lazy load
+        Tab statisticsTab = findTabByText("Statistics & Analytics");
+        if (statisticsTab != null) {
+            statisticsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && !statisticsTabLoaded) {
+                    loadStatisticsDataAsync();
+                }
+            });
+        }
+    }
+
+    private Tab findTabByText(String text) {
+        if (dashboardTabPane == null) return null;
+        return dashboardTabPane.getTabs().stream()
+                .filter(tab -> text.equals(tab.getText()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void loadSessionsDataAsync() {
         if (presenterController == null || currentUserId == 0)
             return;
 
-        List<SessionViewModel> sessions = presenterController.getAssignedSessions(currentUserId);
+        Task<List<SessionViewModel>> task = new Task<List<SessionViewModel>>() {
+            @Override
+            protected List<SessionViewModel> call() throws Exception {
+                List<SessionViewModel> sessions = presenterController.getAssignedSessions(currentUserId);
+                Map<String, Integer> audienceStats = presenterController.getAudienceStats(currentUserId);
 
-        Map<String, Integer> audienceStats = presenterController.getAudienceStats(currentUserId);
-        int totalAudience = 0;
+                for (SessionViewModel vm : sessions) {
+                    Integer count = audienceStats.getOrDefault(vm.getTitle(), 0);
+                    vm.setAudienceCount(count);
+                }
 
-        for (SessionViewModel vm : sessions) {
-            Integer count = audienceStats.getOrDefault(vm.getTitle(), 0);
-            vm.setAudienceCount(count);
-            totalAudience += count;
-        }
+                return sessions;
+            }
 
-        masterSessionData.setAll(sessions);
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    masterSessionData.setAll(getValue());
+                    sessionsTabLoaded = true;
+                });
+            }
 
-        if (totalSessionsLabel != null)
-            totalSessionsLabel.setText(String.valueOf(sessions.size()));
-        if (totalAudienceLabel != null)
-            totalAudienceLabel.setText(String.valueOf(totalAudience));
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load sessions data", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR,
+                        "Failed to load sessions data: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+        new Thread(task).start();
+    }
 
-        if (eventTypePieChart != null) {
-            eventTypePieChart.getData().clear();
-            Map<String, Integer> typeStats = presenterController.getEventTypeStats(currentUserId);
-            typeStats.forEach((type, count) -> eventTypePieChart.getData().add(new PieChart.Data(type, count)));
-        }
+    private void loadStatisticsDataAsync() {
+        if (presenterController == null || currentUserId == 0)
+            return;
 
-        if (engagementLineChart != null) {
-            engagementLineChart.getData().clear();
-            XYChart.Series<String, Number> series = new XYChart.Series<>();
-            series.setName("Attendance");
+        Task<Void> task = new Task<Void>() {
+            private List<SessionViewModel> sessions;
+            private Map<String, Integer> audienceStats;
+            private Map<String, Integer> typeStats;
+            private Map<String, Integer> trends;
+            private int totalAudience;
 
-            Map<String, Integer> trends = presenterController.getEngagementTrends(currentUserId);
-            trends.forEach((date, count) -> series.getData().add(new XYChart.Data<>(date, count)));
+            @Override
+            protected Void call() throws Exception {
+                sessions = presenterController.getAssignedSessions(currentUserId);
+                audienceStats = presenterController.getAudienceStats(currentUserId);
+                typeStats = presenterController.getEventTypeStats(currentUserId);
+                trends = presenterController.getEngagementTrends(currentUserId);
 
-            engagementLineChart.getData().add(series);
-        }
+                totalAudience = 0;
+                for (SessionViewModel vm : sessions) {
+                    Integer count = audienceStats.getOrDefault(vm.getTitle(), 0);
+                    totalAudience += count;
+                }
+
+                return null;
+            }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> {
+                    if (totalSessionsLabel != null)
+                        totalSessionsLabel.setText(String.valueOf(sessions.size()));
+                    if (totalAudienceLabel != null)
+                        totalAudienceLabel.setText(String.valueOf(totalAudience));
+
+                    if (eventTypePieChart != null) {
+                        eventTypePieChart.getData().clear();
+                        typeStats.forEach((type, count) -> 
+                            eventTypePieChart.getData().add(new PieChart.Data(type, count)));
+                    }
+
+                    if (engagementLineChart != null) {
+                        engagementLineChart.getData().clear();
+                        XYChart.Series<String, Number> series = new XYChart.Series<>();
+                        series.setName("Attendance");
+                        trends.forEach((date, count) -> 
+                            series.getData().add(new XYChart.Data<>(date, count)));
+                        engagementLineChart.getData().add(series);
+                    }
+
+                    statisticsTabLoaded = true;
+                });
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to load statistics data", getException());
+                Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.ERROR,
+                        "Failed to load statistics data: " + getException().getMessage()).showAndWait();
+                });
+            }
+        };
+        new Thread(task).start();
+    }
+
+    private void loadData() {
+        refreshAsync();
+    }
+
+    public void refreshAsync() {
+        loadSessionsDataAsync();
+        loadStatisticsDataAsync();
     }
 
     @FXML
@@ -219,7 +342,7 @@ public class PresenterDashboardController {
 
     @FXML
     private void handleRefresh() {
-        loadData();
+        refreshAsync();
     }
 
     private void showAlert(Alert.AlertType type, String title, String content) {
