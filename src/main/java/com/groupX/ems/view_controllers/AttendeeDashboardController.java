@@ -1,11 +1,17 @@
 package com.groupX.ems.view_controllers;
 
 import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.groupX.ems.controllers.AttendeeController;
+import com.groupX.ems.models.Event;
+import com.groupX.ems.models.Person;
+import com.groupX.ems.models.Session;
+import com.groupX.ems.models.Ticket;
 import com.groupX.ems.models.enums.TicketStatus;
 import com.groupX.ems.models.enums.TicketType;
 import com.groupX.ems.utils.CsvExportUtil;
@@ -19,7 +25,11 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
@@ -31,11 +41,17 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * @author 13
  */
 public class AttendeeDashboardController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AttendeeDashboardController.class);
 
     @FXML
     private Label welcomeLabel;
@@ -118,6 +134,8 @@ public class AttendeeDashboardController {
 
     private AttendeeController attendeeController;
     private long currentUserId;
+    private String currentUserName;
+    private String currentUserEmail;
 
     /**
      * Setter for Dependency Injection (called by RootViewController/AppConfig).
@@ -178,10 +196,12 @@ public class AttendeeDashboardController {
         var user = LocalStorageUtil.loadCurrentUser();
         if (user.isPresent()) {
             this.currentUserId = user.get().personId();
+            this.currentUserName = user.get().fullName();
+            this.currentUserEmail = user.get().email();
             welcomeLabel.setText("Welcome, " + user.get().username());
-            System.out.println("DEBUG: AttendeeDashboard initialized for User ID: " + currentUserId);
+            LOGGER.debug("AttendeeDashboard initialized for User ID: {}", currentUserId);
         } else {
-            System.err.println("DEBUG: No logged-in user found in LocalStorage!");
+            LOGGER.warn("No logged-in user found in LocalStorage!");
             welcomeLabel.setText("Welcome, Guest");
         }
 
@@ -211,18 +231,14 @@ public class AttendeeDashboardController {
         if (attendeeController == null || currentUserId == 0)
             return;
 
-        // Load Events
-        masterEventData.setAll(attendeeController.getAllEvents());
-        updateEventFilter();
+        // 1. Load Events
+        loadEventsAsync();
 
-        // Load Tickets
+        // 2. Load Tickets
         handleFilterTickets();
 
-        // Load History
-        if (historyTable != null) {
-            historyTable.setItems(FXCollections.observableArrayList(
-                    attendeeController.getPastSessions(currentUserId)));
-        }
+        // 3. Load History
+        loadHistoryAsync();
     }
 
     // --- Setup Filters ---
@@ -231,6 +247,63 @@ public class AttendeeDashboardController {
             filterType.setItems(FXCollections.observableArrayList(TicketType.values()));
         if (filterStatus != null)
             filterStatus.setItems(FXCollections.observableArrayList(TicketStatus.values()));
+    }
+
+    private void loadEventsAsync() {
+        if (eventsTable != null)
+            eventsTable.setPlaceholder(new Label("Loading events..."));
+
+        Task<List<EventViewModel>> task = new Task<>() {
+            @Override
+            protected List<EventViewModel> call() {
+                return attendeeController.getAllEvents();
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            masterEventData.setAll(task.getValue());
+            updateEventFilter();
+            if (eventsTable != null && task.getValue().isEmpty()) {
+                eventsTable.setPlaceholder(new Label("No events available."));
+            }
+        });
+
+        task.setOnFailed(e -> {
+            LOGGER.error("Failed to load events", task.getException());
+            if (eventsTable != null)
+                eventsTable.setPlaceholder(new Label("Error loading events."));
+        });
+
+        new Thread(task).start();
+    }
+
+    private void loadHistoryAsync() {
+        if (historyTable != null)
+            historyTable.setPlaceholder(new Label("Loading history..."));
+
+        Task<List<SessionViewModel>> task = new Task<>() {
+            @Override
+            protected List<SessionViewModel> call() {
+                return attendeeController.getPastSessions(currentUserId);
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            if (historyTable != null) {
+                historyTable.setItems(FXCollections.observableArrayList(task.getValue()));
+                if (task.getValue().isEmpty()) {
+                    historyTable.setPlaceholder(new Label("No history found."));
+                }
+            }
+        });
+
+        task.setOnFailed(e -> {
+            LOGGER.error("Failed to load history", task.getException());
+            if (historyTable != null)
+                historyTable.setPlaceholder(new Label("Error loading history."));
+        });
+
+        new Thread(task).start();
     }
 
     @FXML
@@ -242,12 +315,36 @@ public class AttendeeDashboardController {
         TicketStatus status = (filterStatus != null) ? filterStatus.getValue() : null;
         LocalDate date = (filterDate != null) ? filterDate.getValue() : null;
 
-        System.out.println("DEBUG: Fetching tickets for User " + currentUserId);
-        List<TicketViewModel> filtered = attendeeController.getMyTickets(currentUserId, type, status, date);
-        System.out.println("DEBUG: Found " + filtered.size() + " tickets.");
+        ticketsTable.setItems(FXCollections.observableArrayList());
+        ticketsTable.setPlaceholder(new Label("Loading tickets..."));
 
-        ticketsTable.setItems(FXCollections.observableArrayList(filtered));
-        ticketsTable.refresh();
+        Task<List<TicketViewModel>> task = new Task<>() {
+            @Override
+            protected List<TicketViewModel> call() {
+                LOGGER.debug("Fetching tickets for User {}", currentUserId);
+                return attendeeController.getMyTickets(currentUserId, type, status, date);
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+            List<TicketViewModel> filtered = task.getValue();
+            LOGGER.debug("Found {} tickets", filtered.size());
+
+            ticketsTable.setItems(FXCollections.observableArrayList(filtered));
+            ticketsTable.refresh();
+
+            if (filtered.isEmpty()) {
+                ticketsTable.setPlaceholder(new Label("No tickets found matching your criteria."));
+            }
+        });
+
+        task.setOnFailed(e -> {
+            LOGGER.error("Failed to fetch tickets", task.getException());
+            ticketsTable.setPlaceholder(new Label("Error loading data."));
+            showAlert(Alert.AlertType.ERROR, "Error", "Could not load tickets.");
+        });
+
+        new Thread(task).start();
     }
 
     @FXML
@@ -302,7 +399,7 @@ public class AttendeeDashboardController {
                 try {
                     attendeeController.registerForSession(currentUserId, selected.getId());
                     showAlert(Alert.AlertType.INFORMATION, "Success", "Registration successful!");
-                    loadData(); // Refresh data
+                    loadData();
                 } catch (Exception e) {
                     showAlert(Alert.AlertType.ERROR, "Registration Failed", e.getMessage());
                 }
@@ -325,7 +422,7 @@ public class AttendeeDashboardController {
                 try {
                     attendeeController.cancelRegistration(selected.getId());
                     showAlert(Alert.AlertType.INFORMATION, "Success", "Ticket cancelled successfully!");
-                    loadData(); // Refresh data
+                    loadData();
                 } catch (Exception e) {
                     showAlert(Alert.AlertType.ERROR, "Cancellation Failed", e.getMessage());
                 }
@@ -333,6 +430,52 @@ public class AttendeeDashboardController {
         });
     }
 
+    @FXML
+    private void handleViewTicket() {
+        TicketViewModel selected = ticketsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert(Alert.AlertType.WARNING, "No Selection", "Please select a ticket to view.");
+            return;
+        }
+
+        try {
+            Optional<Ticket> ticketOpt = attendeeController.getTicketById(selected.getId());
+            if (ticketOpt.isEmpty()) {
+                showAlert(Alert.AlertType.ERROR, "Error", "Ticket data not found.");
+                return;
+            }
+            Ticket ticket = ticketOpt.get();
+
+            Optional<Session> sessionOpt = attendeeController.getSessionById(ticket.getSessionId());
+            if (sessionOpt.isEmpty())
+                return;
+            Session session = sessionOpt.get();
+
+            Optional<Event> eventOpt = attendeeController.getEventById(session.getEventId());
+            if (eventOpt.isEmpty())
+                return;
+            Event event = eventOpt.get();
+
+            Person person = new Person();
+            person.setFullName(currentUserName != null ? currentUserName : "Attendee");
+            person.setEmail(currentUserEmail != null ? currentUserEmail : "email@example.com");
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/ticket_view.fxml"));
+            Parent root = loader.load();
+
+            TicketViewController controller = loader.getController();
+            controller.setTicketData(ticket, event, session, person);
+
+            Stage stage = new Stage();
+            stage.setTitle("Ticket #" + ticket.getId());
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.setScene(new Scene(root));
+            stage.showAndWait();
+
+        } catch (IOException e) {
+            e.printStackTrace();
+            showAlert(Alert.AlertType.ERROR, "Error", "Could not load ticket view: " + e.getMessage());
+        }
+    }
     // --- NEW: Export Logic using CsvExportUtil ---
 
     @FXML

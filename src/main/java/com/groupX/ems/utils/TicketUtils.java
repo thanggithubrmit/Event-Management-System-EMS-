@@ -17,7 +17,7 @@ import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.borders.SolidBorder;
 import com.itextpdf.layout.element.Cell;
-import com.itextpdf.layout.element.Image;
+import javafx.scene.image.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
@@ -28,7 +28,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -65,6 +69,20 @@ public class TicketUtils {
             LOGGER.error("Failed to auto-generate ticket", e);
             throw new RuntimeException("Error generating ticket: " + e.getMessage());
         }
+    }
+
+    public static Image generateJavaFXQRCode(Ticket ticket) {
+        if (ticket.getQrCode() == null || ticket.getQrCode().getQrCodeData() == null) {
+            return null;
+        }
+
+        // If ticket is cancelled, generate a temporary "CANCELLED" image in memory
+        if (ticket.getStatus() == TicketStatus.CANCELLED) {
+            byte[] deadBytes = QRCodeGenerator.generateQRCodeImage("TICKET CANCELLED", 200, 200);
+            return new Image(new ByteArrayInputStream(deadBytes));
+        }
+
+        return new Image(new ByteArrayInputStream(ticket.getQrCode().getQrCodeData()));
     }
 
     private static void saveQrToDisk(Ticket ticket) {
@@ -252,7 +270,7 @@ public class TicketUtils {
                     .setTextAlignment(TextAlignment.CENTER);
             if (ticket.getQrCode() != null && ticket.getQrCode().getQrCodeData() != null) {
                 ImageData imageData = ImageDataFactory.create(ticket.getQrCode().getQrCodeData());
-                Image qrImage = new Image(imageData).setAutoScale(true);
+                com.itextpdf.layout.element.Image qrImage = new com.itextpdf.layout.element.Image(imageData).setAutoScale(true);
                 qrCell.add(qrImage);
             } else {
                 qrCell.add(new Paragraph("[QR Missing]"));
