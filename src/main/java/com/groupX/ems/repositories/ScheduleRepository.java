@@ -123,10 +123,11 @@ public class ScheduleRepository {
         com.groupX.ems.models.enums.SessionStatus status = statusStr != null
                 ? com.groupX.ems.models.enums.SessionStatus.valueOf(statusStr.toUpperCase())
                 : null;
+        java.math.BigDecimal basePrice = rs.getBigDecimal("base_price");
         String materialsNote = rs.getString("materials_note");
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
         LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
-        return new com.groupX.ems.models.Session(id, eventId, title, description, start, end, venue, capacity, status, materialsNote, createdAt, updatedAt);
+        return new com.groupX.ems.models.Session(id, eventId, title, description, start, end, venue, capacity, status, basePrice, materialsNote, createdAt, updatedAt);
     }
 
     public Schedule createSchedule(Schedule schedule) {

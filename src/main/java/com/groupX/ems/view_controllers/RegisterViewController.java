@@ -7,6 +7,8 @@ package com.groupX.ems.view_controllers;
 import com.groupX.ems.MainApp;
 import com.groupX.ems.controllers.AuthControllerAPI;
 import com.groupX.ems.utils.ValidationUtil;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -14,11 +16,14 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 
 public class RegisterViewController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(RegisterViewController.class);
     private final AuthControllerAPI authControllerAPI;
 
     @FXML
@@ -86,20 +91,51 @@ public class RegisterViewController {
             return;
         }
 
-        try {
-            AuthControllerAPI.LoginResult result = authControllerAPI.register(
-                    fullName, dob, email, phone, username, password, role);
-
-            if (result.success() && result.person() != null) {
-                // Person person = result.person();
-                // LocalStorageUtil.saveCurrentUser(person.getId(), person.getUsername(), result.role());
-                MainApp.switchScene("/views/login.fxml");
-            } else {
-                showAlert(Alert.AlertType.ERROR, result.message());
-            }
-        } catch (Exception ex) {
-            showAlert(Alert.AlertType.ERROR, ex.getMessage());
+        // Disable register button during registration
+        if (registerButton != null) {
+            registerButton.setDisable(true);
+            registerButton.setText("Registering...");
         }
+
+        // Run registration in background thread
+        Task<AuthControllerAPI.LoginResult> registerTask = new Task<AuthControllerAPI.LoginResult>() {
+            @Override
+            protected AuthControllerAPI.LoginResult call() throws Exception {
+                return authControllerAPI.register(fullName, dob, email, phone, username, password, role);
+            }
+        };
+
+        registerTask.setOnSucceeded(e -> {
+            Platform.runLater(() -> {
+                AuthControllerAPI.LoginResult result = registerTask.getValue();
+                if (result.success() && result.person() != null) {
+                    MainApp.switchScene("/views/login.fxml");
+                } else {
+                    showAlert(Alert.AlertType.ERROR, result.message());
+                }
+                // Re-enable register button
+                if (registerButton != null) {
+                    registerButton.setDisable(false);
+                    registerButton.setText("Register");
+                }
+            });
+        });
+
+        registerTask.setOnFailed(e -> {
+            LOGGER.error("Registration task failed", registerTask.getException());
+            Platform.runLater(() -> {
+                showAlert(Alert.AlertType.ERROR, 
+                    "Registration failed: " + 
+                    (registerTask.getException() != null ? registerTask.getException().getMessage() : "Unknown error"));
+                // Re-enable register button
+                if (registerButton != null) {
+                    registerButton.setDisable(false);
+                    registerButton.setText("Register");
+                }
+            });
+        });
+
+        new Thread(registerTask).start();
     }
 
     @FXML

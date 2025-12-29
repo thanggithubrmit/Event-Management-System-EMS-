@@ -7,6 +7,8 @@ package com.groupX.ems.view_controllers;
 import com.groupX.ems.MainApp;
 import com.groupX.ems.controllers.AuthControllerAPI;
 import com.groupX.ems.models.enums.Role;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Alert;
@@ -15,9 +17,12 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class LoginViewController {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginViewController.class);
     private final AuthControllerAPI authControllerAPI;
 
     @FXML
@@ -36,16 +41,68 @@ public class LoginViewController {
         String username = usernameField != null ? usernameField.getText() : "";
         String password = passwordField != null ? passwordField.getText() : "";
 
-        AuthControllerAPI.LoginResult result = authControllerAPI.login(username, password);
-        if (result.success() && result.person() != null) {
-            switchToDashboard(result.role());
-        } else {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Login failed");
+        if (username.isBlank() || password.isBlank()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Validation Error");
             alert.setHeaderText(null);
-            alert.setContentText(result.message());
+            alert.setContentText("Please enter both username and password.");
             alert.showAndWait();
+            return;
         }
+
+        // Disable login button during login process
+        if (loginButton != null) {
+            loginButton.setDisable(true);
+            loginButton.setText("Logging in...");
+        }
+
+        // Run login in background thread
+        Task<AuthControllerAPI.LoginResult> loginTask = new Task<AuthControllerAPI.LoginResult>() {
+            @Override
+            protected AuthControllerAPI.LoginResult call() throws Exception {
+                return authControllerAPI.login(username, password);
+            }
+        };
+
+        loginTask.setOnSucceeded(e -> {
+            Platform.runLater(() -> {
+                AuthControllerAPI.LoginResult result = loginTask.getValue();
+                if (result.success() && result.person() != null) {
+                    switchToDashboard(result.role());
+                } else {
+                    showErrorAlert("Login failed", result.message());
+                }
+                // Re-enable login button
+                if (loginButton != null) {
+                    loginButton.setDisable(false);
+                    loginButton.setText("Login");
+                }
+            });
+        });
+
+        loginTask.setOnFailed(e -> {
+            LOGGER.error("Login task failed", loginTask.getException());
+            Platform.runLater(() -> {
+                showErrorAlert("Login Error", 
+                    "An error occurred during login: " + 
+                    (loginTask.getException() != null ? loginTask.getException().getMessage() : "Unknown error"));
+                // Re-enable login button
+                if (loginButton != null) {
+                    loginButton.setDisable(false);
+                    loginButton.setText("Login");
+                }
+            });
+        });
+
+        new Thread(loginTask).start();
+    }
+
+    private void showErrorAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
     }
 
     @FXML

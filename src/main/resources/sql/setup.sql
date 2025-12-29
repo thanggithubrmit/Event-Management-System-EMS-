@@ -10,7 +10,6 @@ CREATE TYPE user_role AS ENUM (
     'VISITOR'
 );
 
--- [NEW] Added Presenter Role Enum
 CREATE TYPE presenter_role AS ENUM (
     'KEYNOTE_SPEAKER',
     'PANELIST',
@@ -56,6 +55,14 @@ CREATE TYPE session_status AS ENUM (
     'CANCELLED'
 );
 
+CREATE TYPE notification_type AS ENUM (
+    'INFO',
+    'WARNING',
+    'ALERT',
+    'REMINDER' 
+);
+
+
 --  CORE PERSON / ROLE TABLES
 
 CREATE TABLE persons (
@@ -74,14 +81,13 @@ CREATE TABLE persons (
 CREATE TABLE attendees (
     person_id       BIGINT PRIMARY KEY
                     REFERENCES persons(id) ON DELETE CASCADE
-    -- [REMOVED] notes column
 );
 
 CREATE TABLE presenters (
     person_id       BIGINT PRIMARY KEY
                     REFERENCES persons(id) ON DELETE CASCADE,
     bio             TEXT,
-    role            presenter_role      -- [CHANGED] from role_title (varchar) to role (enum)
+    role            presenter_role
 );
 
 CREATE TABLE event_admins (
@@ -105,12 +111,23 @@ CREATE TABLE events (
     end_date        DATE                NOT NULL,
     location        VARCHAR(255)        NOT NULL,
     status          event_status        NOT NULL DEFAULT 'SCHEDULED',
-    capacity        INTEGER,            -- optional overall event capacity
-    image_data      BYTEA,              -- event image (optional)
+    capacity        INTEGER,
+    -- image_data REMOVED (Moved to event_images table)
     created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
     CONSTRAINT chk_event_date_range CHECK (end_date >= start_date),
     CONSTRAINT chk_event_capacity_nonnegative CHECK (capacity IS NULL OR capacity >= 0)
+);
+
+-- NEW TABLE FOR MULTIPLE IMAGES
+CREATE TABLE event_images (
+    id              BIGSERIAL PRIMARY KEY,
+    event_id        BIGINT NOT NULL
+                    REFERENCES events(id) ON DELETE CASCADE,
+    image_data      BYTEA NOT NULL,
+    description     VARCHAR(255),          -- Caption or alt text
+    is_primary      BOOLEAN DEFAULT FALSE, -- To mark the main cover image
+    uploaded_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE sessions (
@@ -124,11 +141,17 @@ CREATE TABLE sessions (
     venue           VARCHAR(255)        NOT NULL,
     capacity        INTEGER             NOT NULL,
     status          session_status      NOT NULL DEFAULT 'SCHEDULED',
-    materials_note  TEXT,               -- optional description of materials
+    
+    -- NEW COLUMN
+    base_price      NUMERIC(10, 2)      NOT NULL DEFAULT 0,
+    
+    materials_note  TEXT,               
     created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    
     CONSTRAINT chk_session_time_range CHECK (end_time > start_time),
-    CONSTRAINT chk_session_capacity_nonnegative CHECK (capacity >= 0)
+    CONSTRAINT chk_session_capacity_nonnegative CHECK (capacity >= 0),
+    CONSTRAINT chk_session_base_price_nonnegative CHECK (base_price >= 0)
 );
 
 CREATE TABLE session_presenters (
@@ -145,7 +168,7 @@ CREATE TABLE session_materials (
     id              BIGSERIAL PRIMARY KEY,
     session_id      BIGINT NOT NULL
                     REFERENCES sessions(id) ON DELETE CASCADE,
-    uploaded_by     BIGINT NOT NULL     -- presenter who uploaded
+    uploaded_by     BIGINT NOT NULL     
                     REFERENCES presenters(person_id) ON DELETE SET NULL,
     file_name       VARCHAR(255)        NOT NULL,
     mime_type       VARCHAR(100)        NOT NULL,
@@ -153,7 +176,9 @@ CREATE TABLE session_materials (
     uploaded_at     TIMESTAMPTZ         NOT NULL DEFAULT NOW()
 );
 
---  TICKETS & SCHEDULE
+-- =========================================================
+--  TICKETS & QR CODES
+-- =========================================================
 
 CREATE TABLE tickets (
     id              BIGSERIAL PRIMARY KEY,
@@ -186,7 +211,6 @@ CREATE TABLE ticket_qr_codes (
     CONSTRAINT chk_qr_expiry_valid CHECK (expires_at > created_at)
 );
 
-
 CREATE TABLE schedules (
     id              BIGSERIAL PRIMARY KEY,
     attendee_id     BIGINT NOT NULL
@@ -197,7 +221,7 @@ CREATE TABLE schedules (
     CONSTRAINT uq_schedule_attendee_session UNIQUE (attendee_id, session_id)
 );
 
---  AUDIT LOGS (for System Admin history)
+--  AUDIT LOGS
 
 CREATE TABLE audit_logs (
     id              BIGSERIAL PRIMARY KEY,
@@ -210,16 +234,35 @@ CREATE TABLE audit_logs (
     created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW()
 );
 
+--  NOTIFICATIONS
+
+CREATE TABLE notifications (
+    id              BIGSERIAL PRIMARY KEY,
+    recipient_id    BIGINT NOT NULL
+                    REFERENCES persons(id) ON DELETE CASCADE,
+    title           VARCHAR(255)        NOT NULL,
+    message         TEXT                NOT NULL,
+    type            notification_type   NOT NULL DEFAULT 'INFO',
+    is_read         BOOLEAN             NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    related_entity_type VARCHAR(50),    
+    related_entity_id   BIGINT
+);
+
+-- =========================================================
 --  REPORTING VIEWS
+-- =========================================================
 
 CREATE OR REPLACE VIEW v_session_audience AS
 SELECT
     s.id            AS session_id,
     s.title,
     s.event_id,
-    COUNT(t.id) FILTER (WHERE t.status = 'ACTIVE' OR t.status = 'USED') AS audience_size
+    -- Counts how many QR codes are usable or have been used
+    COUNT(tq.id) FILTER (WHERE tq.status = 'ACTIVE' OR tq.status = 'USED') AS audience_size
 FROM sessions s
 LEFT JOIN tickets t ON t.session_id = s.id
+LEFT JOIN ticket_qr_codes tq ON tq.ticket_id = t.id
 GROUP BY s.id, s.title, s.event_id;
 
 CREATE OR REPLACE VIEW v_presenter_activity AS
@@ -235,12 +278,17 @@ LEFT JOIN sessions s ON s.id = sp.session_id
 LEFT JOIN events e ON e.id = s.event_id
 GROUP BY p.person_id, per.full_name;
 
---  INDEXES FOR PERFORMANCE
+-- =========================================================
+--  INDEXES
+-- =========================================================
 
 CREATE INDEX idx_events_type ON events(type);
 CREATE INDEX idx_events_status ON events(status);
 CREATE INDEX idx_events_date_range ON events(start_date, end_date);
 CREATE INDEX idx_events_location ON events(location);
+
+-- NEW INDEX FOR EVENT IMAGES
+CREATE INDEX idx_event_images_event_id ON event_images(event_id);
 
 CREATE INDEX idx_sessions_event_id ON sessions(event_id);
 CREATE INDEX idx_sessions_time ON sessions(start_time, end_time);
@@ -249,7 +297,10 @@ CREATE INDEX idx_sessions_status ON sessions(status);
 CREATE INDEX idx_tickets_attendee ON tickets(attendee_id);
 CREATE INDEX idx_tickets_session ON tickets(session_id);
 CREATE INDEX idx_tickets_status ON tickets(status);
--- [REMOVED] idx_tickets_issued_at (column deleted)
+
+CREATE INDEX idx_ticket_qr_codes_ticket_id ON ticket_qr_codes(ticket_id);
+CREATE INDEX idx_ticket_qr_codes_string ON ticket_qr_codes(code_string);
+CREATE INDEX idx_ticket_qr_codes_expiry ON ticket_qr_codes(expires_at);
 
 CREATE INDEX idx_schedules_attendee ON schedules(attendee_id);
 
@@ -259,5 +310,7 @@ CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at);
 
 CREATE INDEX idx_persons_role ON persons(role);
 
+CREATE INDEX idx_notifications_recipient ON notifications(recipient_id);
+CREATE INDEX idx_notifications_unread ON notifications(recipient_id) WHERE is_read = FALSE;
 
 

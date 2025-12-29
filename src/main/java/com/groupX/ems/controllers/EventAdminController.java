@@ -16,6 +16,7 @@ import com.groupX.ems.models.enums.SessionStatus;
 import com.groupX.ems.models.enums.Role;
 import com.groupX.ems.repositories.EventRepository;
 import com.groupX.ems.repositories.PersonRepository;
+import com.groupX.ems.services.EventImageService;
 import com.groupX.ems.services.EventService;
 import com.groupX.ems.services.ReportService;
 import com.groupX.ems.services.SessionService;
@@ -35,17 +36,20 @@ public class EventAdminController {
     private final TicketService ticketService;
     private final ReportService reportService;
     private final PersonRepository personRepository;
+    private final EventImageService eventImageService;
 
     public EventAdminController(EventService eventService,
                                 SessionService sessionService,
                                 TicketService ticketService,
                                 ReportService reportService,
-                                PersonRepository personRepository) {
+                                PersonRepository personRepository,
+                                EventImageService eventImageService) {
         this.eventService = Objects.requireNonNull(eventService);
         this.sessionService = Objects.requireNonNull(sessionService);
         this.ticketService = Objects.requireNonNull(ticketService);
         this.reportService = Objects.requireNonNull(reportService);
         this.personRepository = Objects.requireNonNull(personRepository);
+        this.eventImageService = Objects.requireNonNull(eventImageService);
     }
 
     public OverviewMetrics getOverviewMetrics() {
@@ -215,6 +219,17 @@ public class EventAdminController {
 
     public Map<Long, String> findPresenterNamesBySessionIds(List<Long> sessionIds) {
         return sessionService.findPresenterNamesBySessionIds(sessionIds);
+    }
+
+    /**
+     * Upload an image for an event.
+     * @param eventId the event ID
+     * @param imageData the image data bytes
+     * @param description optional description/caption
+     * @param setAsPrimary whether to set this as the primary image
+     */
+    public void uploadEventImage(long eventId, byte[] imageData, String description, boolean setAsPrimary) {
+        eventImageService.uploadImage(eventId, imageData, description, setAsPrimary);
     }
 
     public record OverviewMetrics(long totalEvents,

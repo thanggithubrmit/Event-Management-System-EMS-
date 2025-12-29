@@ -31,8 +31,8 @@ public class SessionRepository {
 
     public Session createSession(Session session) {
         String sql = """
-                INSERT INTO sessions (event_id, title, description, start_time, end_time, venue, capacity, status, materials_note)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?::session_status, ?)
+                INSERT INTO sessions (event_id, title, description, start_time, end_time, venue, capacity, status, base_price, materials_note)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?::session_status, ?, ?)
                 """;
         try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bindSession(ps, session, false);
@@ -60,6 +60,7 @@ public class SessionRepository {
                     venue = ?,
                     capacity = ?,
                     status = ?::session_status,
+                    base_price = ?,
                     materials_note = ?,
                     updated_at = NOW()
                 WHERE id = ?
@@ -351,11 +352,11 @@ public class SessionRepository {
         ps.setObject(5, session.getEndTime());
         ps.setString(6, session.getVenue());
         ps.setInt(7, session.getCapacity());
-        SessionStatus status = session.getStatus() != null ? session.getStatus() : SessionStatus.SCHEDULED;
-        ps.setString(8, status.name());
-        ps.setString(9, session.getMaterialsNote());
+        ps.setString(8, session.getStatus() != null ? session.getStatus().name() : SessionStatus.SCHEDULED.name());
+        ps.setObject(9, session.getBasePrice() != null ? session.getBasePrice() : java.math.BigDecimal.ZERO);
+        ps.setString(10, session.getMaterialsNote());
         if (includeId) {
-            ps.setLong(10, session.getId());
+            ps.setLong(11, session.getId());
         }
     }
 
@@ -370,10 +371,11 @@ public class SessionRepository {
         int capacity = rs.getInt("capacity");
         String statusStr = rs.getString("status");
         SessionStatus status = statusStr != null ? SessionStatus.valueOf(statusStr.toUpperCase()) : null;
+        java.math.BigDecimal basePrice = rs.getBigDecimal("base_price");
         String materialsNote = rs.getString("materials_note");
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
         LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
-        return new Session(id, eventId, title, description, start, end, venue, capacity, status, materialsNote, createdAt, updatedAt);
+        return new Session(id, eventId, title, description, start, end, venue, capacity, status, basePrice, materialsNote, createdAt, updatedAt);
     }
 
     private List<Session> querySessions(String sql, ThrowingPreparedStatementConsumer binder) {

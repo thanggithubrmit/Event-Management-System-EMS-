@@ -16,7 +16,6 @@ public class Event {
     private String location;
     private EventStatus status;
     private Integer capacity;
-    private byte[] imageData;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -24,7 +23,7 @@ public class Event {
     }
 
     public Event(long id, String name, EventType type, String description, LocalDate startDate, LocalDate endDate,
-                 String location, EventStatus status, Integer capacity, byte[] imageData,
+                 String location, EventStatus status, Integer capacity,
                  LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
@@ -35,17 +34,16 @@ public class Event {
         this.location = location;
         this.status = status;
         this.capacity = capacity;
-        this.imageData = imageData;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
 
     /**
-     * Convenience constructor matching legacy call sites (image as URL stub, no capacity or timestamps).
+     * Convenience constructor matching legacy call sites (no capacity or timestamps).
      */
     public Event(long id, String name, EventType type, String description, LocalDate startDate, LocalDate endDate,
-                 String location, EventStatus status, String imageUrl) {
-        this(id, name, type, description, startDate, endDate, location, status, null, null, null, null);
+                 String location, EventStatus status) {
+        this(id, name, type, description, startDate, endDate, location, status, null, null, null);
     }
 
     public long getId() {
@@ -118,14 +116,6 @@ public class Event {
 
     public void setCapacity(Integer capacity) {
         this.capacity = capacity;
-    }
-
-    public byte[] getImageData() {
-        return imageData;
-    }
-
-    public void setImageData(byte[] imageData) {
-        this.imageData = imageData;
     }
 
     public LocalDateTime getCreatedAt() {

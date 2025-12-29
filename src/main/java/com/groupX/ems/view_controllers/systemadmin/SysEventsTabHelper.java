@@ -127,7 +127,7 @@ public class SysEventsTabHelper {
             eventLocationCol.setSortable(true);
         }
         if (eventsTableView != null) {
-            eventsTableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+            eventsTableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
             // Default sort by start date descending
             eventStartCol.getSortType();
             eventsTableView.getSortOrder().add(eventStartCol);

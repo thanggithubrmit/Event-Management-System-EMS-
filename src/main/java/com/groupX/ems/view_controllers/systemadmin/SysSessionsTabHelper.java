@@ -122,7 +122,7 @@ public class SysSessionsTabHelper {
             sessionVenueCol.setSortable(true);
         }
         if (sessionsTableView != null) {
-            sessionsTableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+            sessionsTableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         }
     }
 

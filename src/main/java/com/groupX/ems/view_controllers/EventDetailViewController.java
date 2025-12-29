@@ -23,11 +23,18 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TabPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.scene.layout.FlowPane;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayInputStream;
 import java.util.List;
 
 public class EventDetailViewController {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(EventDetailViewController.class);
 
     @FXML
     private ImageView heroImageView;
@@ -74,13 +81,6 @@ public class EventDetailViewController {
 
     @FXML
     public void initialize() {
-        try {
-            if (heroImageView != null) {
-                heroImageView.setImage(new Image(getClass().getResourceAsStream("/images/default-event.png")));
-            }
-        } catch (Exception ignored) {
-        }
-        
         // Update button state based on login status
         updateRegisterButtonState();
         
@@ -91,6 +91,9 @@ public class EventDetailViewController {
 
     public void setEvent(EventViewModel event) {
         this.event = event;
+        if (event != null) {
+            refresh();
+        }
     }
 
     private void refresh() {
@@ -108,6 +111,10 @@ public class EventDetailViewController {
         capacityProgressBar.setProgress(ratio);
         capacityStatusLabel.setText(event.getCapacity() > 0 && event.getRegisteredCount() >= event.getCapacity() ? "Full" : "Available");
 
+        if (heroImageView != null) {
+            loadHeroImage(event.getId());
+        }
+        
         loadSessions();
         loadPresenters();
         venueLabel.setText("Venue details will appear here.");
@@ -172,6 +179,103 @@ public class EventDetailViewController {
         } else {
             registerEventButton.setText("Register for Event");
             registerEventButton.setDisable(true);
+        }
+    }
+
+    private void loadHeroImage(long eventId) {
+        Task<Image> imageTask = new Task<Image>() {
+            @Override
+            protected Image call() {
+                try {
+                    // Try to load from DB
+                    byte[] imageData = eventControllerAPI.getEventImageOrDefault(eventId);
+                    
+                    if (imageData != null && imageData.length > 0) {
+                        try {
+                            Image img = new Image(new ByteArrayInputStream(imageData));
+                            // Check if image loaded successfully
+                            if (!img.isError()) {
+                                return img;
+                            }
+                        } catch (Exception ex) {
+                            LOGGER.warn("Failed to create Image from event image data for event {}", eventId, ex);
+                        }
+                    }
+                    
+                    // Fallback to default - try multiple paths
+                    return loadDefaultImageResource();
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to load hero image for event {}", eventId, e);
+                    return loadDefaultImageResource();
+                }
+            }
+            
+            private Image loadDefaultImageResource() {
+                String[] paths = {
+                    "/images/default-event.png",
+                    "images/default-event.png"
+                };
+                
+                // Try getClass().getResourceAsStream first
+                for (String path : paths) {
+                    try (var is = getClass().getResourceAsStream(path)) {
+                        if (is != null) {
+                            Image img = new Image(is);
+                            if (!img.isError()) {
+                                return img;
+                            }
+                        }
+                    } catch (Exception e) {
+                        LOGGER.debug("Failed to load default image from {}", path, e);
+                    }
+                }
+                
+                // Try ClassLoader as fallback
+                try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-event.png")) {
+                    if (is != null) {
+                        Image img = new Image(is);
+                        if (!img.isError()) {
+                            return img;
+                        }
+                    }
+                } catch (Exception e) {
+                    LOGGER.warn("Failed to load default image using ClassLoader", e);
+                }
+                
+                return null;
+            }
+        };
+        
+        imageTask.setOnSucceeded(e -> {
+            Image img = imageTask.getValue();
+            Platform.runLater(() -> {
+                if (img != null && !img.isError()) {
+                    heroImageView.setImage(img);
+                } else {
+                    // Final fallback - try to load directly
+                    loadDefaultImageDirectly();
+                }
+            });
+        });
+        
+        imageTask.setOnFailed(e -> {
+            LOGGER.error("Failed to load hero image", imageTask.getException());
+            Platform.runLater(this::loadDefaultImageDirectly);
+        });
+        
+        new Thread(imageTask).start();
+    }
+    
+    private void loadDefaultImageDirectly() {
+        try {
+            Image defaultImg = new Image(getClass().getResourceAsStream("/images/default-event.png"));
+            if (!defaultImg.isError()) {
+                heroImageView.setImage(defaultImg);
+            } else {
+                LOGGER.warn("Default image loaded but has error state");
+            }
+        } catch (Exception ex) {
+            LOGGER.error("Failed to load default image in fallback", ex);
         }
     }
 }

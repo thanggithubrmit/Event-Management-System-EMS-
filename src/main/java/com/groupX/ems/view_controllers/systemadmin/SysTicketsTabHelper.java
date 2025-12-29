@@ -128,7 +128,7 @@ public class SysTicketsTabHelper {
             ticketPriceCol.setSortable(true);
         }
         if (ticketsTableView != null) {
-            ticketsTableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+            ticketsTableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         }
     }
 

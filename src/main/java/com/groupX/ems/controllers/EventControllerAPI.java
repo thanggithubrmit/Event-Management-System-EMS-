@@ -5,6 +5,7 @@ package com.groupX.ems.controllers;
  */
 
 import com.groupX.ems.models.Event;
+import com.groupX.ems.models.EventImage;
 import com.groupX.ems.models.Presenter;
 import com.groupX.ems.models.Session;
 import com.groupX.ems.models.filters.EventFilter;
@@ -39,6 +40,18 @@ public class EventControllerAPI {
 
     public List<Presenter> getPresentersForEvent(long eventId) {
         return eventController.getPresentersForEvent(eventId);
+    }
+
+    public Optional<byte[]> getEventPrimaryImage(long eventId) {
+        return eventController.getEventPrimaryImage(eventId);
+    }
+
+    public List<EventImage> getEventImages(long eventId) {
+        return eventController.getEventImages(eventId);
+    }
+
+    public byte[] getEventImageOrDefault(long eventId) {
+        return eventController.getEventImageOrDefault(eventId);
     }
 }
 

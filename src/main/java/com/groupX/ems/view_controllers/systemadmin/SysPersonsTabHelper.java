@@ -111,7 +111,7 @@ public class SysPersonsTabHelper {
             personRoleCol.setSortable(true);
         }
         if (personsTableView != null) {
-            personsTableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+            personsTableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         }
     }
 

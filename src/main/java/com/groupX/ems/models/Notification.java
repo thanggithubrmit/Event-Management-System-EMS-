@@ -1,23 +1,36 @@
 package com.groupX.ems.models;
 
+/**
+ * @author 13
+ */
+import com.groupX.ems.models.enums.NotificationType;
 import java.time.LocalDateTime;
 
 public class Notification {
     private long id;
-    private long personId;
+    private long recipientId;
+    private String title;
     private String message;
+    private NotificationType type;
     private boolean read;
     private LocalDateTime createdAt;
+    private String relatedEntityType;
+    private Long relatedEntityId;
 
     public Notification() {
     }
 
-    public Notification(long id, long personId, String message, boolean read, LocalDateTime createdAt) {
+    public Notification(long id, long recipientId, String title, String message, NotificationType type, 
+                       boolean read, LocalDateTime createdAt, String relatedEntityType, Long relatedEntityId) {
         this.id = id;
-        this.personId = personId;
+        this.recipientId = recipientId;
+        this.title = title;
         this.message = message;
+        this.type = type;
         this.read = read;
         this.createdAt = createdAt;
+        this.relatedEntityType = relatedEntityType;
+        this.relatedEntityId = relatedEntityId;
     }
 
     public long getId() {
@@ -28,12 +41,20 @@ public class Notification {
         this.id = id;
     }
 
-    public long getPersonId() {
-        return personId;
+    public long getRecipientId() {
+        return recipientId;
     }
 
-    public void setPersonId(long personId) {
-        this.personId = personId;
+    public void setRecipientId(long recipientId) {
+        this.recipientId = recipientId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
     }
 
     public String getMessage() {
@@ -42,6 +63,14 @@ public class Notification {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public NotificationType getType() {
+        return type;
+    }
+
+    public void setType(NotificationType type) {
+        this.type = type;
     }
 
     public boolean isRead() {
@@ -58,6 +87,39 @@ public class Notification {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public String getRelatedEntityType() {
+        return relatedEntityType;
+    }
+
+    public void setRelatedEntityType(String relatedEntityType) {
+        this.relatedEntityType = relatedEntityType;
+    }
+
+    public Long getRelatedEntityId() {
+        return relatedEntityId;
+    }
+
+    public void setRelatedEntityId(Long relatedEntityId) {
+        this.relatedEntityId = relatedEntityId;
+    }
+
+    // Legacy methods for backward compatibility - deprecated
+    /**
+     * @deprecated Use getRecipientId() instead
+     */
+    @Deprecated
+    public long getPersonId() {
+        return recipientId;
+    }
+
+    /**
+     * @deprecated Use setRecipientId() instead
+     */
+    @Deprecated
+    public void setPersonId(long personId) {
+        this.recipientId = personId;
     }
 }
 

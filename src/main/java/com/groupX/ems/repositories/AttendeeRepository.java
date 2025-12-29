@@ -183,10 +183,11 @@ public class AttendeeRepository {
         int capacity = rs.getInt("capacity");
         String statusStr = rs.getString("status");
         SessionStatus status = statusStr != null ? SessionStatus.valueOf(statusStr.toUpperCase()) : null;
+        java.math.BigDecimal basePrice = rs.getBigDecimal("base_price");
         String materialsNote = rs.getString("materials_note");
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
         LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
-        return new Session(id, eventId, title, description, start, end, venue, capacity, status, materialsNote, createdAt, updatedAt);
+        return new Session(id, eventId, title, description, start, end, venue, capacity, status, basePrice, materialsNote, createdAt, updatedAt);
     }
 
     private Event mapEvent(ResultSet rs) throws SQLException {
@@ -201,10 +202,9 @@ public class AttendeeRepository {
         String statusStr = rs.getString("status");
         EventStatus status = statusStr != null ? EventStatus.valueOf(statusStr.toUpperCase()) : null;
         Integer capacity = rs.getObject("capacity") != null ? rs.getInt("capacity") : null;
-        byte[] imageData = rs.getBytes("image_data");
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
         LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
-        return new Event(id, name, type, description, startDate, endDate, location, status, capacity, imageData, createdAt, updatedAt);
+        return new Event(id, name, type, description, startDate, endDate, location, status, capacity, createdAt, updatedAt);
     }
 }
 

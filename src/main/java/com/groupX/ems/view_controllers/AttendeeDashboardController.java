@@ -20,7 +20,6 @@ import com.groupX.ems.view_models.EventViewModel;
 import com.groupX.ems.view_models.SessionViewModel;
 import com.groupX.ems.view_models.TicketViewModel;
 
-import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;

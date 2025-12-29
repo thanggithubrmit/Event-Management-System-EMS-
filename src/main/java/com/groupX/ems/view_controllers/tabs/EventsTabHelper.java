@@ -158,7 +158,19 @@ public class EventsTabHelper {
         EventEditDialog dialog = new EventEditDialog(null);
         Optional<Event> result = dialog.showAndWait();
         result.ifPresent(e -> {
-            controller.createEvent(e);
+            Event created = controller.createEvent(e);
+            // Upload image if provided
+            byte[] imageData = dialog.getSelectedImageData();
+            if (imageData != null && created != null && created.getId() > 0) {
+                try {
+                    controller.uploadEventImage(created.getId(), imageData, dialog.getImageDescription(), dialog.isSetAsPrimary());
+                } catch (Exception ex) {
+                    LOGGER.error("Failed to upload event image", ex);
+                    Platform.runLater(() -> {
+                        new Alert(Alert.AlertType.WARNING, "Event created but image upload failed: " + ex.getMessage()).showAndWait();
+                    });
+                }
+            }
             loadEventsForAdminAsync(
                     eventTypeFilterComboBox != null ? eventTypeFilterComboBox.getValue() : null,
                     eventStatusFilterComboBox != null ? eventStatusFilterComboBox.getValue() : null,
@@ -177,7 +189,19 @@ public class EventsTabHelper {
         EventEditDialog dialog = new EventEditDialog(selected);
         dialog.showAndWait().ifPresent(e -> {
             e.setId(selected.getId());
-            controller.updateEvent(e);
+            Event updated = controller.updateEvent(e);
+            // Upload image if provided
+            byte[] imageData = dialog.getSelectedImageData();
+            if (imageData != null && updated != null) {
+                try {
+                    controller.uploadEventImage(updated.getId(), imageData, dialog.getImageDescription(), dialog.isSetAsPrimary());
+                } catch (Exception ex) {
+                    LOGGER.error("Failed to upload event image", ex);
+                    Platform.runLater(() -> {
+                        new Alert(Alert.AlertType.WARNING, "Event updated but image upload failed: " + ex.getMessage()).showAndWait();
+                    });
+                }
+            }
             loadEventsForAdminAsync(
                     eventTypeFilterComboBox != null ? eventTypeFilterComboBox.getValue() : null,
                     eventStatusFilterComboBox != null ? eventStatusFilterComboBox.getValue() : null,

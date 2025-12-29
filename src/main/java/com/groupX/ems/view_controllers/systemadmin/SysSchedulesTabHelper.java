@@ -101,7 +101,7 @@ public class SysSchedulesTabHelper {
             scheduleCreatedAtCol.setSortable(true);
         }
         if (schedulesTableView != null) {
-            schedulesTableView.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+            schedulesTableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         }
     }
 

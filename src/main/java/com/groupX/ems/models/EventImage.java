@@ -1,21 +1,28 @@
 package com.groupX.ems.models;
 
+/**
+ * @author 13
+ */
+import java.time.LocalDateTime;
+
 public class EventImage {
     private long id;
     private long eventId;
-    private String fileName;
-    private String mimeType;
-    private byte[] data;
+    private byte[] imageData;
+    private String description;
+    private boolean isPrimary;
+    private LocalDateTime uploadedAt;
 
     public EventImage() {
     }
 
-    public EventImage(long id, long eventId, String fileName, String mimeType, byte[] data) {
+    public EventImage(long id, long eventId, byte[] imageData, String description, boolean isPrimary, LocalDateTime uploadedAt) {
         this.id = id;
         this.eventId = eventId;
-        this.fileName = fileName;
-        this.mimeType = mimeType;
-        this.data = data;
+        this.imageData = imageData;
+        this.description = description;
+        this.isPrimary = isPrimary;
+        this.uploadedAt = uploadedAt;
     }
 
     public long getId() {
@@ -34,28 +41,53 @@ public class EventImage {
         this.eventId = eventId;
     }
 
-    public String getFileName() {
-        return fileName;
+    public byte[] getImageData() {
+        return imageData;
     }
 
-    public void setFileName(String fileName) {
-        this.fileName = fileName;
+    public void setImageData(byte[] imageData) {
+        this.imageData = imageData;
     }
 
-    public String getMimeType() {
-        return mimeType;
+    public String getDescription() {
+        return description;
     }
 
-    public void setMimeType(String mimeType) {
-        this.mimeType = mimeType;
+    public void setDescription(String description) {
+        this.description = description;
     }
 
+    public boolean isPrimary() {
+        return isPrimary;
+    }
+
+    public void setPrimary(boolean isPrimary) {
+        this.isPrimary = isPrimary;
+    }
+
+    public LocalDateTime getUploadedAt() {
+        return uploadedAt;
+    }
+
+    public void setUploadedAt(LocalDateTime uploadedAt) {
+        this.uploadedAt = uploadedAt;
+    }
+
+    // Legacy methods for backward compatibility - deprecated
+    /**
+     * @deprecated Use getImageData() instead
+     */
+    @Deprecated
     public byte[] getData() {
-        return data;
+        return imageData;
     }
 
+    /**
+     * @deprecated Use setImageData() instead
+     */
+    @Deprecated
     public void setData(byte[] data) {
-        this.data = data;
+        this.imageData = data;
     }
 }
 

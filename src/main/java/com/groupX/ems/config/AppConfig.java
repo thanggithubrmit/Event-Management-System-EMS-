@@ -16,6 +16,7 @@ import com.groupX.ems.controllers.VisitorControllerAPI;
 import com.groupX.ems.repositories.AttendeeRepository;
 import com.groupX.ems.repositories.AuditLogRepository;
 import com.groupX.ems.repositories.AuthRepository;
+import com.groupX.ems.repositories.EventImageRepository;
 import com.groupX.ems.repositories.EventRepository;
 import com.groupX.ems.repositories.NotificationRepository;
 import com.groupX.ems.repositories.PersonRepository;
@@ -26,6 +27,7 @@ import com.groupX.ems.repositories.SessionRepository;
 import com.groupX.ems.repositories.PresenterRepository;
 import com.groupX.ems.services.AttendeeService;
 import com.groupX.ems.services.AuthService;
+import com.groupX.ems.services.EventImageService;
 import com.groupX.ems.services.EventService;
 import com.groupX.ems.services.PersonService;
 import com.groupX.ems.services.PresenterService;
@@ -34,7 +36,6 @@ import com.groupX.ems.services.SessionService;
 import com.groupX.ems.services.SystemAdminService;
 import com.groupX.ems.services.TicketService;
 import com.groupX.ems.view_controllers.AttendeeDashboardController;
-import com.groupX.ems.view_controllers.EventAdminDashboardController;
 import com.groupX.ems.view_controllers.LoginViewController;
 import com.groupX.ems.view_controllers.NotificationViewController;
 import com.groupX.ems.view_controllers.PresenterDashboardController;
@@ -82,11 +83,15 @@ public class AppConfig {
                 sessionMaterialRepository);
         this.sessionService = new SessionService(sessionRepository, presenterSessionRepository, eventRepository);
 
+        // Event Image wiring
+        EventImageRepository eventImageRepository = new EventImageRepository(connection);
+        EventImageService eventImageService = new EventImageService(eventImageRepository);
+
         VisitorController visitorController = new VisitorController(eventService, presenterService);
         this.visitorControllerAPI = new VisitorControllerAPI(visitorController);
 
         // Visitor controllers
-        this.eventController = new EventController(eventService, sessionService, presenterService);
+        this.eventController = new EventController(eventService, sessionService, presenterService, eventImageService);
         this.eventControllerAPI = new EventControllerAPI(eventController);
         this.presenterController = new PresenterController(presenterService, eventService);
         this.presenterControllerAPI = new PresenterControllerAPI(presenterController);
@@ -114,8 +119,9 @@ public class AppConfig {
                 personService);
 
         ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
+        // EventImageService already created earlier in constructor
         this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService,
-                personRepository);
+                personRepository, eventImageService);
 
         SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository,
                 sessionRepository, ticketRepository, scheduleRepository, auditLogRepository);

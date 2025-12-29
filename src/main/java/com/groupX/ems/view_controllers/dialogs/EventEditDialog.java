@@ -12,13 +12,24 @@ import javafx.collections.FXCollections;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 
 public class EventEditDialog extends Dialog<Event> {
     private final TextField name = new TextField();
@@ -29,6 +40,14 @@ public class EventEditDialog extends Dialog<Event> {
     private final ComboBox<EventStatus> status = new ComboBox<>(FXCollections.observableArrayList(EventStatus.values()));
     private final TextField location = new TextField();
     private final TextField capacity = new TextField();
+    
+    // Image upload fields
+    private byte[] selectedImageData;
+    private final TextField imageDescriptionField = new TextField();
+    private final CheckBox setAsPrimaryCheckBox = new CheckBox("Set as primary image");
+    private final ImageView imagePreview = new ImageView();
+    private final Button selectImageButton = new Button("Select Image");
+    private final Button clearImageButton = new Button("Clear");
 
     public EventEditDialog(EventViewModel existing) {
         setTitle(existing == null ? "Create Event" : "Edit Event");
@@ -45,6 +64,39 @@ public class EventEditDialog extends Dialog<Event> {
         grid.addRow(5, new Label("Status"), status);
         grid.addRow(6, new Label("Location"), location);
         grid.addRow(7, new Label("Capacity"), capacity);
+        
+        // Image upload section
+        VBox imageSection = new VBox(10);
+        imageSection.getStyleClass().add("image-upload-section");
+        
+        Label imageLabel = new Label("Event Image:");
+        HBox imageButtonBox = new HBox(10);
+        selectImageButton.setOnAction(e -> selectImage());
+        clearImageButton.setOnAction(e -> clearImage());
+        clearImageButton.setDisable(true);
+        imageButtonBox.getChildren().addAll(selectImageButton, clearImageButton);
+        
+        imagePreview.setFitWidth(200);
+        imagePreview.setFitHeight(150);
+        imagePreview.setPreserveRatio(true);
+        imagePreview.setSmooth(true);
+        imagePreview.setVisible(false);
+        
+        HBox imageDescriptionBox = new HBox(10);
+        imageDescriptionBox.getChildren().addAll(new Label("Image Description:"), imageDescriptionField);
+        imageDescriptionField.setPrefWidth(300);
+        
+        imageSection.getChildren().addAll(
+            imageLabel,
+            imageButtonBox,
+            imagePreview,
+            imageDescriptionBox,
+            setAsPrimaryCheckBox
+        );
+        
+        grid.addRow(8, new Label(""), imageSection);
+        GridPane.setColumnSpan(imageSection, 2);
+        
         getDialogPane().setContent(grid);
 
         if (existing != null) {
@@ -127,6 +179,77 @@ public class EventEditDialog extends Dialog<Event> {
             e.setCapacity(capText.isBlank() ? 0 : Integer.parseInt(capText));
             return e;
         });
+    }
+    
+    private void selectImage() {
+        Window window = getDialogPane().getScene().getWindow();
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select Event Image");
+        fileChooser.getExtensionFilters().addAll(
+            new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp"),
+            new FileChooser.ExtensionFilter("All Files", "*.*")
+        );
+        
+        File selectedFile = fileChooser.showOpenDialog(window);
+        if (selectedFile != null) {
+            try {
+                // Read file and validate size (10MB max)
+                long fileSize = Files.size(selectedFile.toPath());
+                if (fileSize > 10 * 1024 * 1024) {
+                    new Alert(Alert.AlertType.WARNING, "Image file too large (max 10MB)").showAndWait();
+                    return;
+                }
+                
+                selectedImageData = Files.readAllBytes(selectedFile.toPath());
+                
+                // Show preview
+                Image image = new Image(selectedFile.toURI().toString());
+                imagePreview.setImage(image);
+                imagePreview.setVisible(true);
+                clearImageButton.setDisable(false);
+                
+                // Auto-fill description if empty
+                if (imageDescriptionField.getText().isBlank()) {
+                    imageDescriptionField.setText(selectedFile.getName());
+                }
+                
+            } catch (IOException e) {
+                new Alert(Alert.AlertType.ERROR, "Failed to read image file: " + e.getMessage()).showAndWait();
+            }
+        }
+    }
+    
+    private void clearImage() {
+        selectedImageData = null;
+        imagePreview.setImage(null);
+        imagePreview.setVisible(false);
+        clearImageButton.setDisable(true);
+        imageDescriptionField.clear();
+        setAsPrimaryCheckBox.setSelected(false);
+    }
+    
+    /**
+     * Get the selected image data, if any.
+     * @return image data bytes, or null if no image selected
+     */
+    public byte[] getSelectedImageData() {
+        return selectedImageData;
+    }
+    
+    /**
+     * Get the image description.
+     * @return description text, or empty string if none
+     */
+    public String getImageDescription() {
+        return imageDescriptionField.getText() != null ? imageDescriptionField.getText().trim() : "";
+    }
+    
+    /**
+     * Check if the image should be set as primary.
+     * @return true if set as primary checkbox is selected
+     */
+    public boolean isSetAsPrimary() {
+        return setAsPrimaryCheckBox.isSelected();
     }
 }
 

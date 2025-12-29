@@ -422,8 +422,8 @@ public class EventRepository {
 
     public Event createEvent(Event event) {
         String sql = """
-                INSERT INTO events (name, type, description, start_date, end_date, location, status, capacity, image_data)
-                VALUES (?, ?::event_type, ?, ?, ?, ?, ?::event_status, ?, ?)
+                INSERT INTO events (name, type, description, start_date, end_date, location, status, capacity)
+                VALUES (?, ?::event_type, ?, ?, ?, ?, ?::event_status, ?)
                 """;
         try (PreparedStatement ps = connection.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
             bindEvent(ps, event, false);
@@ -451,7 +451,6 @@ public class EventRepository {
                     location = ?,
                     status = ?::event_status,
                     capacity = ?,
-                    image_data = ?,
                     updated_at = NOW()
                 WHERE id = ?
                 """;
@@ -664,9 +663,8 @@ public class EventRepository {
         ps.setString(6, event.getLocation());
         ps.setString(7, event.getStatus() != null ? event.getStatus().name() : EventStatus.SCHEDULED.name());
         ps.setObject(8, event.getCapacity());
-        ps.setBytes(9, event.getImageData());
         if (includeId) {
-            ps.setLong(10, event.getId());
+            ps.setLong(9, event.getId());
         }
     }
 
@@ -682,10 +680,9 @@ public class EventRepository {
         String statusStr = rs.getString("status");
         EventStatus status = statusStr != null ? EventStatus.valueOf(statusStr.toUpperCase()) : null;
         Integer capacity = rs.getObject("capacity") != null ? rs.getInt("capacity") : null;
-        byte[] imageData = rs.getBytes("image_data");
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
         LocalDateTime updatedAt = rs.getTimestamp("updated_at") != null ? rs.getTimestamp("updated_at").toLocalDateTime() : null;
-        return new Event(id, name, type, description, startDate, endDate, location, status, capacity, imageData, createdAt, updatedAt);
+        return new Event(id, name, type, description, startDate, endDate, location, status, capacity, createdAt, updatedAt);
     }
 }
 

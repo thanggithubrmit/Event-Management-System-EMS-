@@ -1,7 +1,11 @@
 package com.groupX.ems.models;
 
+/**
+ * @author 13
+ */
 import com.groupX.ems.models.enums.SessionStatus;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class Session {
@@ -14,6 +18,7 @@ public class Session {
     private String venue;
     private int capacity;
     private SessionStatus status;
+    private BigDecimal basePrice;
     private String materialsNote;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -22,8 +27,8 @@ public class Session {
     }
 
     public Session(long id, long eventId, String title, String description, LocalDateTime startTime,
-                   LocalDateTime endTime, String venue, int capacity, SessionStatus status, String materialsNote,
-                   LocalDateTime createdAt, LocalDateTime updatedAt) {
+                   LocalDateTime endTime, String venue, int capacity, SessionStatus status, BigDecimal basePrice,
+                   String materialsNote, LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.eventId = eventId;
         this.title = title;
@@ -33,6 +38,7 @@ public class Session {
         this.venue = venue;
         this.capacity = capacity;
         this.status = status;
+        this.basePrice = basePrice;
         this.materialsNote = materialsNote;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -108,6 +114,14 @@ public class Session {
 
     public void setStatus(SessionStatus status) {
         this.status = status;
+    }
+
+    public BigDecimal getBasePrice() {
+        return basePrice;
+    }
+
+    public void setBasePrice(BigDecimal basePrice) {
+        this.basePrice = basePrice;
     }
 
     public String getMaterialsNote() {

@@ -5,6 +5,7 @@ package com.groupX.ems.repositories;
  */
 
 import com.groupX.ems.models.Notification;
+import com.groupX.ems.models.enums.NotificationType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,12 +48,12 @@ public class NotificationRepository {
     }
 
     public List<Notification> findByPersonId(long personId) {
-        String sql = "SELECT * FROM notifications WHERE person_id = ? ORDER BY created_at DESC, id DESC";
+        String sql = "SELECT * FROM notifications WHERE recipient_id = ? ORDER BY created_at DESC, id DESC";
         return queryNotifications(sql, ps -> ps.setLong(1, personId));
     }
 
     public void markAsRead(long notificationId) {
-        String sql = "UPDATE notifications SET read = TRUE WHERE id = ?";
+        String sql = "UPDATE notifications SET is_read = TRUE WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, notificationId);
             ps.executeUpdate();
@@ -63,11 +64,15 @@ public class NotificationRepository {
     }
 
     public Notification save(Notification notification) {
-        String sql = "INSERT INTO notifications (person_id, message, read) VALUES (?, ?, ?)";
+        String sql = "INSERT INTO notifications (recipient_id, title, message, type, is_read, related_entity_type, related_entity_id) VALUES (?, ?, ?, ?::notification_type, ?, ?, ?)";
         try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setLong(1, notification.getPersonId());
-            ps.setString(2, notification.getMessage());
-            ps.setBoolean(3, notification.isRead());
+            ps.setLong(1, notification.getRecipientId());
+            ps.setString(2, notification.getTitle());
+            ps.setString(3, notification.getMessage());
+            ps.setString(4, notification.getType() != null ? notification.getType().name() : NotificationType.INFO.name());
+            ps.setBoolean(5, notification.isRead());
+            ps.setString(6, notification.getRelatedEntityType());
+            ps.setObject(7, notification.getRelatedEntityId());
             ps.executeUpdate();
             try (ResultSet keys = ps.getGeneratedKeys()) {
                 if (keys.next()) {
@@ -76,7 +81,7 @@ public class NotificationRepository {
             }
             return notification;
         } catch (SQLException e) {
-            LOGGER.error("Failed to insert notification for person {}", notification.getPersonId(), e);
+            LOGGER.error("Failed to insert notification for recipient {}", notification.getRecipientId(), e);
             throw new RuntimeException("Could not insert notification", e);
         }
     }
@@ -110,11 +115,16 @@ public class NotificationRepository {
 
     private Notification mapNotification(ResultSet rs) throws SQLException {
         long id = rs.getLong("id");
-        long personId = rs.getLong("person_id");
+        long recipientId = rs.getLong("recipient_id");
+        String title = rs.getString("title");
         String message = rs.getString("message");
-        boolean read = rs.getBoolean("read");
+        String typeStr = rs.getString("type");
+        NotificationType type = typeStr != null ? NotificationType.valueOf(typeStr.toUpperCase()) : NotificationType.INFO;
+        boolean read = rs.getBoolean("is_read");
         LocalDateTime createdAt = rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null;
-        return new Notification(id, personId, message, read, createdAt);
+        String relatedEntityType = rs.getString("related_entity_type");
+        Long relatedEntityId = rs.getObject("related_entity_id") != null ? rs.getLong("related_entity_id") : null;
+        return new Notification(id, recipientId, title, message, type, read, createdAt, relatedEntityType, relatedEntityId);
     }
 
     @FunctionalInterface
