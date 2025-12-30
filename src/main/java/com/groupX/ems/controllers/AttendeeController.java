@@ -160,13 +160,16 @@ public class AttendeeController {
             code = ticket.getQrCode().getCodeString();
         }
         String sessionTitle = "Unknown Session";
+        LocalDateTime startTime = null;
+        LocalDateTime endTime = null;
         try {
             Optional<Session> sessionOpt = sessionService.findById(ticket.getSessionId());
             if (sessionOpt.isPresent()) {
                 sessionTitle = sessionOpt.get().getTitle();
             }
+            startTime = sessionOpt.get().getStartTime();
+            endTime = sessionOpt.get().getEndTime();
         } catch (Exception e) {
-            // keep default
         }
 
         return new TicketViewModel(
@@ -175,6 +178,8 @@ public class AttendeeController {
                 ticket.getType(),
                 ticket.getStatus(),
                 ticket.getPrice(),
-                sessionTitle);
+                sessionTitle,
+                startTime,
+                endTime);
     }
 }

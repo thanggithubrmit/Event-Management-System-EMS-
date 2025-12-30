@@ -118,6 +118,8 @@ public class AttendeeDashboardController {
     private TableColumn<TicketViewModel, String> colTicketStatus;
     @FXML
     private TableColumn<TicketViewModel, Number> colTicketPrice;
+    @FXML
+    private TableColumn<TicketViewModel, LocalDate> colTicketTime;
 
     // History Table
     @FXML
@@ -152,28 +154,7 @@ public class AttendeeDashboardController {
         }
 
         setupFilters();
-
-        // Events
-        colEventName.setCellValueFactory(new PropertyValueFactory<>("name"));
-        colEventVenue.setCellValueFactory(new PropertyValueFactory<>("location"));
-        colEventDate.setCellValueFactory(new PropertyValueFactory<>("dateRange"));
-        // Setup Session Columns
-        colSessionTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
-        colSessionVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
-        colSessionTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
-
-        // Setup Ticket Columns
-        colTicketCode.setCellValueFactory(new PropertyValueFactory<>("ticketCode"));
-        colTicketSession.setCellValueFactory(new PropertyValueFactory<>("sessionTitle"));
-        colTicketType.setCellValueFactory(new PropertyValueFactory<>("type"));
-        colTicketStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
-        colTicketPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
-
-        // History (Reusing SessionViewModel logic)
-        colHistoryEvent.setCellValueFactory(new PropertyValueFactory<>("eventName"));
-        colHistoryTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
-        colHistoryVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
-        colHistoryTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
+        setupTables();
 
         // Default view state
         if (eventsView != null)
@@ -238,6 +219,31 @@ public class AttendeeDashboardController {
 
         // 3. Load History
         loadHistoryAsync();
+    }
+
+    private void setupTables() {
+        // Events
+        colEventName.setCellValueFactory(new PropertyValueFactory<>("name"));
+        colEventVenue.setCellValueFactory(new PropertyValueFactory<>("location"));
+        colEventDate.setCellValueFactory(new PropertyValueFactory<>("dateRange"));
+        // Setup Session Columns
+        colSessionTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
+        colSessionVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
+        colSessionTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
+
+        // Setup Ticket Columns
+        colTicketCode.setCellValueFactory(new PropertyValueFactory<>("ticketCode"));
+        colTicketSession.setCellValueFactory(new PropertyValueFactory<>("sessionTitle"));
+        colTicketType.setCellValueFactory(new PropertyValueFactory<>("type"));
+        colTicketStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
+        colTicketPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
+        colTicketTime.setCellValueFactory(new PropertyValueFactory<>("sessionTimeRange"));
+
+        // History (Reusing SessionViewModel logic)
+        colHistoryEvent.setCellValueFactory(new PropertyValueFactory<>("eventName"));
+        colHistoryTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
+        colHistoryVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
+        colHistoryTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
     }
 
     // --- Setup Filters ---
