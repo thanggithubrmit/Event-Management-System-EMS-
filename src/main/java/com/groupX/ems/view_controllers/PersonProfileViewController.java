@@ -22,7 +22,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TitledPane;
+// import javafx.scene.control.TitledPane; // Removed
+import javafx.scene.layout.VBox; // Added
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import org.mindrot.jbcrypt.BCrypt;
@@ -59,8 +60,10 @@ public class PersonProfileViewController {
     @FXML
     private PasswordField confirmNewPasswordField;
 
+    // CHANGED: From TitledPane to VBox to match the new FXML
     @FXML
-    private TitledPane roleSpecificPane;
+    private VBox roleSpecificPane;
+    
     @FXML
     private Label roleSpecificHintLabel;
     @FXML
@@ -99,11 +102,14 @@ public class PersonProfileViewController {
         }
         try {
             if (avatarImageView != null) {
-                avatarImageView.setImage(new Image(getClass().getResourceAsStream("/images/default-user.png")));
+                // Ensure we handle the case where image might not exist or path is wrong gracefully
+                var imgStream = getClass().getResourceAsStream("/images/default-user.png");
+                if (imgStream != null) {
+                    avatarImageView.setImage(new Image(imgStream));
+                }
             }
         } catch (Exception ignored) {
         }
-        // Per prompt: do not load DB data in initialize; RootViewController will call loadCurrentUserProfile()
     }
 
     public void loadCurrentUserProfile() {
@@ -165,11 +171,12 @@ public class PersonProfileViewController {
         loadedPerson.setPhone(phone);
         loadedPerson.setUsername(safe(usernameField != null ? usernameField.getText() : loadedPerson.getUsername()).trim());
 
-        // Password change (optional): if any password field is filled, validate and update password hash.
+        // Password change logic
         String currentPw = safe(currentPasswordField != null ? currentPasswordField.getText() : null);
         String newPw = safe(newPasswordField != null ? newPasswordField.getText() : null);
         String confirmPw = safe(confirmNewPasswordField != null ? confirmNewPasswordField.getText() : null);
         boolean wantsPasswordChange = !currentPw.isBlank() || !newPw.isBlank() || !confirmPw.isBlank();
+        
         if (wantsPasswordChange) {
             if (currentPw.isBlank() || newPw.isBlank() || confirmPw.isBlank()) {
                 showError("Validation", "To change password, fill Current/New/Confirm password fields.");
@@ -184,8 +191,7 @@ public class PersonProfileViewController {
                 return;
             }
             if (!ValidationUtil.isValidPassword(newPw)) {
-                showError("Password",
-                        "New password must be 8-15 chars and include upper, lower, digit, and a special char (@#$!%*?&.).");
+                showError("Password", "New password must be 8-15 chars and include upper, lower, digit, and a special char.");
                 return;
             }
             if (!newPw.equals(confirmPw)) {
@@ -202,14 +208,14 @@ public class PersonProfileViewController {
         }
         loadedPerson = updated.person();
 
-        // Presenter-specific save (bio/expertise)
+        // Presenter-specific save
         if (role == Role.PRESENTER) {
             PresenterRole pr = parsePresenterRole(safe(expertiseField != null ? expertiseField.getText() : null));
             String bio = safe(bioArea != null ? bioArea.getText() : null);
             presenterControllerAPI.updatePresenterProfile(personId, bio, pr);
         }
 
-        // Update local storage display name so navbar updates
+        // Update local storage display name
         LocalStorageUtil.saveCurrentUser(personId, loadedPerson.getFullName(), loadedPerson.getUsername(), role, loadedPerson.getEmail());
         if (root != null) {
             root.refreshNavbar();
@@ -259,6 +265,11 @@ public class PersonProfileViewController {
         boolean isPresenter = role == Role.PRESENTER;
         boolean isAttendee = role == Role.ATTENDEE;
         boolean isAdmin = role == Role.EVENT_ADMIN || role == Role.SYSTEM_ADMIN;
+
+        // Manage visibility of VBox content (Since roleSpecificPane is just a container now)
+        if (roleSpecificPane != null) {
+             roleSpecificPane.setVisible(true); // Always visible, content changes
+        }
 
         if (expertiseField != null) {
             expertiseField.setVisible(isPresenter);
@@ -329,5 +340,3 @@ public class PersonProfileViewController {
         return v == null ? "" : v;
     }
 }
-
-
