@@ -8,7 +8,8 @@
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.groupX.ems.view_controllers.PersonProfileViewController"
-            styleClass="section-dark">
+            styleClass="section-dark"
+            stylesheets="@../css/profile.css">
 
     <top>
         <HBox spacing="10" alignment="CENTER_LEFT">
@@ -27,7 +28,6 @@
                 <Insets top="0" right="18" bottom="18" left="18"/>
             </padding>
 
-            <!-- LEFT summary -->
             <VBox spacing="10" prefWidth="280" styleClass="card">
                 <ImageView fx:id="avatarImageView" fitWidth="96" fitHeight="96" preserveRatio="false" styleClass="avatar"/>
                 <Label fx:id="nameLabel" text="Name" styleClass="card-title"/>
@@ -37,7 +37,6 @@
                 <Label fx:id="quickStatsLabel" text="Stats: (placeholder)" styleClass="subtitle-label"/>
             </VBox>
 
-            <!-- RIGHT details form -->
             <VBox spacing="12" HBox.hgrow="ALWAYS">
                 <VBox spacing="10" styleClass="card">
                     <Label text="Personal Information" styleClass="section-title"/>
@@ -79,5 +78,3 @@
         </HBox>
     </center>
 </BorderPane>
-
-

@@ -5,7 +5,7 @@
 
 <?import javafx.collections.FXCollections?>
 <?import java.lang.String?>
-<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.groupX.ems.view_controllers.RegisterViewController" spacing="10" alignment="CENTER" styleClass="outer-box" stylesheets="@../css/style.css">
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.groupX.ems.view_controllers.RegisterViewController" spacing="10" alignment="CENTER" styleClass="outer-box" stylesheets="@../css/auth.css">
     <Label text="Register" styleClass="re-title"/>
 
     <HBox styleClass="input-box">
