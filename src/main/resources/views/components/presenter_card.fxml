@@ -7,12 +7,12 @@
 
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.groupX.ems.view_controllers.PresenterCardController"
+      fx:controller="com.group3.ems.view_controllers.PresenterCardController"
       spacing="10"
       styleClass="card presenter-card"
       prefWidth="240">
 
-    <ImageView fx:id="photoImageView" fitWidth="72" fitHeight="72" preserveRatio="false" styleClass="avatar"/>
+    <ImageView fx:id="photoImageView" fitWidth="72" fitHeight="72" preserveRatio="true" styleClass="avatar"/>
     <Label fx:id="nameLabel" text="Presenter Name" styleClass="card-title"/>
     <Label fx:id="titleLabel" text="Title / Org" styleClass="subtitle-label"/>
     <Label fx:id="bioLabel" text="Short bio..." wrapText="true" styleClass="subtitle-label"/>

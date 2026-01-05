@@ -31,10 +31,10 @@ Adjust `javafx.module.path` for your OS/installation.
 
 
 ```
-Main class: `com.groupX.ems.MainApp`
+Main class: `com.group3.ems.MainApp`
 
 ## Database configuration
-Update `src/main/java/com/groupX/ems/config/DatabaseConnection.java` with your actual JDBC URL, user, and password. If you use `setup.sql`, ensure it matches your schema or add `IF NOT EXISTS` guards to avoid errors when tables already exist.
+Update `src/main/java/com/group3/ems/config/DatabaseConnection.java` with your actual JDBC URL, user, and password. If you use `setup.sql`, ensure it matches your schema or add `IF NOT EXISTS` guards to avoid errors when tables already exist.
 
 ## Notes
 - `module-info.java` is configured for the project packages; keep the JavaFX module path on the command line or in your IDE.

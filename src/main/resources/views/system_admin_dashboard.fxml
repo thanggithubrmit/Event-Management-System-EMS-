@@ -6,7 +6,7 @@
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.SystemAdminDashboardController"
+            fx:controller="com.group3.ems.view_controllers.SystemAdminDashboardController"
             styleClass="section-dark">
 
     <top>

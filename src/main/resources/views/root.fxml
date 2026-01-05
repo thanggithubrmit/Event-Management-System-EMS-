@@ -7,9 +7,9 @@
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.RootViewController"
+            fx:controller="com.group3.ems.view_controllers.RootViewController"
             styleClass="root-dark"
-            stylesheets="@../css/style.css">
+            stylesheets="@../css/root.css">
 
     <top>
         <fx:include fx:id="navbar" source="components/navbar.fxml"/>
@@ -25,5 +25,3 @@
         </HBox>
     </bottom>
 </BorderPane>
-
-

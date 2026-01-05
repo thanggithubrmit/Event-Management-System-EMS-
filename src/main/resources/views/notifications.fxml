@@ -5,7 +5,7 @@
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.NotificationViewController">
+            fx:controller="com.group3.ems.view_controllers.NotificationViewController">
     <center>
         <Label text="TODO: Replace with real UI"/>
     </center>

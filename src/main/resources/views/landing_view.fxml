@@ -6,54 +6,76 @@
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.LandingViewController"
-            styleClass="section-dark">
+            fx:controller="com.group3.ems.view_controllers.LandingViewController"
+            styleClass="root-dark"
+            stylesheets="@../css/landing.css">
 
     <center>
-        <ScrollPane fitToWidth="true" styleClass="section-dark">
+        <ScrollPane fitToWidth="true" styleClass="section-dark" vbarPolicy="AS_NEEDED" hbarPolicy="NEVER">
             <content>
-                <VBox spacing="18" styleClass="section-dark">
-                    <padding>
-                        <Insets top="18" right="18" bottom="18" left="18"/>
-                    </padding>
-
-                    <!-- Hero -->
-                    <VBox spacing="10" styleClass="hero">
+                <VBox spacing="0" styleClass="content-container">
+                    
+                    <VBox styleClass="hero" alignment="CENTER" spacing="20">
+                        <padding>
+                            <Insets top="60" right="20" bottom="60" left="20"/>
+                        </padding>
+                        
                         <Label text="Discover Amazing Events" styleClass="hero-title"/>
-                        <HBox spacing="10">
-                            <TextField fx:id="searchTextField" promptText="Search events..." styleClass="search-field"/>
+                        <Label text="Join the community and find your next experience" styleClass="hero-subtitle"/>
+                        
+                        <HBox alignment="CENTER" spacing="10" maxWidth="800" styleClass="search-container">
+                            <TextField fx:id="searchTextField" promptText="Search events..." styleClass="search-field" HBox.hgrow="ALWAYS"/>
                             <Button text="Search" onAction="#onSearchClicked" styleClass="btn-primary"/>
                         </HBox>
                     </VBox>
 
-                    <!-- Filter bar -->
-                    <HBox spacing="10" styleClass="filter-bar">
-                        <ComboBox fx:id="eventTypeComboBox" promptText="All Types" prefWidth="180"/>
-                        <ComboBox fx:id="dateRangeComboBox" promptText="Date Range" prefWidth="160"/>
-                        <ComboBox fx:id="locationComboBox" promptText="Location" prefWidth="180"/>
-                        <ComboBox fx:id="availabilityComboBox" promptText="Availability" prefWidth="160"/>
-                        <Button text="Clear Filters" onAction="#onClearFiltersClicked" styleClass="btn-ghost"/>
-                    </HBox>
+                    <VBox spacing="20" styleClass="section-dark">
+                        <padding>
+                            <Insets top="0" right="40" bottom="40" left="40"/>
+                        </padding>
 
-                    <!-- View/sort bar -->
-                    <HBox spacing="10" alignment="CENTER_LEFT">
-                        <Label fx:id="resultsCountLabel" text="Showing 0 events" styleClass="subtitle-label"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <ComboBox fx:id="sortComboBox" promptText="Sort" prefWidth="180"/>
-                    </HBox>
+                        <HBox styleClass="filter-bar" spacing="15" alignment="CENTER_LEFT">
+                            <padding>
+                                <Insets top="15" right="20" bottom="15" left="20"/>
+                            </padding>
+                            
+                            <ComboBox fx:id="eventTypeComboBox" promptText="Event Type" prefWidth="150"/>
+                            <DatePicker fx:id="startDatePicker" promptText="Start Date" prefWidth="140"/>
+                            <DatePicker fx:id="endDatePicker" promptText="End Date" prefWidth="140"/>
+                            <ComboBox fx:id="locationComboBox" promptText="Location" prefWidth="150"/>
+                            <ComboBox fx:id="availabilityComboBox" promptText="Availability" prefWidth="140"/>
+                            
+                            <Region HBox.hgrow="ALWAYS"/>
+                            
+                            <Button text="Clear Filters" onAction="#onClearFiltersClicked" styleClass="btn-ghost"/>
+                        </HBox>
 
-                    <!-- Events list -->
-                    <ListView fx:id="eventsListView" prefHeight="420" styleClass="events-list"/>
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                            <Label fx:id="resultsCountLabel" text="Showing 0 events" styleClass="subtitle-label"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label text="Sort by:" styleClass="subtitle-label"/>
+                            <ComboBox fx:id="sortComboBox" promptText="Sort" prefWidth="140"/>
+                        </HBox>
 
-                    <!-- Featured presenters -->
-                    <VBox spacing="10">
-                        <Label text="Featured Presenters" styleClass="section-title"/>
-                        <FlowPane fx:id="spotlightPresenterPane" hgap="12" vgap="12" prefWrapLength="980"/>
+                        <FlowPane fx:id="eventsFlowPane" hgap="24" vgap="24" prefWrapLength="1000" styleClass="events-grid">
+                            <padding>
+                                <Insets top="10" bottom="20"/>
+                            </padding>
+                            </FlowPane>
+
+                        <VBox spacing="20">
+                            <padding>
+                                <Insets top="40"/>
+                            </padding>
+                            <Label text="Featured Presenters" styleClass="section-title"/>
+                            
+                            <FlowPane fx:id="spotlightPresenterPane" hgap="20" vgap="20" prefWrapLength="1000">
+                                </FlowPane>
+                        </VBox>
+
                     </VBox>
                 </VBox>
             </content>
         </ScrollPane>
     </center>
 </BorderPane>
-
-

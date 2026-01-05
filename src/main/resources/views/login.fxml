@@ -3,7 +3,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.control.*?>
 
-<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.groupX.ems.view_controllers.LoginViewController" spacing="10" alignment="CENTER" styleClass="outer-box" stylesheets="@../css/style.css">
+<VBox xmlns:fx="http://javafx.com/fxml" fx:controller="com.group3.ems.view_controllers.LoginViewController" spacing="10" alignment="CENTER" styleClass="outer-box" stylesheets="@../css/auth.css">
 
     <Label text="Login" styleClass="title"/>
 

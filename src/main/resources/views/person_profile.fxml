@@ -4,80 +4,150 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.PersonProfileViewController"
-            styleClass="section-dark">
-
-    <top>
-        <HBox spacing="10" alignment="CENTER_LEFT">
-            <padding>
-                <Insets top="18" right="18" bottom="12" left="18"/>
-            </padding>
-            <Label text="My Profile" styleClass="hero-title"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="roleBadgeLabel" text="ROLE" styleClass="role-badge"/>
-        </HBox>
-    </top>
+            fx:controller="com.group3.ems.view_controllers.PersonProfileViewController"
+            styleClass="root"
+            stylesheets="@../css/profile.css">
 
     <center>
-        <HBox spacing="14">
-            <padding>
-                <Insets top="0" right="18" bottom="18" left="18"/>
-            </padding>
+        <ScrollPane fitToWidth="true" styleClass="scroll-pane" vbarPolicy="AS_NEEDED" hbarPolicy="NEVER">
+            <content>
+                <VBox alignment="TOP_CENTER" spacing="0" styleClass="content-container">
+                    <padding>
+                        <Insets top="40" right="20" bottom="40" left="20"/>
+                    </padding>
 
-            <!-- LEFT summary -->
-            <VBox spacing="10" prefWidth="280" styleClass="card">
-                <ImageView fx:id="avatarImageView" fitWidth="96" fitHeight="96" preserveRatio="false" styleClass="avatar"/>
-                <Label fx:id="nameLabel" text="Name" styleClass="card-title"/>
-                <Label fx:id="usernameLabel" text="@username" styleClass="subtitle-label"/>
-                <Label fx:id="emailSummaryLabel" text="email@example.com" styleClass="subtitle-label"/>
-                <Separator/>
-                <Label fx:id="quickStatsLabel" text="Stats: (placeholder)" styleClass="subtitle-label"/>
-            </VBox>
+                    <HBox spacing="30" alignment="TOP_CENTER" maxWidth="1000">
+                        
+                        <VBox spacing="20" minWidth="300" maxWidth="320">
+                            <VBox spacing="15" styleClass="card-profile" alignment="CENTER">
+                                
+                                <StackPane styleClass="avatar-container">
+                                    <ImageView fx:id="avatarImageView" fitWidth="120" fitHeight="120" pickOnBounds="true" styleClass="avatar-image">
+                                        <clip>
+                                            <Circle centerX="60" centerY="60" radius="60"/>
+                                        </clip>
+                                    </ImageView>
+                                </StackPane>
+                                
+                                <VBox spacing="5" alignment="CENTER">
+                                    <Label fx:id="nameLabel" text="User Name" styleClass="profile-name"/>
+                                    <Label fx:id="usernameLabel" text="@username" styleClass="profile-username"/>
+                                    <Label fx:id="roleBadgeLabel" text="ROLE" styleClass="role-badge"/>
+                                </VBox>
+                            </VBox>
+                            
+                            </VBox>
 
-            <!-- RIGHT details form -->
-            <VBox spacing="12" HBox.hgrow="ALWAYS">
-                <VBox spacing="10" styleClass="card">
-                    <Label text="Personal Information" styleClass="section-title"/>
-                    <TextField fx:id="fullNameField" promptText="Full name"/>
-                    <DatePicker fx:id="dobPicker" promptText="Date of birth"/>
-                </VBox>
+                        <VBox spacing="20" HBox.hgrow="ALWAYS">
+                            
+                            <HBox alignment="CENTER_LEFT">
+                                <Label text="Account Settings" styleClass="page-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <HBox spacing="15">
+                                    <Button fx:id="cancelButton" text="Cancel" onAction="#onCancelClicked" styleClass="btn-ghost"/>
+                                    <Button fx:id="saveButton" text="Save Changes" onAction="#onSaveClicked" styleClass="btn-primary"/>
+                                </HBox>
+                            </HBox>
 
-                <VBox spacing="10" styleClass="card">
-                    <Label text="Contact Information" styleClass="section-title"/>
-                    <TextField fx:id="emailField" promptText="Email"/>
-                    <TextField fx:id="phoneField" promptText="Phone"/>
-                </VBox>
+                            <VBox styleClass="card-form" spacing="20">
+                                <Label text="Personal Information" styleClass="card-title"/>
+                                <GridPane hgap="20" vgap="15">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="50"/>
+                                        <ColumnConstraints percentWidth="50"/>
+                                    </columnConstraints>
 
-                <VBox spacing="10" styleClass="card">
-                    <Label text="Account" styleClass="section-title"/>
-                    <TextField fx:id="usernameField" promptText="Username" disable="true"/>
-                    <PasswordField fx:id="currentPasswordField" promptText="Current password"/>
-                    <PasswordField fx:id="newPasswordField" promptText="New password"/>
-                    <PasswordField fx:id="confirmNewPasswordField" promptText="Confirm new password"/>
-                </VBox>
+                                    <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                                        <Label text="Full Name" styleClass="input-label"/>
+                                        <TextField fx:id="fullNameField" promptText="Enter full name" styleClass="text-field" maxWidth="Infinity"/>
+                                    </VBox>
 
-                <TitledPane fx:id="roleSpecificPane" text="Role Details" expanded="true">
-                    <content>
-                        <VBox fx:id="roleSpecificContent" spacing="10">
-                            <Label fx:id="roleSpecificHintLabel" text="Role specific fields" styleClass="subtitle-label"/>
-                            <TextField fx:id="expertiseField" promptText="Expertise (Presenter only)"/>
-                            <TextArea fx:id="bioArea" promptText="Bio (Presenter only)" prefRowCount="4"/>
-                            <CheckBox fx:id="notificationsCheckBox" text="Enable notifications (Attendee only)"/>
-                            <TextField fx:id="preferredEventTypesField" promptText="Preferred event types (Attendee only)"/>
+                                    <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                                        <Label text="Date of Birth" styleClass="input-label"/>
+                                        <DatePicker fx:id="dobPicker" promptText="Select date" maxWidth="Infinity" styleClass="date-picker"/>
+                                    </VBox>
+                                </GridPane>
+                            </VBox>
+
+                            <VBox styleClass="card-form" spacing="20">
+                                <Label text="Contact Details" styleClass="card-title"/>
+                                <GridPane hgap="20" vgap="15">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="50"/>
+                                        <ColumnConstraints percentWidth="50"/>
+                                    </columnConstraints>
+
+                                    <VBox spacing="5" GridPane.columnIndex="0">
+                                        <Label text="Email Address" styleClass="input-label"/>
+                                        <TextField fx:id="emailField" promptText="name@example.com" styleClass="text-field" maxWidth="Infinity"/>
+                                    </VBox>
+
+                                    <VBox spacing="5" GridPane.columnIndex="1">
+                                        <Label text="Phone Number" styleClass="input-label"/>
+                                        <TextField fx:id="phoneField" promptText="+1 234 567 890" styleClass="text-field" maxWidth="Infinity"/>
+                                    </VBox>
+                                </GridPane>
+                            </VBox>
+
+                            <VBox fx:id="roleSpecificPane" styleClass="card-form" spacing="20">
+                                <Label text="Role Specific Settings" styleClass="card-title"/>
+                                
+                                <VBox fx:id="roleSpecificContent" spacing="15">
+                                    <Label fx:id="roleSpecificHintLabel" text="Additional details for your role" styleClass="hint-label"/>
+                                    
+                                    <VBox spacing="5">
+                                        <Label text="Expertise / Interests" styleClass="input-label"/>
+                                        <TextField fx:id="expertiseField" promptText="E.g. Java, AI, Marketing..." styleClass="text-field" maxWidth="Infinity"/>
+                                        <TextField fx:id="preferredEventTypesField" promptText="Preferred Event Types" styleClass="text-field" maxWidth="Infinity"/>
+                                    </VBox>
+
+                                    <VBox spacing="5">
+                                        <Label text="Bio" styleClass="input-label"/>
+                                        <TextArea fx:id="bioArea" promptText="Tell us about yourself..." prefRowCount="3" styleClass="text-area" maxWidth="Infinity"/>
+                                    </VBox>
+
+                                    <CheckBox fx:id="notificationsCheckBox" text="Enable Email Notifications" styleClass="checkbox-custom"/>
+                                </VBox>
+                            </VBox>
+
+                            <VBox styleClass="card-form" spacing="20">
+                                <Label text="Security" styleClass="card-title"/>
+                                <GridPane hgap="20" vgap="15">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="50"/>
+                                        <ColumnConstraints percentWidth="50"/>
+                                    </columnConstraints>
+
+                                    <VBox spacing="5" GridPane.columnIndex="0">
+                                        <Label text="Username" styleClass="input-label"/>
+                                        <TextField fx:id="usernameField" disable="true" styleClass="text-field-disabled" maxWidth="Infinity"/>
+                                    </VBox>
+
+                                    <VBox spacing="5" GridPane.columnIndex="1">
+                                        <Label text="Current Password" styleClass="input-label"/>
+                                        <PasswordField fx:id="currentPasswordField" promptText="Required" styleClass="password-field" maxWidth="Infinity"/>
+                                    </VBox>
+
+                                    <VBox spacing="5" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                                        <Label text="New Password" styleClass="input-label"/>
+                                        <PasswordField fx:id="newPasswordField" promptText="Leave blank to keep" styleClass="password-field" maxWidth="Infinity"/>
+                                    </VBox>
+
+                                    <VBox spacing="5" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                                        <Label text="Confirm New Password" styleClass="input-label"/>
+                                        <PasswordField fx:id="confirmNewPasswordField" promptText="Confirm new" styleClass="password-field" maxWidth="Infinity"/>
+                                    </VBox>
+                                </GridPane>
+                            </VBox>
+
                         </VBox>
-                    </content>
-                </TitledPane>
-
-                <HBox spacing="10" alignment="CENTER_RIGHT">
-                    <Button fx:id="cancelButton" text="Cancel" onAction="#onCancelClicked" styleClass="btn-ghost"/>
-                    <Button fx:id="saveButton" text="Save" onAction="#onSaveClicked" styleClass="btn-primary"/>
-                </HBox>
-            </VBox>
-        </HBox>
+                    </HBox>
+                </VBox>
+            </content>
+        </ScrollPane>
     </center>
 </BorderPane>
-
-
