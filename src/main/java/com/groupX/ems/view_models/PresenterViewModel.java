@@ -42,7 +42,7 @@ public class PresenterViewModel {
                 title,
                 "",
                 presenter.getBio(),
-                "/images/default-presenter.png"
+                "/images/presenter.webp"
         );
     }
 

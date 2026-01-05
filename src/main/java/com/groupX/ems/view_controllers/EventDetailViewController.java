@@ -98,51 +98,92 @@ public class EventDetailViewController {
 
     private void refresh() {
         if (event == null) return;
+        
+        // Ensure FXML fields are initialized before accessing them
+        if (breadcrumbLabel == null) {
+            // FXML not yet loaded, will be called again from initialize()
+            return;
+        }
 
         breadcrumbLabel.setText("Events > " + safe(event.getName()));
-        eventTitleLabel.setText(safe(event.getName()));
-        typeBadgeLabel.setText(!safe(event.getEventType()).isBlank() ? safe(event.getEventType()) : safe(event.getType()));
-        dateInfoLabel.setText("📅 " + safe(event.getDateRange()));
-        locationInfoLabel.setText("📍 " + safe(event.getLocation()));
-        capacityInfoLabel.setText("👥 " + event.getRegisteredCount() + " / " + event.getCapacity());
-        descriptionLabel.setText(safe(event.getSubtitle()));
+        if (eventTitleLabel != null) {
+            eventTitleLabel.setText(safe(event.getName()));
+        }
+        if (typeBadgeLabel != null) {
+            typeBadgeLabel.setText(!safe(event.getEventType()).isBlank() ? safe(event.getEventType()) : safe(event.getType()));
+        }
+        if (dateInfoLabel != null) {
+            dateInfoLabel.setText("📅 " + safe(event.getDateRange()));
+        }
+        if (locationInfoLabel != null) {
+            locationInfoLabel.setText("📍 " + safe(event.getLocation()));
+        }
+        if (capacityInfoLabel != null) {
+            capacityInfoLabel.setText("👥 " + event.getRegisteredCount() + " / " + event.getCapacity());
+        }
+        if (descriptionLabel != null) {
+            descriptionLabel.setText(safe(event.getSubtitle()));
+        }
 
-        double ratio = event.getCapacity() > 0 ? (double) event.getRegisteredCount() / (double) event.getCapacity() : 0.0;
-        capacityProgressBar.setProgress(ratio);
-        capacityStatusLabel.setText(event.getCapacity() > 0 && event.getRegisteredCount() >= event.getCapacity() ? "Full" : "Available");
+        if (capacityProgressBar != null) {
+            double ratio = event.getCapacity() > 0 ? (double) event.getRegisteredCount() / (double) event.getCapacity() : 0.0;
+            capacityProgressBar.setProgress(ratio);
+        }
+        if (capacityStatusLabel != null) {
+            capacityStatusLabel.setText(event.getCapacity() > 0 && event.getRegisteredCount() >= event.getCapacity() ? "Full" : "Available");
+        }
 
         if (heroImageView != null) {
             loadHeroImage(event.getId());
         }
         
-        loadSessions();
-        loadPresenters();
-        venueLabel.setText("Venue details will appear here.");
+        if (sessionsListView != null) {
+            loadSessions();
+        }
+        if (presentersPane != null) {
+            loadPresenters();
+        }
+        if (venueLabel != null) {
+            venueLabel.setText("Venue details will appear here.");
+        }
     }
 
     private void loadSessions() {
-        List<Session> sessions = eventControllerAPI.getSessionsForEvent(event.getId());
-        List<SessionViewModel> vms = sessions.stream()
-                .map(s -> new SessionViewModel(s.getId(), s.getTitle(), s.getVenue(), s.getStartTime(), s.getEndTime()))
-                .toList();
-        sessionsListView.getItems().setAll(vms);
+        if (sessionsListView == null || event == null) return;
+        
+        try {
+            List<Session> sessions = eventControllerAPI.getSessionsForEvent(event.getId());
+            List<SessionViewModel> vms = sessions.stream()
+                    .map(s -> new SessionViewModel(s.getId(), s.getTitle(), s.getVenue(), s.getStartTime(), s.getEndTime()))
+                    .toList();
+            sessionsListView.getItems().setAll(vms);
+        } catch (Exception e) {
+            LOGGER.error("Failed to load sessions", e);
+        }
     }
 
     private void loadPresenters() {
-        presentersPane.getChildren().clear();
-        List<PresenterViewModel> presenters = eventControllerAPI.getPresentersForEvent(event.getId()).stream()
-                .map(PresenterViewModel::fromPresenter)
-                .toList();
-        for (PresenterViewModel p : presenters) {
-            try {
-                FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
-                Node card = loader.load();
-                PresenterCardController c = loader.getController();
-                c.setPresenter(p);
-                c.setOnViewProfile(root::showPresenterProfile);
-                presentersPane.getChildren().add(card);
-            } catch (Exception ignored) {
+        if (presentersPane == null || event == null) return;
+        
+        try {
+            presentersPane.getChildren().clear();
+            List<PresenterViewModel> presenters = eventControllerAPI.getPresentersForEvent(event.getId()).stream()
+                    .map(PresenterViewModel::fromPresenter)
+                    .toList();
+            for (PresenterViewModel p : presenters) {
+                try {
+                    FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
+                    Node card = loader.load();
+                    PresenterCardController c = loader.getController();
+                    c.setPresenter(p);
+                    c.setOnViewProfile(root::showPresenterProfile);
+                    presentersPane.getChildren().add(card);
+                } catch (Exception ex) {
+                    LOGGER.warn("Failed to load presenter card", ex);
+                }
             }
+        } catch (Exception e) {
+            LOGGER.error("Failed to load presenters", e);
         }
     }
 

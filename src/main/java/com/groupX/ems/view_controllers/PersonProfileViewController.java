@@ -100,16 +100,7 @@ public class PersonProfileViewController {
         if (usernameField != null) {
             usernameField.setDisable(true);
         }
-        try {
-            if (avatarImageView != null) {
-                // Ensure we handle the case where image might not exist or path is wrong gracefully
-                var imgStream = getClass().getResourceAsStream("/images/default-user.png");
-                if (imgStream != null) {
-                    avatarImageView.setImage(new Image(imgStream));
-                }
-            }
-        } catch (Exception ignored) {
-        }
+        loadPersonImage();
     }
 
     public void loadCurrentUserProfile() {
@@ -338,5 +329,53 @@ public class PersonProfileViewController {
 
     private String safe(String v) {
         return v == null ? "" : v;
+    }
+
+    private void loadPersonImage() {
+        if (avatarImageView == null) return;
+        
+        // Try person.jpeg first, then fallback to default-user.png
+        String[] imagePaths = {
+            "/images/person.jpeg",
+            "images/person.jpeg",
+            "/images/default-user.png",
+            "images/default-user.png"
+        };
+        
+        for (String path : imagePaths) {
+            try (var is = getClass().getResourceAsStream(path)) {
+                if (is != null) {
+                    Image img = new Image(is);
+                    if (!img.isError()) {
+                        avatarImageView.setImage(img);
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                // Try next path
+            }
+        }
+        
+        // Final fallback using ClassLoader
+        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/person.jpeg")) {
+            if (is != null) {
+                Image img = new Image(is);
+                if (!img.isError()) {
+                    avatarImageView.setImage(img);
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
+        
+        // Last resort: default-user.png via ClassLoader
+        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-user.png")) {
+            if (is != null) {
+                avatarImageView.setImage(new Image(is));
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
     }
 }

@@ -48,12 +48,7 @@ public class PresenterProfileViewController {
 
     @FXML
     public void initialize() {
-        try {
-            if (photoImageView != null) {
-                photoImageView.setImage(new Image(getClass().getResourceAsStream("/images/default-presenter.png")));
-            }
-        } catch (Exception ignored) {
-        }
+        loadPresenterImage();
         if (presenter != null) {
             refresh();
         }
@@ -104,6 +99,54 @@ public class PresenterProfileViewController {
 
     private String safe(String v) {
         return v == null ? "" : v;
+    }
+
+    private void loadPresenterImage() {
+        if (photoImageView == null) return;
+        
+        // Try presenter.webp first, then fallback to default-presenter.png
+        String[] imagePaths = {
+            "/images/presenter.webp",
+            "images/presenter.webp",
+            "/images/default-presenter.png",
+            "images/default-presenter.png"
+        };
+        
+        for (String path : imagePaths) {
+            try (var is = getClass().getResourceAsStream(path)) {
+                if (is != null) {
+                    Image img = new Image(is);
+                    if (!img.isError()) {
+                        photoImageView.setImage(img);
+                        return;
+                    }
+                }
+            } catch (Exception e) {
+                // Try next path
+            }
+        }
+        
+        // Final fallback using ClassLoader
+        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/presenter.webp")) {
+            if (is != null) {
+                Image img = new Image(is);
+                if (!img.isError()) {
+                    photoImageView.setImage(img);
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
+        
+        // Last resort: default-presenter.png via ClassLoader
+        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-presenter.png")) {
+            if (is != null) {
+                photoImageView.setImage(new Image(is));
+            }
+        } catch (Exception e) {
+            // Ignore
+        }
     }
 }
 

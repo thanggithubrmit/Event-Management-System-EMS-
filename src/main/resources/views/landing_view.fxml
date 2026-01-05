@@ -40,7 +40,8 @@
                             </padding>
                             
                             <ComboBox fx:id="eventTypeComboBox" promptText="Event Type" prefWidth="150"/>
-                            <ComboBox fx:id="dateRangeComboBox" promptText="Date Range" prefWidth="140"/>
+                            <DatePicker fx:id="startDatePicker" promptText="Start Date" prefWidth="140"/>
+                            <DatePicker fx:id="endDatePicker" promptText="End Date" prefWidth="140"/>
                             <ComboBox fx:id="locationComboBox" promptText="Location" prefWidth="150"/>
                             <ComboBox fx:id="availabilityComboBox" promptText="Availability" prefWidth="140"/>
                             
