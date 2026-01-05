@@ -15,7 +15,7 @@
 <?import javafx.scene.layout.Region?>
 
 <BorderPane prefHeight="600.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" 
-            fx:controller="com.groupX.ems.view_controllers.AttendeeDashboardController"
+            fx:controller="com.group3.ems.view_controllers.AttendeeDashboardController"
             styleClass="root-dark"
             stylesheets="@../css/attendee.css">
    

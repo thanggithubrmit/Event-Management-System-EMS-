@@ -7,9 +7,10 @@
 
 <ScrollPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.PresenterProfileViewController"
+            fx:controller="com.group3.ems.view_controllers.PresenterProfileViewController"
             fitToWidth="true"
-            styleClass="section-dark">
+            styleClass="section-dark"
+            stylesheets="@../css/profile.css">
 
     <content>
         <VBox spacing="16" styleClass="section-dark">
@@ -42,5 +43,3 @@
         </VBox>
     </content>
 </ScrollPane>
-
-
