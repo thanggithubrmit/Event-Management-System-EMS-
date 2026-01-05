@@ -23,42 +23,42 @@ This is a comprehensive desktop Event Management System built with **JavaFX** an
 
 ### Layered Architecture (7-Layer Pattern)
 
-1. **Models** (`com.groupX.ems.models`)
+1. **Models** (`com.group3.ems.models`)
    - Domain entities: Person, Attendee, Presenter, Event, Session, Ticket, Schedule
    - Enums: Role, EventStatus, EventType, TicketStatus, TicketType, SessionStatus, PresenterRole
    - Filters: EventFilter, TicketFilter
    - 24 model classes total
 
-2. **Repositories** (`com.groupX.ems.repositories`)
+2. **Repositories** (`com.group3.ems.repositories`)
    - JDBC data access layer
    - 14 repository classes handling all SQL operations
    - Uses PreparedStatements exclusively (SQL injection protection)
    - Maps ResultSet to domain models
 
-3. **Services** (`com.groupX.ems.services`)
+3. **Services** (`com.group3.ems.services`)
    - Business logic layer
    - 13 service classes orchestrating repositories
    - Implements business rules (availability, conflicts, validations)
    - No direct DB access
 
-4. **Controllers** (`com.groupX.ems.controllers`)
+4. **Controllers** (`com.group3.ems.controllers`)
    - Application/use-case coordination
    - 14 controller classes
    - Maps domain models to ViewModels/DTOs
    - Coordinates multiple services
 
-5. **View Controllers** (`com.groupX.ems.view_controllers`)
+5. **View Controllers** (`com.group3.ems.view_controllers`)
    - JavaFX FXML controllers
    - 34 view controller classes
    - Handles UI events and binds data
    - Delegates business logic to controllers/services
 
-6. **View Models** (`com.groupX.ems.view_models`)
+6. **View Models** (`com.group3.ems.view_models`)
    - UI data models with JavaFX properties
    - 9 view model classes for TableView/ListView binding
    - Observable collections for reactive UI
 
-7. **Utils** (`com.groupX.ems.utils`)
+7. **Utils** (`com.group3.ems.utils`)
    - 6 utility classes:
      - `LocalStorageUtil`: Session management
      - `QRCodeGenerator`: QR code creation
@@ -67,7 +67,7 @@ This is a comprehensive desktop Event Management System built with **JavaFX** an
      - `ValidationUtil`: Input validation
      - `ImageUpload`: Image handling
 
-8. **Config** (`com.groupX.ems.config`)
+8. **Config** (`com.group3.ems.config`)
    - `DatabaseConnection`: Singleton DB connection manager
    - `AppConfig`: Manual dependency injection container
 
@@ -239,7 +239,7 @@ This is a comprehensive desktop Event Management System built with **JavaFX** an
 ## 📁 Project Structure
 
 ```
-src/main/java/com/groupX/ems/
+src/main/java/com/group3/ems/
 ├── config/              # Configuration & DI (2 files)
 ├── controllers/         # Application controllers (14 files)
 ├── models/              # Domain models (24 files)
@@ -461,7 +461,7 @@ java -jar target/ems-1.0-SNAPSHOT.jar
 ## 📞 Support & Maintenance
 
 ### Code Ownership
-- All files include `@author 13` Javadoc tag
+- All files include `@author group3` Javadoc tag
 
 ### Database Connection
 - Currently configured for Supabase PostgreSQL

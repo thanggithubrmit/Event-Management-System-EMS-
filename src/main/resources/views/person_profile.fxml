@@ -8,7 +8,7 @@
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.PersonProfileViewController"
+            fx:controller="com.group3.ems.view_controllers.PersonProfileViewController"
             styleClass="root"
             stylesheets="@../css/profile.css">
 

@@ -7,7 +7,7 @@
 
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.groupX.ems.view_controllers.PresenterCardController"
+      fx:controller="com.group3.ems.view_controllers.PresenterCardController"
       spacing="10"
       styleClass="card presenter-card"
       prefWidth="240">

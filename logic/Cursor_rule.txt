@@ -147,7 +147,7 @@ Important note from assignment:
   - maven-compiler-plugin (Java 17)
   - javafx-maven-plugin for `mvn javafx:run`
   - maven-shade-plugin (or similar) to build a runnable fat JAR:
-    - Main class: com.groupX.ems.MainApp
+    - Main class: com.group3.ems.MainApp
 - Requirements:
   - `mvn test` must run successfully (JUnit 5).
   - `mvn package` must produce a runnable JAR that can be executed with `java -jar target/xxx.jar`.
@@ -164,7 +164,7 @@ Layers:
    - NO DB or UI logic.
 
 2) repositories (JDBC)
-   - Package: com.groupX.ems.repositories
+   - Package: com.group3.ems.repositories
    - Single concrete class per entity/feature – NO interface/impl split.
      - Example: EventRepository, PresenterRepository, TicketRepository, AuthRepository.
    - Responsibilities:
@@ -174,7 +174,7 @@ Layers:
    - NO UI logic, NO local storage logic, NO business rules beyond query formation.
 
 3) services (business logic)
-   - Package: com.groupX.ems.services
+   - Package: com.group3.ems.services
    - Single concrete class per domain area – NO interface/impl split.
      - Example: EventService, PresenterService, TicketService, AuthService.
    - Responsibilities:
@@ -184,7 +184,7 @@ Layers:
    - NO JDBC, NO SQL.
 
 4) controllers (application/use-case)
-   - Package: com.groupX.ems.controllers
+   - Package: com.group3.ems.controllers
    - Example: AuthController, EventController, AttendeeController, PresenterController, EventAdminController, SystemAdminController, NotificationController.
    - Responsibilities:
      - Coordinate services for specific use cases.
@@ -192,7 +192,7 @@ Layers:
    - NO direct DB access, NO file I/O, NO UI components.
 
 5) view_controllers (JavaFX controllers)
-   - Package: com.groupX.ems.view_controllers
+   - Package: com.group3.ems.view_controllers
    - Example: MainDashboardController, LoginViewController, RegisterViewController, AttendeeDashboardController, PresenterDashboardController, EventAdminDashboardController, SystemAdminDashboardController.
    - Responsibilities:
      - Bind FXML UI components via @FXML.
@@ -201,20 +201,20 @@ Layers:
    - NO business logic, NO JDBC, NO manual filtering of large collections (delegate to services).
 
 6) view_models
-   - Package: com.groupX.ems.view_models
+   - Package: com.group3.ems.view_models
    - Example: EventViewModel, SessionViewModel, TicketViewModel, UserProfileViewModel, ReportViewModel.
    - Use JavaFX properties for TableView/ListView binding.
    - NO JDBC, NO file I/O.
 
 7) utils
-   - Package: com.groupX.ems.utils
+   - Package: com.group3.ems.utils
    - Example: LocalStorageUtil, DateTimeUtil, ImageUpload, CsvExportUtil, ValidationUtil.
    - Responsibilities:
      - General helper methods for formatting, file handling, etc.
    - NO business rules, NO direct DB access.
 
 8) config
-   - Package: com.groupX.ems.config
+   - Package: com.group3.ems.config
    - Example: DatabaseConnection (singleton), AppConfig (manual DI/wiring), UserSession.
    - Responsibilities:
      - Manage DB connection lifecycle.
@@ -288,10 +288,10 @@ Layers:
 - Every Java file MUST include the Javadoc author block immediately after the package declaration:
 
   ```java
-  package com.groupX.ems.somepackage;
+  package com.group3.ems.somepackage;
 
   /**
-   * @author 13
+   * @author group3
    */
 
 	•	All external code or ideas must be cited appropriately in comments or the report (no copy-paste without attribution).

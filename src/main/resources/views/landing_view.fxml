@@ -6,7 +6,7 @@
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.groupX.ems.view_controllers.LandingViewController"
+            fx:controller="com.group3.ems.view_controllers.LandingViewController"
             styleClass="root-dark"
             stylesheets="@../css/landing.css">
 
