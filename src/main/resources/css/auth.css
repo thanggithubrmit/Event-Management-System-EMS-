@@ -1,0 +1,64 @@
+/* src/main/resources/css/auth.css */
+
+/* ===== Base for Auth Pages ===== */
+.root {
+    -fx-font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #f6f7fb;
+    -fx-text-fill: #333;
+}
+
+/* ===== Auth Container ===== */
+.outer-box {
+    -fx-padding: 20;
+    -fx-spacing: 16px;
+    -fx-background-color: #ffffff;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 10, 0, 0, 0);
+}
+
+/* ===== Typography ===== */
+.title, .re-title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f7dc2;
+}
+
+/* ===== Inputs ===== */
+.input-box { -fx-alignment: center; }
+
+TextField, PasswordField, ComboBox {
+    -fx-font-size: 16px;
+    -fx-background-radius: 8;
+    -fx-padding: 10;
+}
+
+.username-box, .password-box,
+.re-username-box, .re-password-box,
+.fullname-box, .email-box { -fx-pref-width: 360px; }
+
+.date-box { -fx-alignment: center; }
+
+.role-box {
+    -fx-pref-width: 360px;
+    -fx-background-radius: 8;
+}
+
+.register-hyperlink { -fx-font-size: 13px; }
+
+/* ===== Buttons ===== */
+.login-btn, .register-btn, .back-btn {
+    -fx-background-color: #0f7dc2;
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-padding: 10 18;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.login-btn:hover, .register-btn:hover { -fx-background-color: #0c64a0; }
+
+.back-btn { -fx-background-color: #c0392b; }
+.back-btn:hover { -fx-background-color: #a93226; }
