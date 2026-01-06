@@ -1,5 +1,7 @@
 /* src/main/resources/css/style.css */
 
+@import url("colors.css");
+
 /* =========================================================
    Shared Dashboard Theme (Light Mode)
    Used by: Attendee, Presenter, Event Admin, System Admin Dashboards
@@ -9,48 +11,48 @@
 .root {
     -fx-font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
     -fx-font-size: 13px;
-    -fx-background-color: #f6f7fb;
-    -fx-text-fill: #333;
+    -fx-background-color: -fx-bg-light;
+    -fx-text-fill: -fx-text-light-body;
 }
 
 /* ===== Containers ===== */
 .border-pane,
-.border-pane > * { -fx-background-color: #f6f7fb; }
+.border-pane > * { -fx-background-color: -fx-bg-light; }
 
 .titled-pane {
-    -fx-background-color: #ffffff;
-    -fx-border-color: #e5e7eb;
+    -fx-background-color: -fx-surface-light;
+    -fx-border-color: -fx-border-light;
     -fx-border-radius: 8px;
     -fx-background-radius: 8px;
 }
 .titled-pane > .title {
-    -fx-background-color: #f9fafb;
+    -fx-background-color: #F1F5F9;
     -fx-padding: 6 10;
 }
-.titled-pane > .content { -fx-background-color: #ffffff; }
+.titled-pane > .content { -fx-background-color: -fx-surface-light; }
 
 /* ===== Typography / Labels ===== */
 .title-label {
     -fx-font-size: 20px;
     -fx-font-weight: 600;
-    -fx-text-fill: #1f2933;
+    -fx-text-fill: -fx-text-light-heading;
 }
 .section-label {
     -fx-font-size: 15px;
     -fx-font-weight: 600;
-    -fx-text-fill: #111827;
+    -fx-text-fill: -fx-text-light-heading;
 }
 .status-label {
     -fx-font-size: 12px;
-    -fx-text-fill: #6b7280;
+    -fx-text-fill: -fx-text-light-muted;
 }
 .emphasis-label {
     -fx-font-weight: 600;
-    -fx-text-fill: #0f7dc2;
+    -fx-text-fill: -fx-primary;
 }
 .hint-label {
     -fx-font-size: 11px;
-    -fx-text-fill: #6b7280;
+    -fx-text-fill: -fx-text-light-muted;
     -fx-font-style: italic;
 }
 
@@ -58,23 +60,23 @@
 .button {
     -fx-background-radius: 6px;
     -fx-padding: 6 14;
-    -fx-background-color: linear-gradient(to bottom, #2563eb, #1d4ed8);
+    -fx-background-color: -fx-primary;
     -fx-text-fill: white;
     -fx-font-weight: 500;
     -fx-cursor: hand;
 }
-.button:hover { -fx-background-color: linear-gradient(to bottom, #1d4ed8, #1e40af); }
-.button:pressed { -fx-background-color: #1e40af; }
+.button:hover { -fx-background-color: -fx-primary-hover; }
+.button:pressed { -fx-background-color: -fx-primary-hover; }
 
 /* ===== Data Tables ===== */
 .table-view {
-    -fx-background-color: #ffffff;
-    -fx-border-color: #e5e7eb;
+    -fx-background-color: -fx-surface-light;
+    -fx-border-color: -fx-border-light;
     -fx-border-radius: 8px;
     -fx-background-radius: 8px;
 }
-.table-view:focused { -fx-border-color: #2563eb; }
-.table-view .column-header-background { -fx-background-color: #f3f4f6; }
+.table-view:focused { -fx-border-color: -fx-primary; }
+.table-view .column-header-background { -fx-background-color: #F1F5F9; }
 .table-view .column-header,
 .table-view .filler {
     -fx-size: 28px;
@@ -83,22 +85,23 @@
 }
 .table-view .column-header .label {
     -fx-font-weight: 600;
-    -fx-text-fill: #4b5563;
+    -fx-text-fill: -fx-text-light-muted;
 }
-.table-row-cell:odd { -fx-background-color: #f9fafb; }
-.table-row-cell:selected { -fx-background-color: #dbeafe; }
-.table-row-cell:selected .text { -fx-fill: #111827; }
+.table-row-cell:odd { -fx-background-color: #FBFCFE; }
+.table-row-cell:hover { -fx-background-color: -fx-primary-soft; }
+.table-row-cell:selected { -fx-background-color: -fx-primary-soft-2; }
+.table-row-cell:selected .text { -fx-fill: -fx-text-light-heading; }
 
 /* ===== Lists ===== */
 .list-view {
-    -fx-background-color: #ffffff;
-    -fx-border-color: #e5e7eb;
+    -fx-background-color: -fx-surface-light;
+    -fx-border-color: -fx-border-light;
     -fx-border-radius: 8px;
     -fx-background-radius: 8px;
 }
 .list-cell { -fx-padding: 6 8; }
 .list-cell:filled:selected,
-.list-cell:filled:selected:focused { -fx-background-color: #dbeafe; }
+.list-cell:filled:selected:focused { -fx-background-color: -fx-primary-soft-2; }
 
 /* ===== Inputs (Forms & Filters) ===== */
 .text-field,
@@ -106,31 +109,31 @@
 .date-picker {
     -fx-background-radius: 6px;
     -fx-border-radius: 6px;
-    -fx-border-color: #d1d5db;
-    -fx-background-color: #ffffff;
+    -fx-border-color: -fx-border-light;
+    -fx-background-color: -fx-surface-light;
     -fx-padding: 4 8;
 }
 .text-field:focused,
 .combo-box-base:focused,
 .date-picker:focused {
-    -fx-border-color: #2563eb;
-    -fx-background-color: #ffffff;
+    -fx-border-color: -fx-primary;
+    -fx-background-color: -fx-surface-light;
 }
 
 .check-box .box {
-    -fx-border-color: #9ca3af;
+    -fx-border-color: -fx-text-light-muted;
     -fx-border-radius: 4px;
     -fx-background-radius: 4px;
 }
 .check-box:selected .box {
-    -fx-background-color: #2563eb;
-    -fx-border-color: #2563eb;
+    -fx-background-color: -fx-primary;
+    -fx-border-color: -fx-primary;
 }
 
 /* ===== Scrollbars ===== */
 .scroll-bar:horizontal,
 .scroll-bar:vertical { -fx-background-color: transparent; }
 .scroll-bar .thumb {
-    -fx-background-color: #d1d5db;
+    -fx-background-color: -fx-border-light;
     -fx-background-radius: 4px;
 }

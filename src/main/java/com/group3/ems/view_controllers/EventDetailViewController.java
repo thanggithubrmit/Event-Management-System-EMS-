@@ -16,10 +16,12 @@ import com.group3.ems.view_models.SessionViewModel;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TabPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -66,6 +68,10 @@ public class EventDetailViewController {
     private TabPane tabPane;
     @FXML
     private Button registerEventButton;
+    @FXML
+    private ProgressIndicator sessionsLoadingIndicator;
+    @FXML
+    private ProgressIndicator presentersLoadingIndicator;
 
     private final RootViewController root;
     private final EventControllerAPI eventControllerAPI;
@@ -151,40 +157,139 @@ public class EventDetailViewController {
     private void loadSessions() {
         if (sessionsListView == null || event == null) return;
         
-        try {
-            List<Session> sessions = eventControllerAPI.getSessionsForEvent(event.getId());
-            List<SessionViewModel> vms = sessions.stream()
-                    .map(s -> new SessionViewModel(s.getId(), s.getTitle(), s.getVenue(), s.getStartTime(), s.getEndTime()))
-                    .toList();
-            sessionsListView.getItems().setAll(vms);
-        } catch (Exception e) {
-            LOGGER.error("Failed to load sessions", e);
-        }
+        setSessionsLoading(true);
+        
+        Task<List<SessionViewModel>> loadSessionsTask = new Task<List<SessionViewModel>>() {
+            @Override
+            protected List<SessionViewModel> call() {
+                try {
+                    LOGGER.debug("Loading sessions for event {}", event.getId());
+                    List<Session> sessions = eventControllerAPI.getSessionsForEvent(event.getId());
+                    return sessions.stream()
+                            .map(s -> new SessionViewModel(s.getId(), s.getTitle(), s.getVenue(), s.getStartTime(), s.getEndTime()))
+                            .toList();
+                } catch (Exception e) {
+                    LOGGER.error("Failed to load sessions", e);
+                    throw new RuntimeException("Failed to load sessions: " + e.getMessage(), e);
+                }
+            }
+        };
+        
+        loadSessionsTask.setOnSucceeded(e -> {
+            try {
+                List<SessionViewModel> vms = loadSessionsTask.getValue();
+                Platform.runLater(() -> {
+                    sessionsListView.getItems().setAll(vms);
+                    setSessionsLoading(false);
+                });
+            } catch (Exception ex) {
+                LOGGER.error("Error processing sessions", ex);
+                Platform.runLater(() -> {
+                    showErrorAlert("Error", "Failed to display sessions: " + ex.getMessage());
+                    setSessionsLoading(false);
+                });
+            }
+        });
+        
+        loadSessionsTask.setOnFailed(e -> {
+            LOGGER.error("Load sessions task failed", loadSessionsTask.getException());
+            Platform.runLater(() -> {
+                showErrorAlert("Error", "Failed to load sessions. Please try again.");
+                setSessionsLoading(false);
+            });
+        });
+        
+        new Thread(loadSessionsTask).start();
     }
 
     private void loadPresenters() {
         if (presentersPane == null || event == null) return;
         
-        try {
-            presentersPane.getChildren().clear();
-            List<PresenterViewModel> presenters = eventControllerAPI.getPresentersForEvent(event.getId()).stream()
-                    .map(PresenterViewModel::fromPresenter)
-                    .toList();
-            for (PresenterViewModel p : presenters) {
+        setPresentersLoading(true);
+        Platform.runLater(() -> presentersPane.getChildren().clear());
+        
+        Task<List<PresenterViewModel>> loadPresentersTask = new Task<List<PresenterViewModel>>() {
+            @Override
+            protected List<PresenterViewModel> call() {
                 try {
-                    FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
-                    Node card = loader.load();
-                    PresenterCardController c = loader.getController();
-                    c.setPresenter(p);
-                    c.setOnViewProfile(root::showPresenterProfile);
-                    presentersPane.getChildren().add(card);
-                } catch (Exception ex) {
-                    LOGGER.warn("Failed to load presenter card", ex);
+                    LOGGER.debug("Loading presenters for event {}", event.getId());
+                    return eventControllerAPI.getPresentersForEvent(event.getId()).stream()
+                            .map(PresenterViewModel::fromPresenter)
+                            .toList();
+                } catch (Exception e) {
+                    LOGGER.error("Failed to load presenters", e);
+                    throw new RuntimeException("Failed to load presenters: " + e.getMessage(), e);
                 }
             }
-        } catch (Exception e) {
-            LOGGER.error("Failed to load presenters", e);
-        }
+        };
+        
+        loadPresentersTask.setOnSucceeded(e -> {
+            try {
+                List<PresenterViewModel> presenters = loadPresentersTask.getValue();
+                
+                // Load cards asynchronously
+                for (PresenterViewModel p : presenters) {
+                    try {
+                        FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
+                        Node card = loader.load();
+                        PresenterCardController c = loader.getController();
+                        c.setPresenter(p);
+                        c.setOnViewProfile(root::showPresenterProfile);
+                        
+                        // Add to pane on UI thread
+                        Platform.runLater(() -> presentersPane.getChildren().add(card));
+                    } catch (Exception ex) {
+                        LOGGER.warn("Failed to load presenter card", ex);
+                    }
+                }
+                
+                Platform.runLater(() -> setPresentersLoading(false));
+            } catch (Exception ex) {
+                LOGGER.error("Error processing presenters", ex);
+                Platform.runLater(() -> {
+                    showErrorAlert("Error", "Failed to display presenters: " + ex.getMessage());
+                    setPresentersLoading(false);
+                });
+            }
+        });
+        
+        loadPresentersTask.setOnFailed(e -> {
+            LOGGER.error("Load presenters task failed", loadPresentersTask.getException());
+            Platform.runLater(() -> {
+                showErrorAlert("Error", "Failed to load presenters. Please try again.");
+                setPresentersLoading(false);
+            });
+        });
+        
+        new Thread(loadPresentersTask).start();
+    }
+    
+    private void setSessionsLoading(boolean loading) {
+        Platform.runLater(() -> {
+            if (sessionsLoadingIndicator != null) {
+                sessionsLoadingIndicator.setVisible(loading);
+                sessionsLoadingIndicator.setManaged(loading);
+            }
+        });
+    }
+    
+    private void setPresentersLoading(boolean loading) {
+        Platform.runLater(() -> {
+            if (presentersLoadingIndicator != null) {
+                presentersLoadingIndicator.setVisible(loading);
+                presentersLoadingIndicator.setManaged(loading);
+            }
+        });
+    }
+    
+    private void showErrorAlert(String title, String message) {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle(title);
+            alert.setHeaderText(null);
+            alert.setContentText(message);
+            alert.showAndWait();
+        });
     }
 
     private String safe(String v) {

@@ -55,9 +55,7 @@ public class MainApp extends Application {
             loader.setControllerFactory(APP_CONFIG::createController);
             Parent root = loader.load();
             if (primaryStageRef != null) {
-                Scene scene = new Scene(root);
-                scene.getStylesheets().add(MainApp.class.getResource("/css/style.css").toExternalForm());
-                primaryStageRef.setScene(scene);
+                primaryStageRef.setScene(new Scene(root));
             }
         } catch (Exception e) {
             e.printStackTrace();

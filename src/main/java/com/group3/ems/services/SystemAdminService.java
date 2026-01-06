@@ -16,14 +16,17 @@ import com.group3.ems.models.enums.Role;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.models.enums.TicketType;
-import com.group3.ems.repositories.AuditLogRepository;
 import com.group3.ems.view_models.SystemOverviewMetrics;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.PersonRepository;
 import com.group3.ems.repositories.ScheduleRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.TicketRepository;
+import com.group3.ems.utils.AuditActions;
+import com.group3.ems.utils.AuditDetailsBuilder;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,20 +43,23 @@ public class SystemAdminService {
     private final SessionRepository sessionRepository;
     private final TicketRepository ticketRepository;
     private final ScheduleRepository scheduleRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditLogService auditLogService;
+    private final TicketService ticketService;
 
     public SystemAdminService(PersonRepository personRepository,
                               EventRepository eventRepository,
                               SessionRepository sessionRepository,
                               TicketRepository ticketRepository,
                               ScheduleRepository scheduleRepository,
-                              AuditLogRepository auditLogRepository) {
+                              AuditLogService auditLogService,
+                              TicketService ticketService) {
         this.personRepository = Objects.requireNonNull(personRepository);
         this.eventRepository = Objects.requireNonNull(eventRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
         this.scheduleRepository = Objects.requireNonNull(scheduleRepository);
-        this.auditLogRepository = Objects.requireNonNull(auditLogRepository);
+        this.auditLogService = Objects.requireNonNull(auditLogService);
+        this.ticketService = Objects.requireNonNull(ticketService);
     }
 
     public Person createPersonWithRole(Person person, Role role, long adminPersonId) {
@@ -63,8 +69,17 @@ public class SystemAdminService {
         person.setRole(role);
         Person created = personRepository.createPerson(person);
         personRepository.linkRole(created.getId(), role);
-        auditLogRepository.log(buildLog(adminPersonId, "PERSON_CREATED", "PERSON", created.getId(),
-                "{\"role\":\"" + role.name() + "\"}"));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.PERSON_CREATED,
+                "PERSON",
+                created.getId(),
+                java.util.Map.of(
+                        "role", role.name(),
+                        "personId", created.getId(),
+                        "username", created.getUsername() != null ? created.getUsername() : ""
+                )
+        );
         return created;
     }
 
@@ -72,16 +87,53 @@ public class SystemAdminService {
         if (person.getRole() == Role.VISITOR) {
             throw new IllegalArgumentException("Cannot set VISITOR role in DB");
         }
+        Person before = personRepository.findById(person.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Person not found: " + person.getId()));
         personRepository.updatePerson(person);
         if (person.getRole() != null) {
             personRepository.linkRole(person.getId(), person.getRole());
         }
-        auditLogRepository.log(buildLog(adminPersonId, "PERSON_UPDATED", "PERSON", person.getId(), null));
+        Person after = personRepository.findById(person.getId()).orElse(before);
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.PERSON_UPDATED,
+                "PERSON",
+                person.getId(),
+                AuditDetailsBuilder.forUpdate(
+                        java.util.List.of("fullName", "email", "phone", "username", "role"),
+                        java.util.Map.of(
+                                "fullName", before.getFullName(),
+                                "email", before.getEmail(),
+                                "phone", before.getPhone(),
+                                "username", before.getUsername(),
+                                "role", before.getRole() != null ? before.getRole().name() : null
+                        ),
+                        java.util.Map.of(
+                                "fullName", after.getFullName(),
+                                "email", after.getEmail(),
+                                "phone", after.getPhone(),
+                                "username", after.getUsername(),
+                                "role", after.getRole() != null ? after.getRole().name() : null
+                        ),
+                        null
+                )
+        );
     }
 
     public void deletePerson(long personId, long adminPersonId) {
+        Person before = personRepository.findById(personId).orElse(null);
         personRepository.deletePerson(personId);
-        auditLogRepository.log(buildLog(adminPersonId, "PERSON_DELETED", "PERSON", personId, null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.PERSON_DELETED,
+                "PERSON",
+                personId,
+                before != null ? AuditDetailsBuilder.simpleBefore(java.util.Map.of(
+                        "fullName", before.getFullName(),
+                        "username", before.getUsername(),
+                        "role", before.getRole() != null ? before.getRole().name() : null
+                )) : java.util.Map.of()
+        );
     }
 
     public List<Person> getAllPersons() {
@@ -115,58 +167,214 @@ public class SystemAdminService {
     // ===== Event CRUD =====
     public Event createEvent(Event event, long adminPersonId) {
         Event created = eventRepository.createEvent(event);
-        auditLogRepository.log(buildLog(adminPersonId, "EVENT_CREATED", "EVENT", created.getId(),
-                "{\"name\":\"" + safe(event.getName()) + "\"}"));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.EVENT_CREATED,
+                "EVENT",
+                created.getId(),
+                java.util.Map.of(
+                        "name", event != null ? safe(event.getName()) : "",
+                        "eventId", created.getId()
+                )
+        );
         return created;
     }
 
     public void updateEvent(Event event, long adminPersonId) {
+        Event before = eventRepository.findById(event.getId()).orElse(null);
         eventRepository.updateEvent(event);
-        auditLogRepository.log(buildLog(adminPersonId, "EVENT_UPDATED", "EVENT", event.getId(), null));
+        Event after = eventRepository.findById(event.getId()).orElse(event);
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.EVENT_UPDATED,
+                "EVENT",
+                event.getId(),
+                AuditDetailsBuilder.forUpdate(
+                        java.util.List.of("name", "type", "description", "startDate", "endDate", "location", "status", "capacity"),
+                        before != null ? java.util.Map.of(
+                                "name", before.getName(),
+                                "type", before.getType() != null ? before.getType().name() : null,
+                                "description", before.getDescription(),
+                                "startDate", before.getStartDate(),
+                                "endDate", before.getEndDate(),
+                                "location", before.getLocation(),
+                                "status", before.getStatus() != null ? before.getStatus().name() : null,
+                                "capacity", before.getCapacity()
+                        ) : java.util.Map.of(),
+                        java.util.Map.of(
+                                "name", after.getName(),
+                                "type", after.getType() != null ? after.getType().name() : null,
+                                "description", after.getDescription(),
+                                "startDate", after.getStartDate(),
+                                "endDate", after.getEndDate(),
+                                "location", after.getLocation(),
+                                "status", after.getStatus() != null ? after.getStatus().name() : null,
+                                "capacity", after.getCapacity()
+                        ),
+                        null
+                )
+        );
+        if (before != null && before.getStatus() != null && after.getStatus() != null && before.getStatus() != after.getStatus()) {
+            auditLogService.logAction(
+                    adminPersonId,
+                    AuditActions.EVENT_STATUS_CHANGED,
+                    "EVENT",
+                    event.getId(),
+                    AuditDetailsBuilder.forUpdate(
+                            java.util.List.of("status"),
+                            java.util.Map.of("status", before.getStatus().name()),
+                            java.util.Map.of("status", after.getStatus().name()),
+                            null
+                    )
+            );
+        }
     }
 
     public void deleteEvent(long eventId, long adminPersonId) {
         // Soft delete: set status to CANCELLED, and cancel related sessions
         eventRepository.deleteEvent(eventId);
         sessionRepository.cancelSessionsByEventId(eventId);
-        auditLogRepository.log(buildLog(adminPersonId, "EVENT_DELETED", "EVENT", eventId, null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.EVENT_DELETED,
+                "EVENT",
+                eventId,
+                java.util.Map.of("eventId", eventId)
+        );
     }
 
     // ===== Session CRUD =====
     public Session createSession(Session session, long adminPersonId) {
         Session created = sessionRepository.createSession(session);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_CREATED", "SESSION", created.getId(), null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.SESSION_CREATED,
+                "SESSION",
+                created.getId(),
+                java.util.Map.of(
+                        "sessionId", created.getId(),
+                        "eventId", created.getEventId(),
+                        "title", created.getTitle() != null ? created.getTitle() : ""
+                )
+        );
         return created;
     }
 
     public void updateSession(Session session, long adminPersonId) {
+        // Audit base price updates if changed
+        BigDecimal oldBase = BigDecimal.ZERO;
+        if (session != null && session.getId() > 0) {
+            Optional<Session> existing = sessionRepository.findById(session.getId());
+            if (existing.isPresent()) {
+                oldBase = normalizeMoney(existing.get().getBasePrice());
+            }
+        }
+        BigDecimal newBase = normalizeMoney(session != null ? session.getBasePrice() : null);
+
         sessionRepository.updateSession(session);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_UPDATED", "SESSION", session.getId(), null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.SESSION_UPDATED,
+                "SESSION",
+                session.getId(),
+                AuditDetailsBuilder.forUpdate(
+                        java.util.List.of("eventId", "title", "description", "startTime", "endTime", "venue", "capacity", "status", "basePrice"),
+                        java.util.Map.of("basePrice", oldBase.toPlainString()),
+                        java.util.Map.of("basePrice", newBase.toPlainString()),
+                        null
+                )
+        );
+
+        if (oldBase.compareTo(newBase) != 0) {
+            auditLogService.logAction(
+                    adminPersonId,
+                    AuditActions.SESSION_BASE_PRICE_UPDATED,
+                    "SESSION",
+                    session.getId(),
+                    AuditDetailsBuilder.forUpdate(
+                            java.util.List.of("basePrice"),
+                            java.util.Map.of("basePrice", oldBase.toPlainString()),
+                            java.util.Map.of("basePrice", newBase.toPlainString()),
+                            null
+                    )
+            );
+        }
     }
 
     public void deleteSession(long sessionId, long adminPersonId) {
         // Soft delete: set status to CANCELLED
         sessionRepository.deleteSession(sessionId);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_DELETED", "SESSION", sessionId, null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.SESSION_DELETED,
+                "SESSION",
+                sessionId,
+                java.util.Map.of("sessionId", sessionId)
+        );
     }
 
     // ===== Ticket CRUD =====
     public Ticket createTicket(Ticket ticket, long adminPersonId) {
+        // If ticket price is not explicitly provided, auto-calculate from session.basePrice + ticket type.
+        if (ticket.getPrice() == null) {
+            long sessionId = ticket.getSessionId();
+            Optional<Session> sessionOpt = sessionRepository.findById(sessionId);
+            if (sessionOpt.isEmpty()) {
+                throw new IllegalArgumentException("Session not found: " + sessionId);
+            }
+            TicketType type = ticket.getType() != null ? ticket.getType() : TicketType.STANDARD;
+            BigDecimal price = ticketService.calculateTicketPrice(sessionOpt.get(), type);
+            ticket.setType(type);
+            ticket.setPrice(price);
+        }
         Ticket created = ticketRepository.createTicket(ticket);
-        auditLogRepository.log(buildLog(adminPersonId, "TICKET_CREATED", "TICKET", created.getId(), null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.TICKET_CREATED,
+                "TICKET",
+                created.getId(),
+                java.util.Map.of(
+                        "attendeeId", created.getAttendeeId(),
+                        "sessionId", created.getSessionId(),
+                        "ticketType", created.getType() != null ? created.getType().name() : "STANDARD",
+                        "price", normalizeMoney(created.getPrice()).toPlainString()
+                )
+        );
         return created;
+    }
+
+    private BigDecimal normalizeMoney(BigDecimal v) {
+        BigDecimal bd = v != null ? v : BigDecimal.ZERO;
+        if (bd.compareTo(BigDecimal.ZERO) < 0) bd = BigDecimal.ZERO;
+        return bd.setScale(2, RoundingMode.HALF_UP);
     }
 
     public void updateTicketStatus(long ticketId, TicketStatus status, long adminPersonId) {
         ticketRepository.updateTicketStatus(ticketId, status);
-        auditLogRepository.log(buildLog(adminPersonId, "TICKET_UPDATED", "TICKET", ticketId,
-                "{\"status\":\"" + status.name() + "\"}"));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.TICKET_STATUS_CHANGED,
+                "TICKET",
+                ticketId,
+                AuditDetailsBuilder.forUpdate(
+                        java.util.List.of("status"),
+                        java.util.Map.of(),
+                        java.util.Map.of("status", status.name()),
+                        null
+                )
+        );
     }
 
     public void deleteTicket(long ticketId, long adminPersonId) {
         // Hard delete for tickets (they can be cancelled via status update)
         ticketRepository.delete(ticketId);
-        auditLogRepository.log(buildLog(adminPersonId, "TICKET_DELETED", "TICKET", ticketId, null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.TICKET_DELETED,
+                "TICKET",
+                ticketId,
+                java.util.Map.of("ticketId", ticketId)
+        );
     }
 
     // ===== Schedule CRUD =====
@@ -175,18 +383,36 @@ public class SystemAdminService {
             schedule.setCreatedAt(LocalDateTime.now());
         }
         Schedule created = scheduleRepository.createSchedule(schedule);
-        auditLogRepository.log(buildLog(adminPersonId, "SCHEDULE_CREATED", "SCHEDULE", created.getId(), null));
+        auditLogService.logAction(
+                adminPersonId,
+                "SCHEDULE_CREATED",
+                "SCHEDULE",
+                created.getId(),
+                java.util.Map.of("scheduleId", created.getId(), "attendeeId", created.getAttendeeId(), "sessionId", created.getSessionId())
+        );
         return created;
     }
 
     public void updateSchedule(Schedule schedule, long adminPersonId) {
         scheduleRepository.updateSchedule(schedule);
-        auditLogRepository.log(buildLog(adminPersonId, "SCHEDULE_UPDATED", "SCHEDULE", schedule.getId(), null));
+        auditLogService.logAction(
+                adminPersonId,
+                "SCHEDULE_UPDATED",
+                "SCHEDULE",
+                schedule.getId(),
+                java.util.Map.of("scheduleId", schedule.getId())
+        );
     }
 
     public void deleteSchedule(long scheduleId, long adminPersonId) {
         scheduleRepository.deleteSchedule(scheduleId);
-        auditLogRepository.log(buildLog(adminPersonId, "SCHEDULE_DELETED", "SCHEDULE", scheduleId, null));
+        auditLogService.logAction(
+                adminPersonId,
+                "SCHEDULE_DELETED",
+                "SCHEDULE",
+                scheduleId,
+                java.util.Map.of("scheduleId", scheduleId)
+        );
     }
 
     public Optional<Event> getEventById(long eventId) {
@@ -318,22 +544,106 @@ public class SystemAdminService {
 
             Path out = outputDir.resolve("system_stats.csv");
             Files.writeString(out, sb.toString(), StandardCharsets.UTF_8);
+
+            // Export is a meaningful action; log it
+            auditLogService.logAction(
+                    null,
+                    AuditActions.EXPORT_REPORT,
+                    "REPORT",
+                    null,
+                    AuditDetailsBuilder.forExport("SYSTEM_STATS", Map.of(), 0)
+            );
             return out;
         } catch (Exception e) {
             throw new RuntimeException("Could not export system stats", e);
         }
     }
 
+    public Path exportAuditLogsToCsv(List<AuditLog> logs,
+                                    Path outputFile,
+                                    Long actorPersonId,
+                                    Map<String, Object> filters) {
+        try {
+            Objects.requireNonNull(outputFile, "outputFile");
+            if (outputFile.getParent() != null) {
+                Files.createDirectories(outputFile.getParent());
+            }
+
+            List<AuditLog> safeLogs = logs != null ? logs : List.of();
+            java.util.ArrayList<String[]> rows = new java.util.ArrayList<>();
+            rows.add(new String[]{"timestamp", "actorId", "actionType", "entityType", "entityId", "details"});
+            for (AuditLog log : safeLogs) {
+                rows.add(new String[]{
+                        log.getCreatedAt() != null ? log.getCreatedAt().toString() : "",
+                        log.getActorPersonId() != null ? String.valueOf(log.getActorPersonId()) : "",
+                        log.getActionType() != null ? log.getActionType() : "",
+                        log.getEntityType() != null ? log.getEntityType() : "",
+                        log.getEntityId() != null ? String.valueOf(log.getEntityId()) : "",
+                        log.getDetails() != null ? log.getDetails() : ""
+                });
+            }
+
+            com.group3.ems.utils.CsvExportUtil.writeCsv(outputFile, rows);
+
+            auditLogService.logAction(
+                    actorPersonId,
+                    AuditActions.EXPORT_AUDIT_LOG,
+                    "AUDIT_LOG",
+                    null,
+                    AuditDetailsBuilder.forExport("AUDIT_LOG", filters != null ? filters : Map.of(), safeLogs.size() - 1)
+            );
+
+            return outputFile;
+        } catch (Exception e) {
+            throw new RuntimeException("Could not export audit logs", e);
+        }
+    }
+
+    public Path exportReportToCsv(List<String[]> rows,
+                                 Path outputFile,
+                                 Long actorPersonId,
+                                 String reportType,
+                                 Map<String, Object> filters) {
+        try {
+            Objects.requireNonNull(outputFile, "outputFile");
+            if (outputFile.getParent() != null) {
+                Files.createDirectories(outputFile.getParent());
+            }
+
+            List<String[]> safeRows = rows != null ? rows : List.of();
+            com.group3.ems.utils.CsvExportUtil.writeCsv(outputFile, safeRows);
+
+            int rowCount = Math.max(0, safeRows.size() - 1); // assume header row present
+            auditLogService.logAction(
+                    actorPersonId,
+                    AuditActions.EXPORT_REPORT,
+                    "REPORT",
+                    null,
+                    AuditDetailsBuilder.forExport(reportType != null ? reportType : "REPORT", filters != null ? filters : Map.of(), rowCount)
+            );
+            return outputFile;
+        } catch (Exception e) {
+            throw new RuntimeException("Could not export report", e);
+        }
+    }
+
     public List<AuditLog> getAllAuditLogs() {
-        return auditLogRepository.findAll();
+        // Use repository-level filters to keep queries fast and filterable
+        return auditLogService.findByFilters(new com.group3.ems.repositories.AuditLogRepository.AuditLogFilter(
+                null, null, null, null, null, null
+        ), 1000, 0);
     }
 
     public List<AuditLog> getAuditLogsByActor(long personId) {
-        return auditLogRepository.findByActor(personId);
+        return auditLogService.findByFilters(new com.group3.ems.repositories.AuditLogRepository.AuditLogFilter(
+                personId, null, null, null, null, null
+        ), 1000, 0);
     }
 
     public List<AuditLog> getAuditLogsByDateRange(LocalDateTime from, LocalDateTime to) {
-        return auditLogRepository.findByDateRange(from, to);
+        return auditLogService.findByFilters(new com.group3.ems.repositories.AuditLogRepository.AuditLogFilter(
+                null, null, null, null, from, to
+        ), 1000, 0);
     }
 
     public SystemOverviewMetrics getOverviewMetrics() {
@@ -344,6 +654,7 @@ public class SystemAdminService {
         long presentersCount = personsByRole.getOrDefault(Role.PRESENTER, 0L);
         long eventAdminsCount = personsByRole.getOrDefault(Role.EVENT_ADMIN, 0L);
         long systemAdminsCount = personsByRole.getOrDefault(Role.SYSTEM_ADMIN, 0L);
+        long totalSessions = sessionRepository.countAll();
         
         // Count events by status - single query with GROUP BY
         Map<EventStatus, Long> eventsByStatus = eventRepository.countByStatus();
@@ -362,9 +673,55 @@ public class SystemAdminService {
         
         return new SystemOverviewMetrics(
                 totalUsers, attendeesCount, presentersCount, eventAdminsCount, systemAdminsCount,
+                totalSessions,
                 totalEvents, scheduledEvents, ongoingEvents, completedEvents, cancelledEvents,
                 totalTickets, activeTickets, usedTickets, cancelledTickets
         );
+    }
+
+    public Map<EventStatus, Long> getEventCountByStatus() {
+        return eventRepository.countByStatus();
+    }
+
+    public Map<Role, Long> getUserCountByRole() {
+        // Reuse existing optimized group-by query (excludes VISITOR)
+        return personRepository.countByRoleExcludingVisitor();
+    }
+
+    // ===== Batch name resolution for Audit UI (no heavy joins inside audit queries) =====
+    public Map<Long, String> resolvePersonDisplayNamesByIds(List<Long> personIds) {
+        List<Person> people = personRepository.findByIds(personIds);
+        Map<Long, String> out = new java.util.HashMap<>();
+        for (Person p : people) {
+            String name = p.getFullName();
+            if (name == null || name.isBlank()) {
+                name = p.getUsername() != null ? p.getUsername() : "";
+            }
+            out.put(p.getId(), name);
+        }
+        return out;
+    }
+
+    public Map<Long, String> resolveEventNamesByIds(List<Long> eventIds) {
+        List<Event> events = eventRepository.findByIds(eventIds);
+        Map<Long, String> out = new java.util.HashMap<>();
+        for (Event e : events) {
+            out.put(e.getId(), e.getName() != null ? e.getName() : "");
+        }
+        return out;
+    }
+
+    public Map<Long, String> resolveSessionTitlesByIds(List<Long> sessionIds) {
+        List<Session> sessions = sessionRepository.findByIds(sessionIds);
+        Map<Long, String> out = new java.util.HashMap<>();
+        for (Session s : sessions) {
+            out.put(s.getId(), s.getTitle() != null ? s.getTitle() : "");
+        }
+        return out;
+    }
+
+    public List<Long> searchPersonIdsByKeyword(String keyword, int limit) {
+        return personRepository.searchPersonIdsByKeyword(keyword, limit);
     }
 
     public void changeUserRole(long personId, Role newRole, long adminPersonId) {
@@ -384,53 +741,34 @@ public class SystemAdminService {
         person.setRole(newRole);
         personRepository.updatePerson(person);
         personRepository.linkRole(personId, newRole);
-        auditLogRepository.log(buildLog(adminPersonId, "PERSON_ROLE_CHANGED", "PERSON", personId,
-                "{\"oldRole\":\"" + (oldRole != null ? oldRole.name() : "null") + "\",\"newRole\":\"" + newRole.name() + "\"}"));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.PERSON_ROLE_CHANGED,
+                "PERSON",
+                personId,
+                AuditDetailsBuilder.forUpdate(
+                        List.of("role"),
+                        Map.of("role", oldRole != null ? oldRole.name() : null),
+                        Map.of("role", newRole.name()),
+                        null
+                )
+        );
     }
 
     public List<AuditLog> getRecentAuditLogs(int limit) {
-        return auditLogRepository.findLatest(limit);
+        return auditLogService.findLatest(limit, 0);
     }
 
     public List<AuditLog> getRecentAuditLogsForUser(long personId, int limit) {
-        List<AuditLog> allLogs = auditLogRepository.findByActor(personId);
-        return allLogs.stream().limit(limit).toList();
+        return auditLogService.findByFilters(new com.group3.ems.repositories.AuditLogRepository.AuditLogFilter(
+                personId, null, null, null, null, null
+        ), limit, 0);
     }
 
-    public List<AuditLog> getAuditLogsByFilter(AuditLogFilter filter) {
-        if (filter == null) {
-            return auditLogRepository.findAll();
-        }
-        
-        // For now, use simple filtering - could be enhanced with a combined repository method
-        List<AuditLog> logs;
-        if (filter.actorPersonId() != null) {
-            logs = auditLogRepository.findByActor(filter.actorPersonId());
-        } else if (filter.dateFrom() != null || filter.dateTo() != null) {
-            logs = auditLogRepository.findByDateRange(
-                    filter.dateFrom() != null ? filter.dateFrom().atStartOfDay() : null,
-                    filter.dateTo() != null ? filter.dateTo().atTime(23, 59, 59) : null
-            );
-        } else {
-            logs = auditLogRepository.findAll();
-        }
-        
-        // Apply additional filters in memory
-        if (filter.entityType() != null && !filter.entityType().trim().isEmpty()) {
-            String entityTypeUpper = filter.entityType().trim().toUpperCase();
-            logs = logs.stream()
-                    .filter(log -> log.getEntityType() != null && log.getEntityType().toUpperCase().equals(entityTypeUpper))
-                    .toList();
-        }
-        
-        if (filter.actionType() != null && !filter.actionType().trim().isEmpty()) {
-            String actionTypeUpper = filter.actionType().trim().toUpperCase();
-            logs = logs.stream()
-                    .filter(log -> log.getActionType() != null && log.getActionType().toUpperCase().equals(actionTypeUpper))
-                    .toList();
-        }
-        
-        return logs;
+    public List<AuditLog> getAuditLogsByFilter(com.group3.ems.repositories.AuditLogRepository.AuditLogFilter filter,
+                                               int limit,
+                                               int offset) {
+        return auditLogService.findByFilters(filter, limit, offset);
     }
 
     public record SystemStatsReport(
@@ -439,26 +777,6 @@ public class SystemAdminService {
             Map<Role, Long> usersPerRole,
             Map<TicketStatus, Integer> ticketsByStatus
     ) {
-    }
-
-    public record AuditLogFilter(
-            Long actorPersonId,
-            java.time.LocalDate dateFrom,
-            java.time.LocalDate dateTo,
-            String entityType,
-            String actionType
-    ) {
-    }
-
-    private AuditLog buildLog(long actorId, String actionType, String entityType, long entityId, String detailsJson) {
-        AuditLog log = new AuditLog();
-        log.setActorPersonId(actorId);
-        log.setActionType(actionType);
-        log.setEntityType(entityType);
-        log.setEntityId(entityId);
-        log.setDetails(detailsJson);
-        log.setCreatedAt(LocalDateTime.now());
-        return log;
     }
 
     private String safe(String s) {

@@ -13,17 +13,19 @@ import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.view_controllers.tabs.EventsTabHelper;
 import com.group3.ems.view_controllers.tabs.OverviewTabHelper;
-import com.group3.ems.view_controllers.tabs.ReportsTabHelper;
 import com.group3.ems.view_controllers.tabs.SessionsTabHelper;
 import com.group3.ems.view_controllers.tabs.TicketsTabHelper;
+import com.group3.ems.view_controllers.eventadmin.EventAdminReportsTabHelper;
 import com.group3.ems.view_models.EventViewModel;
-import com.group3.ems.view_models.ReportRowViewModel;
 import com.group3.ems.view_models.SessionViewModel;
 import com.group3.ems.view_models.TicketViewModel;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.LineChart;
+import javafx.scene.chart.PieChart;
 
 import java.util.List;
 
@@ -98,21 +100,24 @@ public class EventAdminDashboardController {
     @FXML private TableColumn<TicketViewModel, String> ticketStatusCol;
     @FXML private TableColumn<TicketViewModel, String> ticketRegistrationDateCol;
 
-    // Reports tab
-    @FXML private ComboBox<String> reportTypeComboBox;
-    @FXML private ComboBox<EventViewModel> eventFilterForReportsComboBox;
-    @FXML private DatePicker reportDateFromPicker;
-    @FXML private DatePicker reportDateToPicker;
-    @FXML private Button thisWeekButton;
-    @FXML private Button thisMonthButton;
-    @FXML private Button clearReportFiltersButton;
-    @FXML private Label reportSummaryLabel1;
-    @FXML private Label reportSummaryLabel2;
-    @FXML private Label reportSummaryLabel3;
-    @FXML private TableView<ReportRowViewModel> reportTableView;
-    @FXML private TableColumn<ReportRowViewModel, String> reportCol1;
-    @FXML private TableColumn<ReportRowViewModel, String> reportCol2;
-    @FXML private TableColumn<ReportRowViewModel, String> reportCol3;
+    // Reports tab (MVP charts)
+    @FXML private DatePicker reportsFromDatePicker;
+    @FXML private DatePicker reportsToDatePicker;
+    @FXML private ComboBox<EventViewModel> reportsEventFilterComboBox;
+    @FXML private Button reportsApplyButton;
+    @FXML private Button reportsClearButton;
+    @FXML private Button reportsRefreshButton;
+    @FXML private Button reportsExportCsvButton;
+    @FXML private ProgressIndicator reportsLoadingIndicator;
+    @FXML private Label reportsTotalAttendanceValueLabel;
+    @FXML private Label reportsAvgOccupancyValueLabel;
+    @FXML private Label reportsTotalTicketsValueLabel;
+    @FXML private Label reportsPeakDayValueLabel;
+    @FXML private TabPane reportsChartsTabPane;
+    @FXML private BarChart<String, Number> attendanceBarChart;
+    @FXML private PieChart ticketStatusPieChart;
+    @FXML private BarChart<String, Number> ticketTypeBarChart;
+    @FXML private LineChart<String, Number> registrationsLineChart;
     @FXML private TabPane adminTabPane;
 
     private final RootViewController root;
@@ -122,7 +127,7 @@ public class EventAdminDashboardController {
     private EventsTabHelper eventsHelper;
     private SessionsTabHelper sessionsHelper;
     private TicketsTabHelper ticketsHelper;
-    private ReportsTabHelper reportsHelper;
+    private EventAdminReportsTabHelper reportsHelper;
 
     public EventAdminDashboardController(RootViewController root, EventAdminController controller) {
         this.root = root;
@@ -175,16 +180,14 @@ public class EventAdminDashboardController {
                 this::loadAllEventsForCombos,
                 overviewHelper::loadOverviewMetrics
         );
-        reportsHelper = new ReportsTabHelper(
+        reportsHelper = new EventAdminReportsTabHelper(
                 controller,
-                reportTypeComboBox, eventFilterForReportsComboBox,
-                reportDateFromPicker, reportDateToPicker,
-                reportSummaryLabel1, reportSummaryLabel2, reportSummaryLabel3,
-                reportTableView, reportCol1, reportCol2, reportCol3,
-                this::loadAllEventsForCombos,
-                () -> { if (adminTabPane != null) adminTabPane.getSelectionModel().select(1); }, // Events tab index 1
-                () -> { if (adminTabPane != null) adminTabPane.getSelectionModel().select(2); }, // Sessions tab index 2
-                () -> { if (adminTabPane != null) adminTabPane.getSelectionModel().select(3); }  // Tickets tab index 3
+                reportsFromDatePicker, reportsToDatePicker, reportsEventFilterComboBox,
+                reportsApplyButton, reportsClearButton, reportsRefreshButton, reportsExportCsvButton,
+                reportsLoadingIndicator,
+                reportsTotalAttendanceValueLabel, reportsAvgOccupancyValueLabel, reportsTotalTicketsValueLabel, reportsPeakDayValueLabel,
+                reportsChartsTabPane,
+                attendanceBarChart, ticketStatusPieChart, ticketTypeBarChart, registrationsLineChart
         );
 
         overviewHelper.init();
@@ -259,6 +262,16 @@ public class EventAdminDashboardController {
         }
 
         // Reports tab - no lazy loading needed, it loads on demand
+        Tab reportsTab = findTabByText("Reports");
+        if (reportsTab != null) {
+            reportsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
+                if (isNowSelected && reportsHelper != null && !reportsHelper.isLoaded()) {
+                    // Ensure event combos are loaded for the filter
+                    loadAllEventsForCombosAsync();
+                    reportsHelper.refreshAsync();
+                }
+            });
+        }
     }
 
     private Tab findTabByText(String text) {
@@ -284,7 +297,7 @@ public class EventAdminDashboardController {
                     ObservableList<EventViewModel> items = FXCollections.observableArrayList(getValue());
                     if (eventForSessionsComboBox != null) eventForSessionsComboBox.setItems(items);
                     if (eventFilterForTicketsComboBox != null) eventFilterForTicketsComboBox.setItems(items);
-                    if (eventFilterForReportsComboBox != null) eventFilterForReportsComboBox.setItems(items);
+                    if (reportsEventFilterComboBox != null) reportsEventFilterComboBox.setItems(items);
                 });
             }
         };
@@ -421,33 +434,23 @@ public class EventAdminDashboardController {
 
     // ===== Reports tab actions =====
     @FXML
-    private void onGenerateReportClicked() {
-        reportsHelper.onGenerateReportClicked();
+    private void onReportsApplyClicked() {
+        if (reportsHelper != null) reportsHelper.onApply();
     }
 
     @FXML
-    private void onRefreshReportsClicked() {
-        reportsHelper.onRefreshReportsClicked();
+    private void onReportsClearClicked() {
+        if (reportsHelper != null) reportsHelper.onClear();
     }
 
     @FXML
-    private void onExportCsvClicked() {
-        reportsHelper.onExportCsvClicked();
+    private void onReportsRefreshClicked() {
+        if (reportsHelper != null) reportsHelper.refreshAsync();
     }
 
     @FXML
-    private void onClearReportFiltersClicked() {
-        reportsHelper.onClearReportFiltersClicked();
-    }
-
-    @FXML
-    private void onThisWeekClicked() {
-        reportsHelper.onThisWeekClicked();
-    }
-
-    @FXML
-    private void onThisMonthClicked() {
-        reportsHelper.onThisMonthClicked();
+    private void onReportsExportCsvClicked() {
+        if (reportsHelper != null) reportsHelper.onExportCsv();
     }
 }
 

@@ -2,19 +2,21 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.chart.*?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.group3.ems.view_controllers.EventAdminDashboardController"
-            styleClass="section-dark">
+            styleClass="root-light"
+            stylesheets="@../css/event-admin.css">
 
     <top>
         <HBox spacing="10" alignment="CENTER_LEFT">
             <padding>
                 <Insets top="14" right="18" bottom="14" left="18"/>
             </padding>
-            <Label text="Event Administration" styleClass="hero-title"/>
+            <Label text="Event Administration" styleClass="page-title"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="currentRoleLabel" text="Event Admin" styleClass="role-badge"/>
         </HBox>
@@ -221,35 +223,79 @@
                             </padding>
 
                             <HBox spacing="10">
-                                <ComboBox fx:id="reportTypeComboBox" prefWidth="220"/>
-                                <ComboBox fx:id="eventFilterForReportsComboBox" promptText="Event" prefWidth="280"/>
-                                <DatePicker fx:id="reportDateFromPicker" promptText="From"/>
-                                <DatePicker fx:id="reportDateToPicker" promptText="To"/>
-                                <Button fx:id="thisWeekButton" text="This Week" onAction="#onThisWeekClicked" styleClass="btn-ghost"/>
-                                <Button fx:id="thisMonthButton" text="This Month" onAction="#onThisMonthClicked" styleClass="btn-ghost"/>
-                                <Button fx:id="clearReportFiltersButton" text="Clear Filters" onAction="#onClearReportFiltersClicked" styleClass="btn-ghost"/>
+                                <DatePicker fx:id="reportsFromDatePicker" promptText="From"/>
+                                <DatePicker fx:id="reportsToDatePicker" promptText="To"/>
+                                <ComboBox fx:id="reportsEventFilterComboBox" promptText="All events" prefWidth="320"/>
+                                <Button fx:id="reportsApplyButton" text="Apply" onAction="#onReportsApplyClicked" styleClass="btn-primary"/>
+                                <Button fx:id="reportsClearButton" text="Clear" onAction="#onReportsClearClicked" styleClass="btn-ghost"/>
                                 <Region HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="refreshReportsButton" text="Refresh" onAction="#onRefreshReportsClicked" styleClass="btn-ghost"/>
+                                <ProgressIndicator fx:id="reportsLoadingIndicator" prefWidth="22" prefHeight="22" visible="false" managed="false"/>
+                                <Button fx:id="reportsRefreshButton" text="Refresh" onAction="#onReportsRefreshClicked" styleClass="btn-ghost"/>
+                                <Button fx:id="reportsExportCsvButton" text="Export CSV" onAction="#onReportsExportCsvClicked" styleClass="btn-ghost"/>
                             </HBox>
 
-                            <HBox spacing="12" styleClass="card" style="-fx-padding: 10;">
-                                <Label fx:id="reportSummaryLabel1" text="Summary 1" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
-                                <Label fx:id="reportSummaryLabel2" text="Summary 2" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
-                                <Label fx:id="reportSummaryLabel3" text="Summary 3" styleClass="subtitle-label" HBox.hgrow="ALWAYS"/>
+                            <HBox spacing="12">
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Active Attendance" styleClass="section-title"/>
+                                    <Label fx:id="reportsTotalAttendanceValueLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Avg Occupancy" styleClass="section-title"/>
+                                    <Label fx:id="reportsAvgOccupancyValueLabel" text="0.00%" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Total Tickets" styleClass="section-title"/>
+                                    <Label fx:id="reportsTotalTicketsValueLabel" text="0" styleClass="card-title"/>
+                                </VBox>
+                                <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
+                                    <Label text="Peak Day" styleClass="section-title"/>
+                                    <Label fx:id="reportsPeakDayValueLabel" text="N/A" styleClass="card-title"/>
+                                </VBox>
                             </HBox>
 
-                            <TableView fx:id="reportTableView" prefHeight="310">
-                                <columns>
-                                    <TableColumn fx:id="reportCol1" text="Column 1" prefWidth="260"/>
-                                    <TableColumn fx:id="reportCol2" text="Column 2" prefWidth="260"/>
-                                    <TableColumn fx:id="reportCol3" text="Column 3" prefWidth="260"/>
-                                </columns>
-                            </TableView>
-
-                            <HBox spacing="10">
-                            <Button fx:id="generateReportButton" text="Generate" onAction="#onGenerateReportClicked" styleClass="btn-primary"/>
-                                <Button fx:id="exportCsvButton" text="Export CSV" onAction="#onExportCsvClicked" styleClass="btn-ghost"/>
-                            </HBox>
+                            <TabPane fx:id="reportsChartsTabPane">
+                                <tabs>
+                                    <Tab text="Attendance">
+                                        <content>
+                                            <BarChart fx:id="attendanceBarChart" title="Attendance (ACTIVE tickets created)" legendVisible="false" prefHeight="320">
+                                                <xAxis>
+                                                    <CategoryAxis label="Event"/>
+                                                </xAxis>
+                                                <yAxis>
+                                                    <NumberAxis label="Active Registrations"/>
+                                                </yAxis>
+                                            </BarChart>
+                                        </content>
+                                    </Tab>
+                                    <Tab text="Ticket Usage">
+                                        <content>
+                                            <HBox spacing="12">
+                                                <PieChart fx:id="ticketStatusPieChart" title="Tickets by Status" prefWidth="380" prefHeight="320"/>
+                                                <BarChart fx:id="ticketTypeBarChart" title="Tickets by Type" legendVisible="false" prefHeight="320" HBox.hgrow="ALWAYS">
+                                                    <xAxis>
+                                                        <CategoryAxis label="Ticket Type"/>
+                                                    </xAxis>
+                                                    <yAxis>
+                                                        <NumberAxis label="Tickets"/>
+                                                    </yAxis>
+                                                </BarChart>
+                                            </HBox>
+                                        </content>
+                                    </Tab>
+                                    <Tab text="Trends">
+                                        <content>
+                                            <LineChart fx:id="registrationsLineChart" title="Registrations Trend (tickets created per day)" legendVisible="false" prefHeight="320">
+                                                <xAxis>
+                                                    <CategoryAxis label="Day"/>
+                                                </xAxis>
+                                                <yAxis>
+                                                    <NumberAxis label="Registrations"/>
+                                                </yAxis>
+                                            </LineChart>
+                                        </content>
+                                    </Tab>
+                                </tabs>
+                            </TabPane>
                         </VBox>
                     </content>
                 </Tab>

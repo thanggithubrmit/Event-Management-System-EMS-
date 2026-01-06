@@ -15,14 +15,11 @@ import com.group3.ems.controllers.PersonControllerAPI;
 import com.group3.ems.controllers.PresenterController;
 import com.group3.ems.controllers.PresenterControllerAPI;
 import com.group3.ems.controllers.SystemAdminController;
-import com.group3.ems.controllers.VisitorController;
-import com.group3.ems.controllers.VisitorControllerAPI;
 import com.group3.ems.repositories.AttendeeRepository;
 import com.group3.ems.repositories.AuditLogRepository;
 import com.group3.ems.repositories.AuthRepository;
 import com.group3.ems.repositories.EventImageRepository;
 import com.group3.ems.repositories.EventRepository;
-import com.group3.ems.repositories.NotificationRepository;
 import com.group3.ems.repositories.PersonRepository;
 import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.ScheduleRepository;
@@ -30,6 +27,7 @@ import com.group3.ems.repositories.SessionMaterialRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.PresenterRepository;
 import com.group3.ems.services.AttendeeService;
+import com.group3.ems.services.AuditLogService;
 import com.group3.ems.services.AuthService;
 import com.group3.ems.services.EventImageService;
 import com.group3.ems.services.EventService;
@@ -57,7 +55,6 @@ public class AppConfig {
     private final AuthControllerAPI authControllerAPI;
     private final EventService eventService;
     private final PresenterService presenterService;
-    private final VisitorControllerAPI visitorControllerAPI;
     private final SessionService sessionService;
     private final EventController eventController;
     private final EventControllerAPI eventControllerAPI;
@@ -71,11 +68,14 @@ public class AppConfig {
     private final Map<Class<?>, Supplier<Object>> controllerSuppliers;
 
     public AppConfig() {
-        this.authService = new AuthService(new AuthRepository());
+        var connection = DatabaseConnection.getInstance();
+        AuditLogRepository auditLogRepository = new AuditLogRepository(connection);
+        AuditLogService auditLogService = new AuditLogService(auditLogRepository);
+
+        this.authService = new AuthService(new AuthRepository(), auditLogService);
         AuthController authController = new AuthController(authService);
         this.authControllerAPI = new AuthControllerAPI(authController);
 
-        var connection = DatabaseConnection.getInstance();
         EventRepository eventRepository = new EventRepository(connection);
         this.eventService = new EventService(eventRepository);
 
@@ -83,16 +83,13 @@ public class AppConfig {
         SessionRepository sessionRepository = new SessionRepository(connection);
         SessionMaterialRepository sessionMaterialRepository = new SessionMaterialRepository(connection);
         PresenterSessionRepository presenterSessionRepository = new PresenterSessionRepository(connection);
-        this.presenterService = new PresenterService(presenterRepository, sessionRepository, presenterSessionRepository,
-                sessionMaterialRepository);
-        this.sessionService = new SessionService(sessionRepository, presenterSessionRepository, eventRepository);
+        this.presenterService = new PresenterService(presenterRepository, sessionRepository,
+                sessionMaterialRepository, auditLogService);
+        this.sessionService = new SessionService(sessionRepository, presenterSessionRepository, eventRepository, auditLogService);
 
         // Event Image wiring
         EventImageRepository eventImageRepository = new EventImageRepository(connection);
-        EventImageService eventImageService = new EventImageService(eventImageRepository);
-
-        VisitorController visitorController = new VisitorController(eventService, presenterService);
-        this.visitorControllerAPI = new VisitorControllerAPI(visitorController);
+        EventImageService eventImageService = new EventImageService(eventImageRepository, auditLogService);
 
         // Visitor controllers
         this.eventController = new EventController(eventService, sessionService, presenterService, eventImageService);
@@ -103,24 +100,21 @@ public class AppConfig {
         // Admin wiring
         com.group3.ems.repositories.TicketRepository ticketRepository = new com.group3.ems.repositories.TicketRepository(
                 connection);
-        AuditLogRepository auditLogRepository = new AuditLogRepository(connection);
         PersonRepository personRepository = new PersonRepository();
         ScheduleRepository scheduleRepository = new ScheduleRepository(connection);
-        NotificationRepository notificationRepository = new NotificationRepository(connection);
 
         // Person (profile)
         PersonService personService = new PersonService(personRepository);
         PersonController personController = new PersonController(personService);
         this.personControllerAPI = new PersonControllerAPI(personController);
 
-        this.ticketService = new TicketService(ticketRepository, eventRepository, sessionRepository);
+        this.ticketService = new TicketService(ticketRepository, eventRepository, sessionRepository, auditLogService);
 
         // Attendee wiring
         AttendeeRepository attendeeRepository = new AttendeeRepository(connection);
         AttendeeService attendeeService = new AttendeeService(attendeeRepository, sessionRepository, ticketRepository,
-                eventRepository, personRepository);
-        this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService,
-                personService);
+                eventRepository, personRepository, ticketService, auditLogService);
+        this.attendeeController = new AttendeeController(sessionService, ticketService, attendeeService, eventService);
 
         ReportService reportService = new ReportService(eventRepository, sessionRepository, ticketRepository);
         // EventImageService already created earlier in constructor
@@ -128,7 +122,7 @@ public class AppConfig {
                 personRepository, eventImageService);
 
         SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository,
-                sessionRepository, ticketRepository, scheduleRepository, auditLogRepository);
+                sessionRepository, ticketRepository, scheduleRepository, auditLogService, ticketService);
         this.systemAdminController = new SystemAdminController(systemAdminService);
 
         this.controllerSuppliers = buildControllerSuppliers();

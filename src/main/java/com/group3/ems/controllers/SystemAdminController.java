@@ -20,6 +20,7 @@ import com.group3.ems.services.SystemAdminService;
 import com.group3.ems.view_models.ReportViewModel;
 import com.group3.ems.view_models.SystemOverviewMetrics;
 import com.group3.ems.view_models.UserProfileViewModel;
+import com.group3.ems.repositories.AuditLogRepository;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -101,12 +102,57 @@ public class SystemAdminController {
         return systemAdminService.getOverviewMetrics();
     }
 
+    public java.util.Map<EventStatus, Long> getEventCountByStatus() {
+        return systemAdminService.getEventCountByStatus();
+    }
+
+    public java.util.Map<Role, Long> getUserCountByRole() {
+        return systemAdminService.getUserCountByRole();
+    }
+
     public void changeUserRole(long personId, Role newRole, long adminPersonId) {
         systemAdminService.changeUserRole(personId, newRole, adminPersonId);
     }
 
-    public List<AuditLog> findAuditLogs(SystemAdminService.AuditLogFilter filter) {
-        return systemAdminService.getAuditLogsByFilter(filter);
+    public List<AuditLog> findAuditLogs(AuditLogRepository.AuditLogFilter filter, int limit, int offset) {
+        return systemAdminService.getAuditLogsByFilter(filter, limit, offset);
+    }
+
+    public List<AuditLog> findLatestAuditLogs(int limit, int offset) {
+        return systemAdminService.getAuditLogsByFilter(new AuditLogRepository.AuditLogFilter(
+                null, null, null, null, null, null
+        ), limit, offset);
+    }
+
+    public java.nio.file.Path exportAuditLogsToCsv(List<AuditLog> logs,
+                                                   java.nio.file.Path outputFile,
+                                                   Long actorPersonId,
+                                                   java.util.Map<String, Object> filters) {
+        return systemAdminService.exportAuditLogsToCsv(logs, outputFile, actorPersonId, filters);
+    }
+
+    public List<Long> searchPersonIdsByKeyword(String keyword, int limit) {
+        return systemAdminService.searchPersonIdsByKeyword(keyword, limit);
+    }
+
+    public java.util.Map<Long, String> resolvePersonDisplayNamesByIds(List<Long> ids) {
+        return systemAdminService.resolvePersonDisplayNamesByIds(ids);
+    }
+
+    public java.util.Map<Long, String> resolveEventNamesByIds(List<Long> ids) {
+        return systemAdminService.resolveEventNamesByIds(ids);
+    }
+
+    public java.util.Map<Long, String> resolveSessionTitlesByIds(List<Long> ids) {
+        return systemAdminService.resolveSessionTitlesByIds(ids);
+    }
+
+    public java.nio.file.Path exportReportToCsv(List<String[]> rows,
+                                                java.nio.file.Path outputFile,
+                                                Long actorPersonId,
+                                                String reportType,
+                                                java.util.Map<String, Object> filters) {
+        return systemAdminService.exportReportToCsv(rows, outputFile, actorPersonId, reportType, filters);
     }
 
     public List<Event> findAllEvents() {

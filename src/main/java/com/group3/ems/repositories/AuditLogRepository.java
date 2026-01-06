@@ -15,6 +15,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.List;
 import java.util.Optional;
 
@@ -76,7 +77,60 @@ public class AuditLogRepository {
         return queryLogs(sql, ps -> ps.setInt(1, limit));
     }
 
+    public List<AuditLog> findLatest(int limit, int offset) {
+        String sql = "SELECT * FROM audit_logs ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?";
+        return queryLogs(sql, ps -> {
+            ps.setInt(1, limit);
+            ps.setInt(2, offset);
+        });
+    }
+
+    public record AuditLogFilter(
+            Long actorPersonId,
+            String entityType,
+            String actionType,
+            Long entityId,
+            LocalDateTime dateFrom,
+            LocalDateTime dateTo
+    ) {
+    }
+
+    public List<AuditLog> findByFilters(AuditLogFilter filter, int limit, int offset) {
+        AuditLogFilter f = filter != null ? filter : new AuditLogFilter(null, null, null, null, null, null);
+        String sql = """
+                SELECT *
+                FROM audit_logs
+                WHERE (?::bigint IS NULL OR actor_person_id = ?::bigint)
+                  AND (?::text IS NULL OR ?::text = '' OR entity_type = ?::text)
+                  AND (?::text IS NULL OR ?::text = '' OR action_type = ?::text)
+                  AND (?::bigint IS NULL OR entity_id = ?::bigint)
+                  AND (?::timestamptz IS NULL OR created_at >= ?::timestamptz)
+                  AND (?::timestamptz IS NULL OR created_at <= ?::timestamptz)
+                ORDER BY created_at DESC, id DESC
+                LIMIT ? OFFSET ?
+                """;
+        return queryLogs(sql, ps -> {
+            ps.setObject(1, f.actorPersonId());
+            ps.setObject(2, f.actorPersonId());
+            ps.setString(3, f.entityType());
+            ps.setString(4, f.entityType());
+            ps.setString(5, f.entityType());
+            ps.setString(6, f.actionType());
+            ps.setString(7, f.actionType());
+            ps.setString(8, f.actionType());
+            ps.setObject(9, f.entityId());
+            ps.setObject(10, f.entityId());
+            ps.setObject(11, f.dateFrom());
+            ps.setObject(12, f.dateFrom());
+            ps.setObject(13, f.dateTo());
+            ps.setObject(14, f.dateTo());
+            ps.setInt(15, limit);
+            ps.setInt(16, offset);
+        });
+    }
+
     public AuditLog save(AuditLog auditLog) {
+        Objects.requireNonNull(auditLog, "auditLog");
         String sql = """
                 INSERT INTO audit_logs (actor_person_id, action_type, entity_type, entity_id, details)
                 VALUES (?, ?, ?, ?, ?)
@@ -137,10 +191,10 @@ public class AuditLogRepository {
     private AuditLog mapAuditLog(ResultSet rs) throws SQLException {
         AuditLog log = new AuditLog();
         log.setId(rs.getLong("id"));
-        log.setActorPersonId(rs.getLong("actor_person_id"));
+        log.setActorPersonId(rs.getObject("actor_person_id", Long.class));
         log.setActionType(rs.getString("action_type"));
         log.setEntityType(rs.getString("entity_type"));
-        log.setEntityId(rs.getLong("entity_id"));
+        log.setEntityId(rs.getObject("entity_id", Long.class));
         Object details = rs.getObject("details");
         log.setDetails(details != null ? details.toString() : null);
         log.setCreatedAt(rs.getTimestamp("created_at") != null ? rs.getTimestamp("created_at").toLocalDateTime() : null);

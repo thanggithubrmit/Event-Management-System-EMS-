@@ -4,16 +4,16 @@ package com.group3.ems.services;
  * @author group3
  */
 
-import com.group3.ems.models.AuditLog;
 import com.group3.ems.models.Event;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.models.enums.TicketType;
-import com.group3.ems.repositories.AuditLogRepository;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.TicketRepository;
+import com.group3.ems.utils.AuditActions;
+import com.group3.ems.utils.AuditDetailsBuilder;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -29,34 +29,45 @@ public class EventAdminService {
     private final EventRepository eventRepository;
     private final SessionRepository sessionRepository;
     private final TicketRepository ticketRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditLogService auditLogService;
 
     public EventAdminService(EventRepository eventRepository,
                              SessionRepository sessionRepository,
                              TicketRepository ticketRepository,
-                             AuditLogRepository auditLogRepository) {
+                             AuditLogService auditLogService) {
         this.eventRepository = Objects.requireNonNull(eventRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
-        this.auditLogRepository = Objects.requireNonNull(auditLogRepository);
+        this.auditLogService = Objects.requireNonNull(auditLogService);
     }
 
     public Event createEvent(Event event, long adminPersonId) {
         Event created = eventRepository.createEvent(event);
-        auditLogRepository.log(buildLog(adminPersonId, "EVENT_CREATED", "EVENT", created.getId(),
-                "{\"name\":\"" + safe(event.getName()) + "\"}"));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.EVENT_CREATED,
+                "EVENT",
+                created.getId(),
+                Map.of("name", safe(event.getName()), "eventId", created.getId())
+        );
         return created;
     }
 
     public void updateEvent(Event event, long adminPersonId) {
         eventRepository.updateEvent(event);
-        auditLogRepository.log(buildLog(adminPersonId, "EVENT_UPDATED", "EVENT", event.getId(), null));
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.EVENT_UPDATED,
+                "EVENT",
+                event.getId(),
+                AuditDetailsBuilder.simpleAfter(Map.of("eventId", event.getId()))
+        );
     }
 
     public void deleteEvent(long eventId, long adminPersonId) {
         eventRepository.deleteEvent(eventId);
         sessionRepository.cancelSessionsByEventId(eventId);
-        auditLogRepository.log(buildLog(adminPersonId, "EVENT_DELETED", "EVENT", eventId, null));
+        auditLogService.logAction(adminPersonId, AuditActions.EVENT_DELETED, "EVENT", eventId, Map.of("eventId", eventId));
     }
 
     public List<Event> getAllEventsForAdmin() {
@@ -65,18 +76,18 @@ public class EventAdminService {
 
     public Session createSession(Session session, long adminPersonId) {
         Session created = sessionRepository.createSession(session);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_CREATED", "SESSION", created.getId(), null));
+        auditLogService.logAction(adminPersonId, AuditActions.SESSION_CREATED, "SESSION", created.getId(), Map.of("sessionId", created.getId()));
         return created;
     }
 
     public void updateSession(Session session, long adminPersonId) {
         sessionRepository.updateSession(session);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_UPDATED", "SESSION", session.getId(), null));
+        auditLogService.logAction(adminPersonId, AuditActions.SESSION_UPDATED, "SESSION", session.getId(), AuditDetailsBuilder.simpleAfter(Map.of("sessionId", session.getId())));
     }
 
     public void deleteSession(long sessionId, long adminPersonId) {
         sessionRepository.deleteSession(sessionId);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_DELETED", "SESSION", sessionId, null));
+        auditLogService.logAction(adminPersonId, AuditActions.SESSION_DELETED, "SESSION", sessionId, Map.of("sessionId", sessionId));
     }
 
     public List<Session> getSessionsForEvent(long eventId) {
@@ -85,26 +96,24 @@ public class EventAdminService {
 
     public void assignPresenterToSession(long sessionId, long presenterId, long adminPersonId) {
         sessionRepository.assignPresenterToSession(sessionId, presenterId);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_PRESENTER_ASSIGNED", "SESSION", sessionId,
-                "{\"presenterId\":" + presenterId + "}"));
+        auditLogService.logAction(adminPersonId, AuditActions.PRESENTER_ASSIGNED_TO_SESSION, "SESSION", sessionId, Map.of("sessionId", sessionId, "presenterId", presenterId));
     }
 
     public void updateSessionSchedule(long sessionId, LocalDateTime start, LocalDateTime end, String venue, int capacity, long adminPersonId) {
         sessionRepository.updateSessionSchedule(sessionId, start, end, venue, capacity);
-        auditLogRepository.log(buildLog(adminPersonId, "SESSION_SCHEDULE_UPDATED", "SESSION", sessionId, null));
+        auditLogService.logAction(adminPersonId, AuditActions.SESSION_UPDATED, "SESSION", sessionId, AuditDetailsBuilder.simpleAfter(Map.of("sessionId", sessionId)));
     }
 
     public int generateTicketsForEvent(long eventId, TicketType type, BigDecimal price, long adminPersonId) {
         int created = ticketRepository.bulkGenerateTicketsForEvent(eventId, type, price);
-        auditLogRepository.log(buildLog(adminPersonId, "TICKETS_GENERATED", "EVENT", eventId,
-                "{\"created\":" + created + "}"));
+        auditLogService.logAction(adminPersonId, AuditActions.TICKET_CREATED, "EVENT", eventId, Map.of("eventId", eventId, "createdCount", created));
         return created;
     }
 
     public void updateTicketStatus(long ticketId, TicketStatus status, long adminPersonId) {
         ticketRepository.updateTicketStatus(ticketId, status);
-        auditLogRepository.log(buildLog(adminPersonId, "TICKET_STATUS_UPDATED", "TICKET", ticketId,
-                "{\"status\":\"" + status.name() + "\"}"));
+        auditLogService.logAction(adminPersonId, AuditActions.TICKET_STATUS_CHANGED, "TICKET", ticketId,
+                AuditDetailsBuilder.forUpdate(List.of("status"), Map.of(), Map.of("status", status.name()), null));
     }
 
     public List<Ticket> getTicketsForEvent(long eventId) {
@@ -155,17 +164,6 @@ public class EventAdminService {
             int totalTickets,
             Map<TicketStatus, Integer> ticketsByStatus
     ) {
-    }
-
-    private AuditLog buildLog(long actorId, String actionType, String entityType, long entityId, String detailsJson) {
-        AuditLog log = new AuditLog();
-        log.setActorPersonId(actorId);
-        log.setActionType(actionType);
-        log.setEntityType(entityType);
-        log.setEntityId(entityId);
-        log.setDetails(detailsJson);
-        log.setCreatedAt(LocalDateTime.now());
-        return log;
     }
 
     private String safe(String s) {

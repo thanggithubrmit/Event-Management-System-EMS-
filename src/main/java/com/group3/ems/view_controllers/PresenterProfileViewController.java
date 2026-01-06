@@ -104,12 +104,13 @@ public class PresenterProfileViewController {
     private void loadPresenterImage() {
         if (photoImageView == null) return;
         
-        // Try presenter.webp first, then fallback to default-presenter.png
+        // JavaFX does NOT support WebP format - only BMP, GIF, JPEG, PNG
+        // Use person.jpeg as primary (valid JPEG format), same as PersonProfileViewController
         String[] imagePaths = {
-            "/images/presenter.webp",
-            "images/presenter.webp",
-            "/images/default-presenter.png",
-            "images/default-presenter.png"
+            "/images/person.jpeg",
+            "images/person.jpeg",
+            "/images/default-user.png",
+            "images/default-user.png"
         };
         
         for (String path : imagePaths) {
@@ -127,7 +128,7 @@ public class PresenterProfileViewController {
         }
         
         // Final fallback using ClassLoader
-        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/presenter.webp")) {
+        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/person.jpeg")) {
             if (is != null) {
                 Image img = new Image(is);
                 if (!img.isError()) {
@@ -139,8 +140,8 @@ public class PresenterProfileViewController {
             // Ignore
         }
         
-        // Last resort: default-presenter.png via ClassLoader
-        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-presenter.png")) {
+        // Last resort: default-user.png via ClassLoader
+        try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-user.png")) {
             if (is != null) {
                 photoImageView.setImage(new Image(is));
             }

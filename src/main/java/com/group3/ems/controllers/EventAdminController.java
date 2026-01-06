@@ -21,6 +21,8 @@ import com.group3.ems.services.EventService;
 import com.group3.ems.services.ReportService;
 import com.group3.ems.services.SessionService;
 import com.group3.ems.services.TicketService;
+import com.group3.ems.utils.LocalStorageUtil;
+import com.group3.ems.view_models.reports.EventAdminMvpReportData;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -108,11 +110,15 @@ public class EventAdminController {
                                       java.time.LocalDateTime end,
                                       String venue,
                                       int capacity) {
-        sessionService.updateSessionSchedule(sessionId, start, end, venue, capacity);
+        sessionService.updateSessionSchedule(sessionId, start, end, venue, capacity, getCurrentActorIdOrNull());
     }
 
     public void updateSessionDetails(long sessionId, String title, String description, SessionStatus status) {
-        sessionService.updateSessionDetails(sessionId, title, description, status);
+        sessionService.updateSessionDetails(sessionId, title, description, status, getCurrentActorIdOrNull());
+    }
+
+    public void updateSessionBasePrice(long sessionId, BigDecimal basePrice, long adminPersonId) {
+        sessionService.updateSessionBasePrice(sessionId, basePrice, adminPersonId);
     }
 
     public void deleteSessions(List<Long> sessionIds) {
@@ -120,11 +126,11 @@ public class EventAdminController {
     }
 
     public void assignPresenterToSession(long sessionId, long presenterId) {
-        sessionService.assignPresenterToSession(sessionId, presenterId);
+        sessionService.assignPresenterToSession(sessionId, presenterId, getCurrentActorIdOrNull());
     }
 
     public void removePresenterFromSession(long sessionId, long presenterId) {
-        sessionService.removePresenterFromSession(sessionId, presenterId);
+        sessionService.removePresenterFromSession(sessionId, presenterId, getCurrentActorIdOrNull());
     }
 
     public List<Person> findPresentersForSession(long sessionId) {
@@ -197,6 +203,10 @@ public class EventAdminController {
         return List.of();
     }
 
+    public EventAdminMvpReportData buildMvpReportData(LocalDate from, LocalDate to, Long eventId) {
+        return reportService.buildEventAdminMvp(from, to, eventId);
+    }
+
     public Optional<Person> findPerson(long personId) {
         return personRepository.findById(personId);
     }
@@ -229,7 +239,11 @@ public class EventAdminController {
      * @param setAsPrimary whether to set this as the primary image
      */
     public void uploadEventImage(long eventId, byte[] imageData, String description, boolean setAsPrimary) {
-        eventImageService.uploadImage(eventId, imageData, description, setAsPrimary);
+        eventImageService.uploadImage(eventId, imageData, description, setAsPrimary, getCurrentActorIdOrNull());
+    }
+
+    private Long getCurrentActorIdOrNull() {
+        return LocalStorageUtil.loadCurrentUser().map(LocalStorageUtil.CurrentUserContext::personId).orElse(null);
     }
 
     public record OverviewMetrics(long totalEvents,

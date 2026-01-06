@@ -26,6 +26,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.GridPane;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -41,6 +43,7 @@ public class SessionEditDialog extends Dialog<Session> {
     private final DatePicker endDate = new DatePicker();
     private final TextField endTime = new TextField();
     private final TextField capacity = new TextField();
+    private final TextField basePrice = new TextField();
     private final ComboBox<SessionStatus> status = new ComboBox<>(FXCollections.observableArrayList(SessionStatus.values()));
     private final ObservableList<Person> assignedPresenters = FXCollections.observableArrayList();
     private final ListView<Person> presentersListView = new ListView<>(assignedPresenters);
@@ -70,10 +73,12 @@ public class SessionEditDialog extends Dialog<Session> {
         grid.addRow(5, new Label("End date"), endDate);
         grid.addRow(6, new Label("End time (HH:mm)"), endTime);
         grid.addRow(7, new Label("Capacity"), capacity);
-        grid.addRow(8, new Label("Status"), status);
+        grid.addRow(8, new Label("Base price (STANDARD)"), basePrice);
+        grid.addRow(9, new Label("Status"), status);
 
         VBox contentBox = new VBox(10);
         contentBox.getChildren().add(grid);
+        contentBox.getChildren().add(new Label("Base price for STANDARD tickets. Other ticket types may apply discounts or surcharges."));
 
         if (sessionId != null && controller != null) {
             Label presentersLabel = new Label("Assigned Presenters:");
@@ -112,6 +117,7 @@ public class SessionEditDialog extends Dialog<Session> {
 
         startTime.setPromptText("09:00");
         endTime.setPromptText("10:30");
+        basePrice.setPromptText("0.00");
 
         if (existing != null) {
             title.setText(existing.getTitle());
@@ -126,6 +132,9 @@ public class SessionEditDialog extends Dialog<Session> {
                 endTime.setText(TIME.format(existing.getEndTime().toLocalTime()));
             }
             capacity.setText(String.valueOf(existing.getCapacity()));
+            basePrice.setText(existing.getBasePrice() != null
+                    ? existing.getBasePrice().setScale(2, RoundingMode.HALF_UP).toPlainString()
+                    : "0.00");
             status.getSelectionModel().select(existing.getStatus() != null ? existing.getStatus() : SessionStatus.SCHEDULED);
         } else if (existingVm != null) {
             title.setText(existingVm.getTitle());
@@ -140,8 +149,10 @@ public class SessionEditDialog extends Dialog<Session> {
                 endDate.setValue(existingVm.getEndTime().toLocalDate());
                 endTime.setText(TIME.format(existingVm.getEndTime().toLocalTime()));
             }
+            basePrice.setText("0.00");
         } else {
             status.getSelectionModel().select(SessionStatus.SCHEDULED);
+            basePrice.setText("0.00");
         }
 
         if (sessionId != null && controller != null) {
@@ -184,6 +195,19 @@ public class SessionEditDialog extends Dialog<Session> {
             } catch (Exception ex) {
                 new Alert(Alert.AlertType.WARNING, "Capacity must be a positive number.").showAndWait();
                 evt.consume();
+                return;
+            }
+
+            // Base price validation (>= 0, empty => 0)
+            String bpText = basePrice.getText() != null ? basePrice.getText().trim() : "";
+            if (!bpText.isBlank()) {
+                try {
+                    BigDecimal bp = new BigDecimal(bpText).setScale(2, RoundingMode.HALF_UP);
+                    if (bp.compareTo(BigDecimal.ZERO) < 0) throw new NumberFormatException();
+                } catch (Exception ex) {
+                    new Alert(Alert.AlertType.WARNING, "Base price must be a non-negative number (e.g., 0 or 25.00).").showAndWait();
+                    evt.consume();
+                }
             }
         });
 
@@ -198,6 +222,15 @@ public class SessionEditDialog extends Dialog<Session> {
             s.setStartTime(LocalDateTime.of(startDate.getValue(), stTime));
             s.setEndTime(LocalDateTime.of(endDate.getValue(), enTime));
             s.setCapacity(Integer.parseInt(capacity.getText().trim()));
+            String bpText = basePrice.getText() != null ? basePrice.getText().trim() : "";
+            BigDecimal bp = BigDecimal.ZERO;
+            if (!bpText.isBlank()) {
+                bp = new BigDecimal(bpText);
+            }
+            if (bp.compareTo(BigDecimal.ZERO) < 0) {
+                bp = BigDecimal.ZERO;
+            }
+            s.setBasePrice(bp.setScale(2, RoundingMode.HALF_UP));
             s.setStatus(status.getSelectionModel().getSelectedItem() != null ? status.getSelectionModel().getSelectedItem() : SessionStatus.SCHEDULED);
             return s;
         });

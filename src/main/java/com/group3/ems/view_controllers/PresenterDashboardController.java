@@ -6,7 +6,6 @@ package com.group3.ems.view_controllers;
 
 
 import com.group3.ems.controllers.PresenterController;
-import com.group3.ems.utils.CsvExportUtil;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.view_models.SessionViewModel;
 import javafx.application.Platform;
@@ -341,7 +340,7 @@ public class PresenterDashboardController {
                     });
                 }
 
-                CsvExportUtil.writeCsv(file.toPath(), rows);
+                presenterController.exportActivitySummaryToCsv(file.toPath(), rows, currentUserId);
                 showAlert(Alert.AlertType.INFORMATION, "Success", "Summary exported successfully!");
             } catch (Exception e) {
                 showAlert(Alert.AlertType.ERROR, "Export Failed", e.getMessage());

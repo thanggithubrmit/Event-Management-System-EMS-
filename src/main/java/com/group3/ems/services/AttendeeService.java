@@ -1,8 +1,5 @@
 package com.group3.ems.services;
 
-import com.group3.ems.models.Event;
-import com.group3.ems.models.Person;
-
 /**
  * @author group3
  */
@@ -13,16 +10,22 @@ import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.EventStatus;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
+import com.group3.ems.models.enums.TicketType;
 import com.group3.ems.models.filters.TicketFilter;
 import com.group3.ems.repositories.AttendeeRepository;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.PersonRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.TicketRepository;
+import com.group3.ems.utils.CsvExportUtil;
+import com.group3.ems.utils.AuditActions;
+import com.group3.ems.utils.AuditDetailsBuilder;
 import com.group3.ems.utils.TicketUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -38,20 +41,26 @@ public class AttendeeService {
     private final TicketRepository ticketRepository;
     private final PersonRepository personRepository;
     private final EventRepository eventRepository;
+    private final TicketService ticketService;
+    private final AuditLogService auditLogService;
 
     public AttendeeService(AttendeeRepository attendeeRepository,
             SessionRepository sessionRepository,
             TicketRepository ticketRepository,
             EventRepository eventRepository,
-            PersonRepository personRepository) {
+            PersonRepository personRepository,
+            TicketService ticketService,
+            AuditLogService auditLogService) {
         this.attendeeRepository = Objects.requireNonNull(attendeeRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
         this.eventRepository = Objects.requireNonNull(eventRepository);
         this.personRepository = Objects.requireNonNull(personRepository);
+        this.ticketService = Objects.requireNonNull(ticketService);
+        this.auditLogService = Objects.requireNonNull(auditLogService);
     }
 
-    public void registerForSession(long attendeeId, long sessionId) {
+    public void registerForSession(long attendeeId, long sessionId, TicketType ticketType) {
         // 1. Validate Session exists
         Session session = sessionRepository.findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("Session not found."));
@@ -107,24 +116,72 @@ public class AttendeeService {
                     sessionId);
         }
 
-        // 4. Generate Ticket
-        Ticket ticket = TicketUtils.generateAutoTicket(ticketRepository, attendeeId, sessionId);
+        // 8. Generate Ticket with automatic price calculation (pricing logic is centralized in TicketService)
+        Ticket ticket = new Ticket();
+        ticket.setAttendeeId(attendeeId);
+        ticket.setSessionId(sessionId);
+        TicketType type = ticketType != null ? ticketType : TicketType.STANDARD;
+        ticket.setType(type);
+        ticket.setStatus(TicketStatus.ACTIVE);
+        // If price is not explicitly provided, we calculate it from session.basePrice + ticket type.
+        BigDecimal calculatedPrice = ticketService.calculateTicketPrice(session, type);
+        ticket.setPrice(calculatedPrice);
 
-        // 5. Generate Visual Ticket Image
+        Ticket createdTicket = ticketRepository.createTicket(ticket);
+
+        // Audit: ticket created (include calculated price)
+        auditLogService.logAction(
+                attendeeId,
+                AuditActions.TICKET_CREATED,
+                "TICKET",
+                createdTicket.getId(),
+                Map.of(
+                        "attendeeId", attendeeId,
+                        "sessionId", sessionId,
+                        "ticketType", type.name(),
+                        "price", safeMoney(createdTicket.getPrice())
+                )
+        );
+
+        // Audit: attendee registered session (include price)
+        auditLogService.logAction(
+                attendeeId,
+                AuditActions.ATTENDEE_REGISTER_SESSION,
+                "SESSION",
+                sessionId,
+                AuditDetailsBuilder.forRegistration(
+                        attendeeId,
+                        sessionId,
+                        createdTicket.getId(),
+                        type.name(),
+                        createdTicket.getPrice()
+                )
+        );
+
+        // 9. Generate Visual Ticket Image + PDF (no payment processing)
         try {
-            Optional<Person> attendeeOpt = personRepository.findById(attendeeId);
+            Optional<com.group3.ems.models.Person> attendeeOpt = personRepository.findById(attendeeId);
             eventOpt = eventRepository.findById(session.getEventId());
 
             if (attendeeOpt.isPresent() && eventOpt.isPresent()) {
                 // Generate PNG Image
-                TicketUtils.generateTicketImage(ticket, eventOpt.get(), session, attendeeOpt.get());
+                TicketUtils.generateTicketImage(createdTicket, eventOpt.get(), session, attendeeOpt.get());
                 // Generate PDF
-                TicketUtils.generateTicketPDF(ticket, eventOpt.get(), session, attendeeOpt.get());
+                TicketUtils.generateTicketPDF(createdTicket, eventOpt.get(), session, attendeeOpt.get());
             } else {
                 LOGGER.warn("Could not generate visual/PDF ticket: Missing person or event data.");
             }
         } catch (Exception e) {
             LOGGER.error("Failed to generate ticket files", e);
+        }
+    }
+
+    private String safeMoney(BigDecimal v) {
+        if (v == null) return "0.00";
+        try {
+            return v.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+        } catch (Exception e) {
+            return "0.00";
         }
     }
 
@@ -141,6 +198,18 @@ public class AttendeeService {
             ticketRepository.updateTicketStatus(ticketId, TicketStatus.CANCELLED);
             LOGGER.info("Ticket {} set to CANCELLED.", ticketId);
             TicketUtils.invalidateQr(ticketId);
+            auditLogService.logAction(
+                    ticket.getAttendeeId(),
+                    AuditActions.TICKET_STATUS_CHANGED,
+                    "TICKET",
+                    ticketId,
+                    AuditDetailsBuilder.forUpdate(
+                            List.of("status"),
+                            Map.of("status", TicketStatus.ACTIVE.name()),
+                            Map.of("status", TicketStatus.CANCELLED.name()),
+                            "Attendee cancel"
+                    )
+            );
         } else {
             LOGGER.warn("Ticket {} was already cancelled.", ticketId);
         }
@@ -172,6 +241,17 @@ public class AttendeeService {
             if (ticketToCancel.isPresent()) {
                 ticketRepository.updateTicketStatus(ticketToCancel.get().getId(), TicketStatus.CANCELLED);
                 LOGGER.info("Cancelled registration and ticket for attendee {} session {}", attendeeId, sessionId);
+                auditLogService.logAction(
+                        attendeeId,
+                        AuditActions.ATTENDEE_CANCEL_REGISTRATION,
+                        "SESSION",
+                        sessionId,
+                        Map.of(
+                                "attendeeId", attendeeId,
+                                "sessionId", sessionId,
+                                "ticketId", ticketToCancel.get().getId()
+                        )
+                );
             } else {
                 LOGGER.warn("Schedule removed but no active ticket found for attendee {} session {}", attendeeId,
                         sessionId);
@@ -180,6 +260,40 @@ public class AttendeeService {
         } catch (Exception e) {
             LOGGER.error("Cancellation failed for attendee {} session {}", attendeeId, sessionId, e);
             throw new RuntimeException("Cancellation failed: " + e.getMessage(), e);
+        }
+    }
+
+    public Path exportTicketsToCsv(Path outputFile, List<String[]> rows, long attendeeId) {
+        try {
+            CsvExportUtil.writeCsv(outputFile, rows);
+            int rowCount = Math.max(0, (rows != null ? rows.size() : 0) - 1);
+            auditLogService.logAction(
+                    attendeeId,
+                    AuditActions.EXPORT_TICKETS,
+                    "TICKET",
+                    null,
+                    AuditDetailsBuilder.forExport("TICKETS", Map.of(), rowCount)
+            );
+            return outputFile;
+        } catch (Exception e) {
+            throw new RuntimeException("Export tickets failed", e);
+        }
+    }
+
+    public Path exportScheduleToCsv(Path outputFile, List<String[]> rows, long attendeeId) {
+        try {
+            CsvExportUtil.writeCsv(outputFile, rows);
+            int rowCount = Math.max(0, (rows != null ? rows.size() : 0) - 1);
+            auditLogService.logAction(
+                    attendeeId,
+                    AuditActions.EXPORT_SCHEDULE,
+                    "SCHEDULE",
+                    null,
+                    AuditDetailsBuilder.forExport("SCHEDULE", Map.of(), rowCount)
+            );
+            return outputFile;
+        } catch (Exception e) {
+            throw new RuntimeException("Export schedule failed", e);
         }
     }
 }

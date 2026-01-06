@@ -11,15 +11,21 @@ import com.group3.ems.models.enums.EventType;
 import com.group3.ems.models.filters.EventFilter;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.PresenterViewModel;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.FlowPane;
+import javafx.util.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -56,10 +62,15 @@ public class LandingViewController {
     private Label resultsCountLabel;
     @FXML
     private ComboBox<String> sortComboBox;
+    @FXML
+    private ProgressIndicator loadingIndicator;
 
     private final RootViewController root;
     private final EventControllerAPI eventControllerAPI;
     private final PresenterControllerAPI presenterControllerAPI;
+    
+    // Debounce timer for filter changes
+    private PauseTransition debounceTimer;
 
     public LandingViewController(RootViewController root) {
         this.root = root;
@@ -71,8 +82,14 @@ public class LandingViewController {
     public void initialize() {
         initFilters();
         setupAutoFilterListeners();
+        initDebounceTimer();
         // initListView(); // Removed as we are using FlowPane directly
         loadInitial();
+    }
+    
+    private void initDebounceTimer() {
+        debounceTimer = new PauseTransition(Duration.millis(300));
+        debounceTimer.setOnFinished(e -> applyFiltersAsync());
     }
 
     private void initFilters() {
@@ -94,18 +111,18 @@ public class LandingViewController {
     }
 
     private void setupAutoFilterListeners() {
-        // Auto-filter when event type changes
+        // Auto-filter when event type changes (debounced)
         eventTypeComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            applyFilters();
+            applyFiltersDebounced();
         });
 
-        // Auto-filter when date pickers change
+        // Auto-filter when date pickers change (debounced)
         startDatePicker.valueProperty().addListener((obs, oldVal, newVal) -> {
             // Validate: end date should not be before start date
             if (newVal != null && endDatePicker.getValue() != null && newVal.isAfter(endDatePicker.getValue())) {
                 endDatePicker.setValue(newVal);
             }
-            applyFilters();
+            applyFiltersDebounced();
         });
 
         endDatePicker.valueProperty().addListener((obs, oldVal, newVal) -> {
@@ -113,81 +130,184 @@ public class LandingViewController {
             if (newVal != null && startDatePicker.getValue() != null && newVal.isBefore(startDatePicker.getValue())) {
                 startDatePicker.setValue(newVal);
             }
-            applyFilters();
+            applyFiltersDebounced();
         });
 
-        // Auto-filter when location changes
+        // Auto-filter when location changes (debounced)
         locationComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            applyFilters();
+            applyFiltersDebounced();
         });
 
-        // Auto-filter when availability changes
+        // Auto-filter when availability changes (debounced)
         availabilityComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            applyFilters();
+            applyFiltersDebounced();
         });
 
-        // Auto-sort when sort selection changes
+        // Auto-sort when sort selection changes (debounced)
         sortComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
-            applyFilters();
+            applyFiltersDebounced();
         });
 
-        // Auto-filter on Enter key in search field
+        // Auto-filter on Enter key in search field (immediate, no debounce)
         searchTextField.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER) {
-                applyFilters();
+                applyFiltersAsync();
             }
         });
-
-        // Optional: Auto-filter as user types (debounced - can be added later if needed)
-        // For now, filter on Enter key press
+    }
+    
+    private void applyFiltersDebounced() {
+        if (debounceTimer != null) {
+            debounceTimer.playFromStart();
+        }
     }
 
     private void loadInitial() {
-        List<EventViewModel> events = eventControllerAPI.loadAllPublicEvents().stream()
-                .map(EventViewModel::fromEvent)
-                .collect(Collectors.toList());
+        setLoading(true);
         
-        // Apply sorting
-        events = applySorting(events);
+        // Load events asynchronously
+        Task<List<EventViewModel>> loadEventsTask = new Task<List<EventViewModel>>() {
+            @Override
+            protected List<EventViewModel> call() {
+                try {
+                    LOGGER.debug("Loading all public events...");
+                    return eventControllerAPI.loadAllPublicEvents().stream()
+                            .map(EventViewModel::fromEvent)
+                            .collect(Collectors.toList());
+                } catch (Exception e) {
+                    LOGGER.error("Error loading events", e);
+                    throw new RuntimeException("Failed to load events: " + e.getMessage(), e);
+                }
+            }
+        };
         
-        displayEventsInGrid(events);
-        loadFeaturedPresenters();
+        loadEventsTask.setOnSucceeded(e -> {
+            try {
+                List<EventViewModel> events = loadEventsTask.getValue();
+                // Apply sorting on UI thread
+                events = applySorting(events);
+                displayEventsInGrid(events);
+                // Load presenters after events are displayed
+                loadFeaturedPresenters();
+            } catch (Exception ex) {
+                LOGGER.error("Error processing events", ex);
+                showErrorAlert("Error", "Failed to display events: " + ex.getMessage());
+                setLoading(false);
+            }
+        });
+        
+        loadEventsTask.setOnFailed(e -> {
+            LOGGER.error("Task failed", loadEventsTask.getException());
+            showErrorAlert("Error", "Failed to load events. Please try again.");
+            setLoading(false);
+        });
+        
+        new Thread(loadEventsTask).start();
     }
 
     private void loadFeaturedPresenters() {
-        spotlightPresenterPane.getChildren().clear();
-        List<PresenterViewModel> presenters = presenterControllerAPI.getFeaturedPresenters(6).stream()
-                .map(PresenterViewModel::fromPresenter)
-                .toList();
-        for (PresenterViewModel p : presenters) {
-            try {
-                FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
-                Node card = loader.load();
-                PresenterCardController c = loader.getController();
-                c.setPresenter(p);
-                c.setOnViewProfile(root::showPresenterProfile);
-                spotlightPresenterPane.getChildren().add(card);
-            } catch (Exception e) {
-                LOGGER.error("Failed to load presenter card", e);
+        if (spotlightPresenterPane == null) return;
+        
+        // Load presenters asynchronously
+        Task<List<PresenterViewModel>> loadPresentersTask = new Task<List<PresenterViewModel>>() {
+            @Override
+            protected List<PresenterViewModel> call() {
+                try {
+                    LOGGER.debug("Loading featured presenters...");
+                    return presenterControllerAPI.getFeaturedPresenters(6).stream()
+                            .map(PresenterViewModel::fromPresenter)
+                            .toList();
+                } catch (Exception e) {
+                    LOGGER.error("Error loading presenters", e);
+                    throw new RuntimeException("Failed to load presenters: " + e.getMessage(), e);
+                }
             }
-        }
+        };
+        
+        loadPresentersTask.setOnSucceeded(e -> {
+            try {
+                Platform.runLater(() -> spotlightPresenterPane.getChildren().clear());
+                
+                List<PresenterViewModel> presenters = loadPresentersTask.getValue();
+                
+                // Load cards asynchronously
+                for (PresenterViewModel p : presenters) {
+                    try {
+                        FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
+                        Node card = loader.load();
+                        PresenterCardController c = loader.getController();
+                        c.setPresenter(p);
+                        c.setOnViewProfile(root::showPresenterProfile);
+                        
+                        // Add to pane on UI thread
+                        Platform.runLater(() -> spotlightPresenterPane.getChildren().add(card));
+                    } catch (Exception ex) {
+                        LOGGER.error("Failed to load presenter card", ex);
+                    }
+                }
+                
+                setLoading(false);
+            } catch (Exception ex) {
+                LOGGER.error("Error processing presenters", ex);
+                setLoading(false);
+            }
+        });
+        
+        loadPresentersTask.setOnFailed(e -> {
+            LOGGER.error("Task failed", loadPresentersTask.getException());
+            setLoading(false);
+        });
+        
+        new Thread(loadPresentersTask).start();
     }
 
     @FXML
     private void onSearchClicked() {
-        applyFilters();
+        applyFiltersAsync();
     }
 
-    private void applyFilters() {
+    private void applyFiltersAsync() {
+        setLoading(true);
+        
         EventFilter filter = buildFilter();
-        List<EventViewModel> events = eventControllerAPI.searchPublicEvents(filter).stream()
-                .map(EventViewModel::fromEvent)
-                .collect(Collectors.toList());
         
-        // Apply sorting
-        events = applySorting(events);
+        // Search events asynchronously
+        Task<List<EventViewModel>> searchTask = new Task<List<EventViewModel>>() {
+            @Override
+            protected List<EventViewModel> call() {
+                try {
+                    LOGGER.debug("Searching public events with filter: {}", filter);
+                    return eventControllerAPI.searchPublicEvents(filter).stream()
+                            .map(EventViewModel::fromEvent)
+                            .collect(Collectors.toList());
+                } catch (Exception e) {
+                    LOGGER.error("Error searching events", e);
+                    throw new RuntimeException("Failed to search events: " + e.getMessage(), e);
+                }
+            }
+        };
         
-        displayEventsInGrid(events);
+        searchTask.setOnSucceeded(e -> {
+            try {
+                List<EventViewModel> events = searchTask.getValue();
+                // Apply sorting on UI thread
+                events = applySorting(events);
+                displayEventsInGrid(events);
+                setLoading(false);
+            } catch (Exception ex) {
+                LOGGER.error("Error processing search results", ex);
+                showErrorAlert("Error", "Failed to display search results: " + ex.getMessage());
+                setLoading(false);
+            }
+        });
+        
+        searchTask.setOnFailed(e -> {
+            LOGGER.error("Search task failed", searchTask.getException());
+            showErrorAlert("Error", "Failed to search events. Please try again.");
+            setLoading(false);
+        });
+        
+        new Thread(searchTask).start();
     }
 
     @FXML
@@ -256,8 +376,44 @@ public class LandingViewController {
 
     private void updateCount(int count) {
         if (resultsCountLabel != null) {
-            resultsCountLabel.setText("Showing " + count + " events");
+            Platform.runLater(() -> {
+                resultsCountLabel.setText("Showing " + count + " events");
+            });
         }
+    }
+    
+    private void setLoading(boolean loading) {
+        Platform.runLater(() -> {
+            if (loadingIndicator != null) {
+                loadingIndicator.setVisible(loading);
+                loadingIndicator.setManaged(loading);
+            }
+            
+            // Disable filter controls during loading
+            boolean disable = loading;
+            if (eventTypeComboBox != null) eventTypeComboBox.setDisable(disable);
+            if (startDatePicker != null) startDatePicker.setDisable(disable);
+            if (endDatePicker != null) endDatePicker.setDisable(disable);
+            if (locationComboBox != null) locationComboBox.setDisable(disable);
+            if (availabilityComboBox != null) availabilityComboBox.setDisable(disable);
+            if (sortComboBox != null) sortComboBox.setDisable(disable);
+            if (searchTextField != null) searchTextField.setDisable(disable);
+            
+            // Update results label
+            if (loading && resultsCountLabel != null) {
+                resultsCountLabel.setText("Loading...");
+            }
+        });
+    }
+    
+    private void showErrorAlert(String title, String message) {
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle(title);
+            alert.setHeaderText(null);
+            alert.setContentText(message);
+            alert.showAndWait();
+        });
     }
 
     private List<EventViewModel> applySorting(List<EventViewModel> events) {

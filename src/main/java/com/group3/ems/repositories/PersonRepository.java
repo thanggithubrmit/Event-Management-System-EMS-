@@ -90,6 +90,68 @@ public class PersonRepository {
         return results;
     }
 
+    public List<Person> findByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        // Use ANY(?) for efficient batching in PostgreSQL
+        String sql = """
+                SELECT id, full_name, date_of_birth, email, phone, username, password_hash, role
+                FROM persons
+                WHERE id = ANY (?)
+                """;
+        List<Person> results = new ArrayList<>();
+        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+            java.sql.Array arr = getConnection().createArrayOf("bigint", ids.toArray());
+            ps.setArray(1, arr);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    results.add(mapPerson(rs));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to load persons by ids {}", ids, e);
+        }
+        return results;
+    }
+
+    /**
+     * Search persons by keyword in full_name / username / email (case-insensitive).
+     * Used by audit log filters to resolve actor keyword -> person ids.
+     */
+    public List<Long> searchPersonIdsByKeyword(String keyword, int limit) {
+        String q = keyword != null ? keyword.trim() : "";
+        if (q.isBlank()) {
+            return List.of();
+        }
+        int lim = limit > 0 ? limit : 50;
+        String pattern = "%" + q.toLowerCase() + "%";
+        String sql = """
+                SELECT id
+                FROM persons
+                WHERE LOWER(COALESCE(full_name,'')) LIKE ?
+                   OR LOWER(COALESCE(username,'')) LIKE ?
+                   OR LOWER(COALESCE(email,'')) LIKE ?
+                ORDER BY id ASC
+                LIMIT ?
+                """;
+        List<Long> ids = new ArrayList<>();
+        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+            ps.setString(1, pattern);
+            ps.setString(2, pattern);
+            ps.setString(3, pattern);
+            ps.setInt(4, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getLong("id"));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to search person ids by keyword {}", keyword, e);
+        }
+        return ids;
+    }
+
     public List<Person> findAllByRole(Role role) {
         if (role == null || role == Role.VISITOR) {
             return List.of();

@@ -10,6 +10,7 @@ import com.group3.ems.models.Person;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.TicketStatus;
+import com.group3.ems.utils.PriceFormatter;
 import com.group3.ems.utils.TicketUtils;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -58,7 +59,7 @@ public class TicketViewController {
 
         attendeeNameLabel.setText(attendee.getFullName() + " (" + attendee.getEmail() + ")");
         ticketTypeLabel.setText("Type: " + ticket.getType());
-        priceLabel.setText("Price: $" + ticket.getPrice());
+        priceLabel.setText("Price: " + PriceFormatter.format(ticket.getPrice()));
 
         statusLabel.setText(ticket.getStatus().name());
         if (ticket.getStatus() == TicketStatus.CANCELLED) {

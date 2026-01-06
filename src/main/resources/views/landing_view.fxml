@@ -52,6 +52,7 @@
 
                         <HBox alignment="CENTER_LEFT" spacing="10">
                             <Label fx:id="resultsCountLabel" text="Showing 0 events" styleClass="subtitle-label"/>
+                            <ProgressIndicator fx:id="loadingIndicator" visible="false" managed="false" prefWidth="16" prefHeight="16"/>
                             <Region HBox.hgrow="ALWAYS"/>
                             <Label text="Sort by:" styleClass="subtitle-label"/>
                             <ComboBox fx:id="sortComboBox" promptText="Sort" prefWidth="140"/>

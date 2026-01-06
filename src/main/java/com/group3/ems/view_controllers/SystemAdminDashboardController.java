@@ -31,7 +31,7 @@ public class SystemAdminDashboardController {
     @FXML private Label totalUsersLabel;
     @FXML private Label totalEventsLabel;
     @FXML private Label totalTicketsLabel;
-    @FXML private Label activeTicketsLabel;
+    @FXML private Label totalSessionsLabel;
     @FXML private Label attendeesCountLabel;
     @FXML private Label presentersCountLabel;
     @FXML private Label eventAdminsCountLabel;
@@ -41,6 +41,9 @@ public class SystemAdminDashboardController {
     @FXML private Label completedEventsLabel;
     @FXML private Label cancelledEventsLabel;
     @FXML private Button refreshOverviewButton;
+    @FXML private ProgressIndicator overviewLoadingIndicator;
+    @FXML private javafx.scene.chart.PieChart eventsByStatusPieChart;
+    @FXML private javafx.scene.chart.BarChart<String, Number> usersByRoleBarChart;
     @FXML private TableView<com.group3.ems.models.AuditLog> recentActivityTableView;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, String> recentActivityTimestampCol;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, Long> recentActivityActorCol;
@@ -99,6 +102,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.Session, Long> sessionEventIdCol;
     @FXML private TableColumn<com.group3.ems.models.Session, String> sessionStatusCol;
     @FXML private TableColumn<com.group3.ems.models.Session, Integer> sessionCapacityCol;
+    @FXML private TableColumn<com.group3.ems.models.Session, String> sessionBasePriceCol;
     @FXML private TableColumn<com.group3.ems.models.Session, String> sessionVenueCol;
 
     // Tickets Tab
@@ -139,10 +143,12 @@ public class SystemAdminDashboardController {
     @FXML private TextField auditLogActorField;
     @FXML private ComboBox<String> auditLogEntityTypeComboBox;
     @FXML private ComboBox<String> auditLogActionTypeComboBox;
+    @FXML private TextField auditLogEntityIdField;
     @FXML private Button searchAuditLogsButton;
     @FXML private Button clearAuditLogFiltersButton;
     @FXML private Button refreshAuditLogsButton;
     @FXML private Button exportAuditLogCsvButton;
+    @FXML private ProgressIndicator auditLogLoadingIndicator;
     @FXML private TableView<com.group3.ems.models.AuditLog> auditLogsTableView;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, Long> auditLogIdCol;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, String> auditLogTimestampCol;
@@ -151,6 +157,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.AuditLog, String> auditLogEntityTypeCol;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, Long> auditLogEntityIdCol;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, String> auditLogDetailsCol;
+    @FXML private TableColumn<com.group3.ems.models.AuditLog, Void> auditLogViewCol;
 
     // Global Reports Tab
     @FXML private ComboBox<String> globalReportTypeComboBox;
@@ -207,9 +214,10 @@ public class SystemAdminDashboardController {
         // Initialize tab helpers
         overviewHelper = new SysOverviewTabHelper(
                 controller,
-                totalUsersLabel, totalEventsLabel, totalTicketsLabel, activeTicketsLabel,
+                totalUsersLabel, totalEventsLabel, totalTicketsLabel, totalSessionsLabel,
                 attendeesCountLabel, presentersCountLabel, eventAdminsCountLabel, systemAdminsCountLabel,
                 scheduledEventsLabel, ongoingEventsLabel, completedEventsLabel, cancelledEventsLabel,
+                eventsByStatusPieChart, usersByRoleBarChart, overviewLoadingIndicator,
                 recentActivityTableView, recentActivityTimestampCol, recentActivityActorCol,
                 recentActivityActionCol, recentActivityEntityTypeCol, recentActivityEntityIdCol, recentActivityDetailsCol
         );
@@ -232,7 +240,7 @@ public class SystemAdminDashboardController {
 
         sessionsHelper = new SysSessionsTabHelper(
                 controller,
-                sessionsTableView, sessionIdCol, sessionTitleCol, sessionEventIdCol, sessionStatusCol, sessionCapacityCol, sessionVenueCol,
+                sessionsTableView, sessionIdCol, sessionTitleCol, sessionEventIdCol, sessionStatusCol, sessionCapacityCol, sessionBasePriceCol, sessionVenueCol,
                 sessionSearchField, sessionEventFilterComboBox, sessionStatusFilterComboBox,
                 sessionSearchButton, sessionClearFiltersButton, sessionRefreshButton,
                 sessionCreateButton, sessionEditButton, sessionDeleteButton
@@ -256,10 +264,12 @@ public class SystemAdminDashboardController {
 
         auditHelper = new SysAuditTabHelper(
                 controller,
-                auditLogDateFromPicker, auditLogDateToPicker, auditLogActorField, auditLogEntityTypeComboBox, auditLogActionTypeComboBox,
+                auditLogDateFromPicker, auditLogDateToPicker, auditLogActorField,
+                auditLogEntityTypeComboBox, auditLogActionTypeComboBox, auditLogEntityIdField,
                 auditLogsTableView, auditLogIdCol, auditLogTimestampCol, auditLogActorCol,
                 auditLogActionTypeCol, auditLogEntityTypeCol, auditLogEntityIdCol, auditLogDetailsCol,
-                exportAuditLogCsvButton
+                auditLogViewCol,
+                auditLogLoadingIndicator
         );
 
         reportsHelper = new SysReportsTabHelper(

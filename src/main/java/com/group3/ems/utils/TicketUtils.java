@@ -11,8 +11,6 @@ import com.group3.ems.models.Person;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.TicketStatus;
-import com.group3.ems.models.enums.TicketType;
-import com.group3.ems.repositories.TicketRepository;
 
 import com.itextpdf.io.image.ImageData;
 import com.itextpdf.io.image.ImageDataFactory;
@@ -42,7 +40,6 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -53,28 +50,6 @@ public class TicketUtils {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TicketUtils.class);
     private static final String LOCAL_STORAGE_DIR = "localstorage"; // Folder name
-
-    public static Ticket generateAutoTicket(TicketRepository ticketRepository, long attendeeId, long sessionId) {
-        Ticket ticket = new Ticket();
-        ticket.setAttendeeId(attendeeId);
-        ticket.setSessionId(sessionId);
-        ticket.setType(TicketType.STANDARD);
-        ticket.setPrice(BigDecimal.ZERO);
-        ticket.setStatus(TicketStatus.ACTIVE);
-        try {
-            Ticket createdTicket = ticketRepository.createTicket(ticket);
-            LOGGER.info("Auto-generated ticket ID {} for Attendee {} Session {}", createdTicket.getId(), attendeeId,
-                    sessionId);
-
-            if (createdTicket.getQrCode() != null && createdTicket.getQrCode().getQrCodeData() != null) {
-                saveQrToDisk(createdTicket);
-            }
-            return createdTicket;
-        } catch (Exception e) {
-            LOGGER.error("Failed to auto-generate ticket", e);
-            throw new RuntimeException("Error generating ticket: " + e.getMessage());
-        }
-    }
 
     public static Image generateJavaFXQRCode(Ticket ticket) {
         if (ticket.getQrCode() == null || ticket.getQrCode().getQrCodeData() == null) {
@@ -88,24 +63,6 @@ public class TicketUtils {
         }
 
         return new Image(new ByteArrayInputStream(ticket.getQrCode().getQrCodeData()));
-    }
-
-    private static void saveQrToDisk(Ticket ticket) {
-        try {
-            Path dir = Paths.get(LOCAL_STORAGE_DIR);
-            if (!Files.exists(dir)) {
-                Files.createDirectories(dir);
-            }
-
-            String filename = "ticket_" + ticket.getId() + "_qr.png";
-            Path filePath = dir.resolve(filename);
-
-            Files.write(filePath, ticket.getQrCode().getQrCodeData());
-
-            System.out.println(">>> QR CODE SAVED LOCALLY: " + filePath.toAbsolutePath());
-        } catch (IOException e) {
-            System.err.println("Failed to save QR image locally: " + e.getMessage());
-        }
     }
 
     public static void invalidateQr(long ticketId) {
@@ -264,7 +221,6 @@ public class TicketUtils {
             infoCell.add(new Paragraph("Type: " + ticket.getType()));
             infoCell.add(new Paragraph("Price: $" + ticket.getPrice()));
 
-            String statusColor = (ticket.getStatus() == TicketStatus.ACTIVE) ? "GREEN" : "RED";
             infoCell.add(new Paragraph("Status: " + ticket.getStatus()).setBold().setFontColor(
                     ticket.getStatus() == TicketStatus.ACTIVE ? new DeviceRgb(0, 128, 0) : new DeviceRgb(255, 0, 0)));
 

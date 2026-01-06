@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.ArrayList;
 
 public class SessionRepository {
 
@@ -27,6 +28,17 @@ public class SessionRepository {
 
     public SessionRepository(Connection connection) {
         this.connection = connection;
+    }
+
+    public long countAll() {
+        String sql = "SELECT COUNT(*) FROM sessions";
+        try (PreparedStatement ps = connection.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count sessions", e);
+            return 0L;
+        }
     }
 
     public Session createSession(Session session) {
@@ -99,6 +111,27 @@ public class SessionRepository {
             LOGGER.error("Failed to find session {}", id, e);
         }
         return Optional.empty();
+    }
+
+    public List<Session> findByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        String sql = "SELECT * FROM sessions WHERE id = ANY (?)";
+        List<Session> results = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            java.sql.Array arr = connection.createArrayOf("bigint", ids.toArray());
+            ps.setArray(1, arr);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    results.add(mapSession(rs));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find sessions by ids {}", ids, e);
+            return List.of();
+        }
+        return results;
     }
 
     public List<Session> findAll() {
@@ -270,6 +303,27 @@ public class SessionRepository {
         } catch (SQLException e) {
             LOGGER.error("Failed to update details for session {}", sessionId, e);
             throw new RuntimeException("Could not update session details", e);
+        }
+    }
+
+    public void updateSessionBasePrice(long sessionId, java.math.BigDecimal basePrice) {
+        String sql = """
+                UPDATE sessions
+                   SET base_price = ?,
+                       updated_at = NOW()
+                 WHERE id = ?
+                """;
+        java.math.BigDecimal bp = basePrice != null ? basePrice : java.math.BigDecimal.ZERO;
+        if (bp.compareTo(java.math.BigDecimal.ZERO) < 0) {
+            bp = java.math.BigDecimal.ZERO;
+        }
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setBigDecimal(1, bp);
+            ps.setLong(2, sessionId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to update base price for session {}", sessionId, e);
+            throw new RuntimeException("Could not update session base price", e);
         }
     }
 

@@ -2,6 +2,7 @@ package com.group3.ems.view_controllers;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,8 +15,8 @@ import com.group3.ems.models.Session;
 import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.models.enums.TicketType;
-import com.group3.ems.utils.CsvExportUtil;
 import com.group3.ems.utils.LocalStorageUtil;
+import com.group3.ems.utils.PriceFormatter;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.SessionViewModel;
 import com.group3.ems.view_models.TicketViewModel;
@@ -30,14 +31,18 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
@@ -237,6 +242,20 @@ public class AttendeeDashboardController {
         colTicketType.setCellValueFactory(new PropertyValueFactory<>("type"));
         colTicketStatus.setCellValueFactory(new PropertyValueFactory<>("status"));
         colTicketPrice.setCellValueFactory(new PropertyValueFactory<>("price"));
+        if (colTicketPrice != null) {
+            colTicketPrice.setCellFactory(col -> new TableCell<>() {
+                @Override
+                protected void updateItem(Number item, boolean empty) {
+                    super.updateItem(item, empty);
+                    if (empty || item == null) {
+                        setText(null);
+                    } else {
+                        BigDecimal bd = (item instanceof BigDecimal) ? (BigDecimal) item : new BigDecimal(item.toString());
+                        setText(PriceFormatter.format(bd));
+                    }
+                }
+            });
+        }
         colTicketTime.setCellValueFactory(new PropertyValueFactory<>("sessionTimeRange"));
 
         // History (Reusing SessionViewModel logic)
@@ -397,17 +416,68 @@ public class AttendeeDashboardController {
             return;
         }
 
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Register for " + selected.getTitle() + "?",
-                ButtonType.YES, ButtonType.NO);
-        confirm.showAndWait().ifPresent(response -> {
-            if (response == ButtonType.YES) {
-                try {
-                    attendeeController.registerForSession(currentUserId, selected.getId());
-                    showAlert(Alert.AlertType.INFORMATION, "Success", "Registration successful!");
-                    loadData();
-                } catch (Exception e) {
-                    showAlert(Alert.AlertType.ERROR, "Registration Failed", e.getMessage());
-                }
+        if (attendeeController == null) {
+            showAlert(Alert.AlertType.ERROR, "Error", "Controller not available.");
+            return;
+        }
+
+        Optional<Session> sessionOpt = attendeeController.getSessionById(selected.getId());
+        if (sessionOpt.isEmpty()) {
+            showAlert(Alert.AlertType.ERROR, "Error", "Session not found.");
+            return;
+        }
+        Session session = sessionOpt.get();
+        BigDecimal basePrice = session.getBasePrice() != null ? session.getBasePrice() : BigDecimal.ZERO;
+
+        // Registration confirmation dialog (shows base price + calculated final price before registering)
+        Dialog<TicketType> dialog = new Dialog<>();
+        dialog.setTitle("Confirm Registration");
+        dialog.setHeaderText("Register for: " + selected.getTitle());
+        dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+
+        Label basePriceLabel = new Label("Base Price: " + PriceFormatter.format(basePrice));
+        ComboBox<TicketType> typeCombo = new ComboBox<>(FXCollections.observableArrayList(TicketType.values()));
+        typeCombo.getSelectionModel().select(TicketType.STANDARD);
+        Label finalPriceLabel = new Label();
+        finalPriceLabel.setText("Final Price: " + PriceFormatter.format(attendeeController.previewTicketPrice(session.getId(), TicketType.STANDARD)));
+
+        typeCombo.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
+            TicketType tt = n != null ? n : TicketType.STANDARD;
+            BigDecimal finalPrice = attendeeController.previewTicketPrice(session.getId(), tt);
+            finalPriceLabel.setText("Final Price: " + PriceFormatter.format(finalPrice));
+        });
+
+        grid.addRow(0, new Label("Base price (STANDARD):"), basePriceLabel);
+        grid.addRow(1, new Label("Ticket Type:"), typeCombo);
+        grid.addRow(2, new Label("Calculated price:"), finalPriceLabel);
+        grid.addRow(3, new Label("Note:"), new Label("No payment is processed. Ticket price is locked at creation."));
+
+        dialog.getDialogPane().setContent(grid);
+
+        Button okBtn = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
+        okBtn.addEventFilter(javafx.event.ActionEvent.ACTION, evt -> {
+            if (typeCombo.getSelectionModel().getSelectedItem() == null) {
+                new Alert(Alert.AlertType.WARNING, "Please select a ticket type.").showAndWait();
+                evt.consume();
+            }
+        });
+
+        dialog.setResultConverter(btn -> {
+            if (btn != ButtonType.OK) return null;
+            return typeCombo.getSelectionModel().getSelectedItem();
+        });
+
+        dialog.showAndWait().ifPresent(selectedType -> {
+            try {
+                attendeeController.registerForSession(currentUserId, session.getId(), selectedType);
+                showAlert(Alert.AlertType.INFORMATION, "Success", "Registration successful!");
+                loadData();
+            } catch (Exception e) {
+                showAlert(Alert.AlertType.ERROR, "Registration Failed", e.getMessage());
             }
         });
     }
@@ -511,8 +581,7 @@ public class AttendeeDashboardController {
                     });
                 }
 
-                // Write using existing CsvExportUtil
-                CsvExportUtil.writeCsv(file.toPath(), data);
+                attendeeController.exportTicketsToCsv(file.toPath(), data, currentUserId);
                 showAlert(Alert.AlertType.INFORMATION, "Success", "Tickets exported successfully!");
             } catch (Exception e) {
                 e.printStackTrace();
@@ -548,7 +617,7 @@ public class AttendeeDashboardController {
                     });
                 }
 
-                CsvExportUtil.writeCsv(file.toPath(), data);
+                attendeeController.exportScheduleToCsv(file.toPath(), data, currentUserId);
                 showAlert(Alert.AlertType.INFORMATION, "Success", "History exported successfully!");
             } catch (Exception e) {
                 e.printStackTrace();

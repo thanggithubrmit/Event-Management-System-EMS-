@@ -2,19 +2,21 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.chart.*?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.group3.ems.view_controllers.SystemAdminDashboardController"
-            styleClass="section-dark">
+            styleClass="root-light"
+            stylesheets="@../css/system-admin.css">
 
     <top>
         <HBox spacing="10" alignment="CENTER_LEFT">
             <padding>
                 <Insets top="14" right="18" bottom="14" left="18"/>
             </padding>
-            <Label text="System Administration" styleClass="hero-title"/>
+            <Label text="System Administration" styleClass="page-title"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="currentRoleLabel" text="System Admin" styleClass="role-badge"/>
         </HBox>
@@ -45,8 +47,8 @@
                                     <Label fx:id="totalTicketsLabel" text="0" styleClass="card-title"/>
                                 </VBox>
                                 <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
-                                    <Label text="Active Tickets" styleClass="section-title"/>
-                                    <Label fx:id="activeTicketsLabel" text="0" styleClass="card-title"/>
+                                    <Label text="Total Sessions" styleClass="section-title"/>
+                                    <Label fx:id="totalSessionsLabel" text="0" styleClass="card-title"/>
                                 </VBox>
                             </HBox>
 
@@ -90,7 +92,22 @@
 
                             <HBox spacing="10">
                                 <Region HBox.hgrow="ALWAYS"/>
+                                <ProgressIndicator fx:id="overviewLoadingIndicator" prefWidth="22" prefHeight="22" visible="false" managed="false"/>
                                 <Button fx:id="refreshOverviewButton" text="Refresh" onAction="#onRefreshOverviewClicked" styleClass="btn-ghost"/>
+                            </HBox>
+
+                            <Separator/>
+
+                            <HBox spacing="12">
+                                <PieChart fx:id="eventsByStatusPieChart" title="Events by Status" prefWidth="420" prefHeight="260"/>
+                                <BarChart fx:id="usersByRoleBarChart" title="Users by Role" legendVisible="false" prefHeight="260" HBox.hgrow="ALWAYS">
+                                    <xAxis>
+                                        <CategoryAxis label="Role"/>
+                                    </xAxis>
+                                    <yAxis>
+                                        <NumberAxis label="Users"/>
+                                    </yAxis>
+                                </BarChart>
                             </HBox>
 
                             <Separator/>
@@ -218,6 +235,7 @@
                                     <TableColumn fx:id="sessionEventIdCol" text="Event ID" prefWidth="100"/>
                                     <TableColumn fx:id="sessionStatusCol" text="Status" prefWidth="120"/>
                                     <TableColumn fx:id="sessionCapacityCol" text="Capacity" prefWidth="100"/>
+                                    <TableColumn fx:id="sessionBasePriceCol" text="Base Price" prefWidth="110"/>
                                     <TableColumn fx:id="sessionVenueCol" text="Venue" prefWidth="200"/>
                                 </columns>
                             </TableView>
@@ -310,12 +328,14 @@
                             <HBox spacing="10">
                                 <DatePicker fx:id="auditLogDateFromPicker" promptText="From"/>
                                 <DatePicker fx:id="auditLogDateToPicker" promptText="To"/>
-                                <TextField fx:id="auditLogActorField" promptText="Actor Person ID" prefWidth="150"/>
-                                <ComboBox fx:id="auditLogEntityTypeComboBox" promptText="Entity Type" prefWidth="150"/>
-                                <ComboBox fx:id="auditLogActionTypeComboBox" promptText="Action Type" prefWidth="150"/>
+                                <TextField fx:id="auditLogActorField" promptText="Actor ID or Name" prefWidth="170"/>
+                                <ComboBox fx:id="auditLogEntityTypeComboBox" promptText="Entity Type" prefWidth="140"/>
+                                <ComboBox fx:id="auditLogActionTypeComboBox" promptText="Action Type" prefWidth="170"/>
+                                <TextField fx:id="auditLogEntityIdField" promptText="Entity ID" prefWidth="110"/>
                                 <Button fx:id="searchAuditLogsButton" text="Search" onAction="#onSearchAuditLogsClicked" styleClass="btn-primary"/>
                                 <Button fx:id="clearAuditLogFiltersButton" text="Clear" onAction="#onClearAuditLogFiltersClicked" styleClass="btn-ghost"/>
                                 <Region HBox.hgrow="ALWAYS"/>
+                                <ProgressIndicator fx:id="auditLogLoadingIndicator" prefWidth="22" prefHeight="22" visible="false" managed="false"/>
                                 <Button fx:id="refreshAuditLogsButton" text="Refresh" onAction="#onRefreshAuditLogsClicked" styleClass="btn-ghost"/>
                                 <Button fx:id="exportAuditLogCsvButton" text="Export CSV" onAction="#onExportAuditLogCsvClicked" styleClass="btn-ghost"/>
                             </HBox>
@@ -329,6 +349,7 @@
                                     <TableColumn fx:id="auditLogEntityTypeCol" text="Entity Type" prefWidth="120"/>
                                     <TableColumn fx:id="auditLogEntityIdCol" text="Entity ID" prefWidth="100"/>
                                     <TableColumn fx:id="auditLogDetailsCol" text="Details" prefWidth="300"/>
+                                    <TableColumn fx:id="auditLogViewCol" text="View" prefWidth="70"/>
                                 </columns>
                             </TableView>
                         </VBox>

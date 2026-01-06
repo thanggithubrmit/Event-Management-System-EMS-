@@ -9,9 +9,11 @@ import com.group3.ems.models.Session;
 import com.group3.ems.models.SessionMaterial;
 import com.group3.ems.models.enums.EventType;
 import com.group3.ems.repositories.PresenterRepository;
-import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.SessionMaterialRepository;
 import com.group3.ems.repositories.SessionRepository;
+import com.group3.ems.utils.AuditActions;
+import com.group3.ems.utils.AuditDetailsBuilder;
+import com.group3.ems.utils.CsvExportUtil;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,17 +34,17 @@ public class PresenterService {
     private static final Logger LOGGER = LoggerFactory.getLogger(PresenterService.class);
     private final PresenterRepository presenterRepository;
     private final SessionRepository sessionRepository;
-    private final PresenterSessionRepository presenterSessionRepository;
     private final SessionMaterialRepository sessionMaterialRepository;
+    private final AuditLogService auditLogService;
 
     public PresenterService(PresenterRepository presenterRepository,
             SessionRepository sessionRepository,
-            PresenterSessionRepository presenterSessionRepository,
-            SessionMaterialRepository sessionMaterialRepository) {
+            SessionMaterialRepository sessionMaterialRepository,
+            AuditLogService auditLogService) {
         this.presenterRepository = Objects.requireNonNull(presenterRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
-        this.presenterSessionRepository = Objects.requireNonNull(presenterSessionRepository);
         this.sessionMaterialRepository = Objects.requireNonNull(sessionMaterialRepository);
+        this.auditLogService = Objects.requireNonNull(auditLogService);
     }
 
     public List<Session> getAssignedSessions(long presenterId) {
@@ -68,8 +70,39 @@ public class PresenterService {
             material.setFileData(fileData);
 
             sessionMaterialRepository.save(material);
+
+            auditLogService.logAction(
+                    presenterId,
+                    AuditActions.SESSION_MATERIAL_UPLOADED,
+                    "SESSION",
+                    sessionId,
+                    Map.of(
+                            "sessionId", sessionId,
+                            "presenterId", presenterId,
+                            "fileName", file.getName(),
+                            "mimeType", mimeType,
+                            "sizeBytes", fileData != null ? fileData.length : 0
+                    )
+            );
         } catch (IOException e) {
             throw new RuntimeException("Error reading file: " + e.getMessage(), e);
+        }
+    }
+
+    public java.nio.file.Path exportActivitySummaryToCsv(java.nio.file.Path outputFile, List<String[]> rows, long presenterId) {
+        try {
+            CsvExportUtil.writeCsv(outputFile, rows);
+            int rowCount = Math.max(0, (rows != null ? rows.size() : 0) - 1);
+            auditLogService.logAction(
+                    presenterId,
+                    AuditActions.EXPORT_REPORT,
+                    "REPORT",
+                    null,
+                    AuditDetailsBuilder.forExport("PRESENTER_ACTIVITY_SUMMARY", Map.of("presenterId", presenterId), rowCount)
+            );
+            return outputFile;
+        } catch (Exception e) {
+            throw new RuntimeException("Export presenter summary failed", e);
         }
     }
 

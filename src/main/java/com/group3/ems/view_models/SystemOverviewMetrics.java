@@ -10,6 +10,7 @@ public record SystemOverviewMetrics(
         long presentersCount,
         long eventAdminsCount,
         long systemAdminsCount,
+        long totalSessions,
         long totalEvents,
         long scheduledEvents,
         long ongoingEvents,

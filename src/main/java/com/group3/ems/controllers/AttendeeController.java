@@ -8,14 +8,13 @@ import com.group3.ems.models.enums.TicketType;
 import com.group3.ems.models.filters.TicketFilter;
 import com.group3.ems.services.AttendeeService;
 import com.group3.ems.services.EventService;
-import com.group3.ems.services.PersonService;
-import com.group3.ems.services.ScheduleService;
 import com.group3.ems.services.SessionService;
 import com.group3.ems.services.TicketService;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.SessionViewModel;
 import com.group3.ems.view_models.TicketViewModel;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,24 +31,25 @@ public class AttendeeController {
     private final TicketService ticketService;
     private final AttendeeService attendeeService;
     private final EventService eventService;
-    private final PersonService personService;
 
     public AttendeeController(SessionService sessionService,
             TicketService ticketService,
             AttendeeService attendeeService,
-            EventService eventService,
-            PersonService personService) {
+            EventService eventService) {
         this.sessionService = Objects.requireNonNull(sessionService);
         this.ticketService = Objects.requireNonNull(ticketService);
         this.attendeeService = Objects.requireNonNull(attendeeService);
         this.eventService = Objects.requireNonNull(eventService);
-        this.personService = Objects.requireNonNull(personService);
     }
 
     // --- Actions ---
 
     public void registerForSession(long attendeeId, long sessionId) {
-        attendeeService.registerForSession(attendeeId, sessionId);
+        attendeeService.registerForSession(attendeeId, sessionId, TicketType.STANDARD);
+    }
+
+    public void registerForSession(long attendeeId, long sessionId, TicketType ticketType) {
+        attendeeService.registerForSession(attendeeId, sessionId, ticketType != null ? ticketType : TicketType.STANDARD);
     }
 
     public void cancelRegistration(long attendeeId, long sessionId) {
@@ -70,6 +70,26 @@ public class AttendeeController {
 
     public Optional<Event> getEventById(long eventId) {
         return eventService.findById(eventId);
+    }
+
+    /**
+     * Preview the final ticket price for a session and a ticket type.
+     * Pricing is centralized in TicketService.
+     */
+    public BigDecimal previewTicketPrice(long sessionId, TicketType ticketType) {
+        Optional<Session> session = sessionService.findById(sessionId);
+        if (session.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        return ticketService.calculateTicketPrice(session.get(), ticketType != null ? ticketType : TicketType.STANDARD);
+    }
+
+    public java.nio.file.Path exportTicketsToCsv(java.nio.file.Path outputFile, java.util.List<String[]> rows, long attendeeId) {
+        return attendeeService.exportTicketsToCsv(outputFile, rows, attendeeId);
+    }
+
+    public java.nio.file.Path exportScheduleToCsv(java.nio.file.Path outputFile, java.util.List<String[]> rows, long attendeeId) {
+        return attendeeService.exportScheduleToCsv(outputFile, rows, attendeeId);
     }
 
     public List<EventViewModel> getAllEvents() {

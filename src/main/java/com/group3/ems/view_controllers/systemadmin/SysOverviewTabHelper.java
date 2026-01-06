@@ -6,12 +6,19 @@ package com.group3.ems.view_controllers.systemadmin;
 
 import com.group3.ems.controllers.SystemAdminController;
 import com.group3.ems.models.AuditLog;
+import com.group3.ems.models.enums.EventStatus;
+import com.group3.ems.models.enums.Role;
 import com.group3.ems.view_models.SystemOverviewMetrics;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.PieChart;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -21,6 +28,7 @@ import org.slf4j.LoggerFactory;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public class SysOverviewTabHelper {
@@ -33,7 +41,7 @@ public class SysOverviewTabHelper {
     private final Label totalUsersLabel;
     private final Label totalEventsLabel;
     private final Label totalTicketsLabel;
-    private final Label activeTicketsLabel;
+    private final Label totalSessionsLabel;
     private final Label attendeesCountLabel;
     private final Label presentersCountLabel;
     private final Label eventAdminsCountLabel;
@@ -42,6 +50,10 @@ public class SysOverviewTabHelper {
     private final Label ongoingEventsLabel;
     private final Label completedEventsLabel;
     private final Label cancelledEventsLabel;
+
+    private final PieChart eventsByStatusPieChart;
+    private final BarChart<String, Number> usersByRoleBarChart;
+    private final ProgressIndicator loadingIndicator;
 
     private final TableView<AuditLog> recentActivityTableView;
     private final TableColumn<AuditLog, String> recentActivityTimestampCol;
@@ -55,7 +67,7 @@ public class SysOverviewTabHelper {
                                 Label totalUsersLabel,
                                 Label totalEventsLabel,
                                 Label totalTicketsLabel,
-                                Label activeTicketsLabel,
+                                Label totalSessionsLabel,
                                 Label attendeesCountLabel,
                                 Label presentersCountLabel,
                                 Label eventAdminsCountLabel,
@@ -64,6 +76,9 @@ public class SysOverviewTabHelper {
                                 Label ongoingEventsLabel,
                                 Label completedEventsLabel,
                                 Label cancelledEventsLabel,
+                                PieChart eventsByStatusPieChart,
+                                BarChart<String, Number> usersByRoleBarChart,
+                                ProgressIndicator loadingIndicator,
                                 TableView<AuditLog> recentActivityTableView,
                                 TableColumn<AuditLog, String> recentActivityTimestampCol,
                                 TableColumn<AuditLog, Long> recentActivityActorCol,
@@ -75,7 +90,7 @@ public class SysOverviewTabHelper {
         this.totalUsersLabel = totalUsersLabel;
         this.totalEventsLabel = totalEventsLabel;
         this.totalTicketsLabel = totalTicketsLabel;
-        this.activeTicketsLabel = activeTicketsLabel;
+        this.totalSessionsLabel = totalSessionsLabel;
         this.attendeesCountLabel = attendeesCountLabel;
         this.presentersCountLabel = presentersCountLabel;
         this.eventAdminsCountLabel = eventAdminsCountLabel;
@@ -84,6 +99,9 @@ public class SysOverviewTabHelper {
         this.ongoingEventsLabel = ongoingEventsLabel;
         this.completedEventsLabel = completedEventsLabel;
         this.cancelledEventsLabel = cancelledEventsLabel;
+        this.eventsByStatusPieChart = eventsByStatusPieChart;
+        this.usersByRoleBarChart = usersByRoleBarChart;
+        this.loadingIndicator = loadingIndicator;
         this.recentActivityTableView = recentActivityTableView;
         this.recentActivityTimestampCol = recentActivityTimestampCol;
         this.recentActivityActorCol = recentActivityActorCol;
@@ -95,6 +113,7 @@ public class SysOverviewTabHelper {
 
     public void init() {
         setupRecentActivityTable();
+        setupCharts();
         // Don't refresh here - will be called async when tab is selected
     }
 
@@ -136,17 +155,21 @@ public class SysOverviewTabHelper {
     public void refreshAsync() {
         if (controller == null) return;
 
+        setLoading(true);
         Task<Void> task = new Task<Void>() {
             @Override
             protected Void call() throws Exception {
                 // DB work happens in background thread
                 SystemOverviewMetrics metrics = controller.getOverviewMetrics();
                 List<AuditLog> recentLogs = controller.getRecentAuditLogs(10);
+                Map<EventStatus, Long> eventsByStatus = controller.getEventCountByStatus();
+                Map<Role, Long> usersByRole = controller.getUserCountByRole();
 
                 // Update UI on JavaFX Application Thread
                 Platform.runLater(() -> {
-                    updateUI(metrics, recentLogs);
+                    updateUI(metrics, recentLogs, eventsByStatus, usersByRole);
                     isLoaded = true;
+                    setLoading(false);
                 });
                 return null;
             }
@@ -155,6 +178,7 @@ public class SysOverviewTabHelper {
             protected void failed() {
                 LOGGER.error("Failed to refresh overview", getException());
                 Platform.runLater(() -> {
+                    setLoading(false);
                     new Alert(Alert.AlertType.ERROR, 
                         "Failed to load overview data: " + getException().getMessage()).showAndWait();
                 });
@@ -170,11 +194,14 @@ public class SysOverviewTabHelper {
         refreshAsync();
     }
 
-    private void updateUI(SystemOverviewMetrics metrics, List<AuditLog> recentLogs) {
+    private void updateUI(SystemOverviewMetrics metrics,
+                          List<AuditLog> recentLogs,
+                          Map<EventStatus, Long> eventsByStatus,
+                          Map<Role, Long> usersByRole) {
         if (totalUsersLabel != null) totalUsersLabel.setText(String.valueOf(metrics.totalUsers()));
         if (totalEventsLabel != null) totalEventsLabel.setText(String.valueOf(metrics.totalEvents()));
         if (totalTicketsLabel != null) totalTicketsLabel.setText(String.valueOf(metrics.totalTickets()));
-        if (activeTicketsLabel != null) activeTicketsLabel.setText(String.valueOf(metrics.activeTickets()));
+        if (totalSessionsLabel != null) totalSessionsLabel.setText(String.valueOf(metrics.totalSessions()));
         if (attendeesCountLabel != null) attendeesCountLabel.setText(String.valueOf(metrics.attendeesCount()));
         if (presentersCountLabel != null) presentersCountLabel.setText(String.valueOf(metrics.presentersCount()));
         if (eventAdminsCountLabel != null) eventAdminsCountLabel.setText(String.valueOf(metrics.eventAdminsCount()));
@@ -184,10 +211,75 @@ public class SysOverviewTabHelper {
         if (completedEventsLabel != null) completedEventsLabel.setText(String.valueOf(metrics.completedEvents()));
         if (cancelledEventsLabel != null) cancelledEventsLabel.setText(String.valueOf(metrics.cancelledEvents()));
 
-        // Load recent activity
+        updateEventsByStatusChart(eventsByStatus);
+        updateUsersByRoleChart(usersByRole);
+
         if (recentActivityTableView != null) {
             recentActivityTableView.setItems(FXCollections.observableArrayList(recentLogs));
         }
+    }
+
+    private void setupCharts() {
+        if (eventsByStatusPieChart != null) {
+            eventsByStatusPieChart.setLegendVisible(true);
+        }
+        if (usersByRoleBarChart != null) {
+            usersByRoleBarChart.setLegendVisible(false);
+        }
+        if (loadingIndicator != null) {
+            loadingIndicator.setVisible(false);
+            loadingIndicator.setManaged(false);
+        }
+    }
+
+    private void updateEventsByStatusChart(Map<EventStatus, Long> map) {
+        if (eventsByStatusPieChart == null) return;
+        eventsByStatusPieChart.getData().clear();
+        if (map == null || map.isEmpty()) return;
+
+        // Fixed order for nicer UX
+        List<EventStatus> order = List.of(EventStatus.SCHEDULED, EventStatus.ONGOING, EventStatus.COMPLETED, EventStatus.CANCELLED);
+        for (EventStatus st : order) {
+            long cnt = map.getOrDefault(st, 0L);
+            if (cnt > 0) {
+                eventsByStatusPieChart.getData().add(new PieChart.Data(st.name(), cnt));
+            }
+        }
+    }
+
+    private void updateUsersByRoleChart(Map<Role, Long> map) {
+        if (usersByRoleBarChart == null) return;
+        usersByRoleBarChart.getData().clear();
+        if (map == null || map.isEmpty()) return;
+
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        List<Role> order = List.of(Role.ATTENDEE, Role.PRESENTER, Role.EVENT_ADMIN, Role.SYSTEM_ADMIN);
+        List<String> categories = new java.util.ArrayList<>();
+        for (Role role : order) {
+            long cnt = map.getOrDefault(role, 0L);
+            series.getData().add(new XYChart.Data<>(role.name(), cnt));
+            categories.add(role.name());
+        }
+        usersByRoleBarChart.getData().add(series);
+
+        // Avoid \"stuck\" tick labels on first render (especially on initial tab open)
+        Platform.runLater(() -> {
+            if (usersByRoleBarChart.getXAxis() instanceof CategoryAxis axis) {
+                axis.setAutoRanging(false);
+                axis.setCategories(FXCollections.observableArrayList(categories));
+                axis.setTickLabelGap(4);
+            }
+            if (usersByRoleBarChart.getScene() != null) {
+                usersByRoleBarChart.applyCss();
+                usersByRoleBarChart.layout();
+            }
+        });
+    }
+
+    private void setLoading(boolean loading) {
+        if (loadingIndicator == null) return;
+        loadingIndicator.setManaged(loading);
+        loadingIndicator.setVisible(loading);
     }
 }
 

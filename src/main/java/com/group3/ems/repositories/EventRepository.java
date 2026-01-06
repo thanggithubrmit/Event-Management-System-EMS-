@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Map;
+import java.util.ArrayList;
 
 public class EventRepository {
 
@@ -44,6 +45,14 @@ public class EventRepository {
                                         double occupancyPercent) {
     }
 
+    public record EventAttendanceAggRow(
+            long eventId,
+            String eventName,
+            long attendeeCount,
+            long totalCapacity
+    ) {
+    }
+
     public EventRepository(Connection connection) {
         this.connection = connection;
     }
@@ -65,6 +74,30 @@ public class EventRepository {
             LOGGER.error("Failed to find event {}", id, e);
         }
         return Optional.empty();
+    }
+
+    public List<Event> findByIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        String sql = """
+                SELECT e.*
+                FROM events e
+                WHERE e.id = ANY (?)
+                """;
+        List<Event> results = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            java.sql.Array arr = connection.createArrayOf("bigint", ids.toArray());
+            ps.setArray(1, arr);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    results.add(mapEvent(rs));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find events by ids {}", ids, e);
+        }
+        return results;
     }
 
     public List<Event> findAll() {
@@ -133,6 +166,64 @@ public class EventRepository {
             LOGGER.error("Failed to count events by status", e);
         }
         return result;
+    }
+
+    /**
+     * Attendance = count of ACTIVE tickets created per event, in optional date range and optional event filter.
+     * Date filters are applied on DATE(q.created_at) where q is the ticket_qr_codes row created when the ticket is created.
+     */
+    public List<EventAttendanceAggRow> findEventAttendance(LocalDate from, LocalDate to, Long eventId) {
+        String sql = """
+                SELECT e.id AS event_id,
+                       e.name AS event_name,
+                       COALESCE(att.attendee_count, 0) AS attendee_count,
+                       COALESCE(cap.total_capacity, 0) AS total_capacity
+                FROM events e
+                LEFT JOIN (
+                    SELECT s.event_id,
+                           COALESCE(SUM(s.capacity), 0) AS total_capacity
+                    FROM sessions s
+                    GROUP BY s.event_id
+                ) cap ON cap.event_id = e.id
+                LEFT JOIN (
+                    SELECT s.event_id,
+                           COUNT(*) AS attendee_count
+                    FROM tickets t
+                    JOIN ticket_qr_codes q ON q.ticket_id = t.id
+                    JOIN sessions s ON s.id = t.session_id
+                    WHERE t.status = 'ACTIVE'::ticket_status
+                      AND (?::date IS NULL OR DATE(q.created_at) >= ?::date)
+                      AND (?::date IS NULL OR DATE(q.created_at) <= ?::date)
+                    GROUP BY s.event_id
+                ) att ON att.event_id = e.id
+                WHERE (?::bigint IS NULL OR e.id = ?::bigint)
+                ORDER BY attendee_count DESC, e.id ASC
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setDate(1, fromDate);
+            ps.setDate(2, fromDate);
+            ps.setDate(3, toDate);
+            ps.setDate(4, toDate);
+            ps.setObject(5, eventId);
+            ps.setObject(6, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                ArrayList<EventAttendanceAggRow> results = new ArrayList<>();
+                while (rs.next()) {
+                    results.add(new EventAttendanceAggRow(
+                            rs.getLong("event_id"),
+                            rs.getString("event_name"),
+                            rs.getLong("attendee_count"),
+                            rs.getLong("total_capacity")
+                    ));
+                }
+                return results;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find event attendance from {} to {} eventId {}", from, to, eventId, e);
+            return List.of();
+        }
     }
 
     public long countUpcoming(LocalDate fromDate) {

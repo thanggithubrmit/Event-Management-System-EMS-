@@ -39,6 +39,10 @@ public class PresenterController {
         presenterService.uploadMaterial(sessionId, presenterId, file);
     }
 
+    public java.nio.file.Path exportActivitySummaryToCsv(java.nio.file.Path outputFile, List<String[]> rows, long presenterId) {
+        return presenterService.exportActivitySummaryToCsv(outputFile, rows, presenterId);
+    }
+
     public Map<String, Integer> getAudienceStats(long presenterId) {
         return presenterService.getAudienceStats(presenterId);
     }

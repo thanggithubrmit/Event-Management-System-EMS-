@@ -1,0 +1,178 @@
+@import url("colors.css");
+
+/* =========================================================
+   Event Admin Dashboard (Light Theme)
+   Brand: Indigo 600 (#4F46E5)
+   ========================================================= */
+
+.root,
+.root-light,
+.section-light {
+    -fx-background-color: -fx-bg-light;
+    -fx-font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-light-body;
+}
+
+.page-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: 900;
+    -fx-text-fill: -fx-text-light-heading;
+}
+
+.section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: 800;
+    -fx-text-fill: -fx-text-light-muted;
+}
+
+.card-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: 900;
+    -fx-text-fill: -fx-text-light-heading;
+}
+
+.subtitle-label {
+    -fx-text-fill: -fx-text-light-muted;
+}
+
+.role-badge {
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+    -fx-padding: 4 12;
+    -fx-background-radius: 999;
+}
+
+.card {
+    -fx-background-color: -fx-surface-light;
+    -fx-background-radius: 12px;
+    -fx-border-color: -fx-border-light;
+    -fx-border-radius: 12px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.06), 12, 0, 0, 3);
+    -fx-padding: 14;
+}
+
+.badge {
+    -fx-background-color: rgba(79, 70, 229, 0.10);
+    -fx-text-fill: -fx-primary;
+    -fx-font-weight: 800;
+    -fx-font-size: 11px;
+    -fx-padding: 4 10;
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-color: rgba(79, 70, 229, 0.25);
+}
+
+/* Buttons */
+.btn-primary {
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: white;
+    -fx-font-weight: 800;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 14;
+    -fx-cursor: hand;
+}
+.btn-primary:hover { -fx-background-color: -fx-primary-hover; }
+
+.btn-ghost {
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(79, 70, 229, 0.45);
+    -fx-text-fill: -fx-primary;
+    -fx-font-weight: 800;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 14;
+    -fx-cursor: hand;
+}
+.btn-ghost:hover {
+    -fx-border-color: rgba(79, 70, 229, 0.70);
+    -fx-background-color: rgba(79, 70, 229, 0.08);
+}
+
+.btn-danger {
+    -fx-background-color: -fx-danger;
+    -fx-text-fill: white;
+    -fx-font-weight: 800;
+    -fx-background-radius: 8px;
+    -fx-padding: 8 14;
+    -fx-cursor: hand;
+}
+.btn-danger:hover { -fx-background-color: -fx-danger-hover; }
+
+.link {
+    -fx-text-fill: -fx-link-light;
+}
+
+/* Tabs */
+.tab-pane .tab-header-area .tab-header-background {
+    -fx-background-color: transparent;
+}
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-padding: 10 16;
+    -fx-cursor: hand;
+}
+.tab-pane .tab:selected {
+    -fx-border-color: -fx-primary;
+}
+.tab-pane .tab-label {
+    -fx-text-fill: -fx-text-light-muted;
+    -fx-font-weight: 800;
+}
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: -fx-primary;
+}
+
+/* Tables */
+.table-view {
+    -fx-background-color: -fx-surface-light;
+    -fx-border-color: -fx-border-light;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+}
+.table-view .column-header-background { -fx-background-color: #F1F5F9; }
+.table-view .column-header .label {
+    -fx-font-weight: 800;
+    -fx-text-fill: -fx-text-light-muted;
+}
+.table-view .table-row-cell:odd { -fx-background-color: #FBFCFE; }
+.table-view .table-row-cell:hover { -fx-background-color: -fx-primary-soft; }
+.table-view .table-row-cell:selected { -fx-background-color: -fx-primary-soft-2; }
+.table-view .table-cell { -fx-text-fill: -fx-text-light-body; }
+
+/* Inputs */
+.text-field,
+.combo-box-base,
+.date-picker {
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-border-color: -fx-border-light;
+    -fx-background-color: -fx-surface-light;
+}
+.text-field:focused,
+.combo-box-base:focused,
+.date-picker:focused {
+    -fx-border-color: -fx-primary;
+}
+
+/* Charts */
+.chart {
+    -fx-background-color: transparent;
+}
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+.chart-title {
+    -fx-text-fill: -fx-text-light-heading;
+    -fx-font-weight: 900;
+}
+.axis-label,
+.axis-tick-label {
+    -fx-text-fill: -fx-text-light-muted;
+}
+
+

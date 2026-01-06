@@ -9,6 +9,7 @@ import com.group3.ems.models.Event;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.utils.LocalStorageUtil;
+import com.group3.ems.utils.PriceFormatter;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
@@ -18,6 +19,8 @@ import javafx.scene.layout.GridPane;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -35,6 +38,7 @@ public class SysSessionsTabHelper {
     private final TableColumn<Session, Long> sessionEventIdCol;
     private final TableColumn<Session, String> sessionStatusCol;
     private final TableColumn<Session, Integer> sessionCapacityCol;
+    private final TableColumn<Session, String> sessionBasePriceCol;
     private final TableColumn<Session, String> sessionVenueCol;
     private final TextField searchField;
     private final ComboBox<Event> eventFilterComboBox;
@@ -53,6 +57,7 @@ public class SysSessionsTabHelper {
                                 TableColumn<Session, Long> sessionEventIdCol,
                                 TableColumn<Session, String> sessionStatusCol,
                                 TableColumn<Session, Integer> sessionCapacityCol,
+                                TableColumn<Session, String> sessionBasePriceCol,
                                 TableColumn<Session, String> sessionVenueCol,
                                 TextField searchField,
                                 ComboBox<Event> eventFilterComboBox,
@@ -70,6 +75,7 @@ public class SysSessionsTabHelper {
         this.sessionEventIdCol = sessionEventIdCol;
         this.sessionStatusCol = sessionStatusCol;
         this.sessionCapacityCol = sessionCapacityCol;
+        this.sessionBasePriceCol = sessionBasePriceCol;
         this.sessionVenueCol = sessionVenueCol;
         this.searchField = searchField;
         this.eventFilterComboBox = eventFilterComboBox;
@@ -116,6 +122,13 @@ public class SysSessionsTabHelper {
         if (sessionCapacityCol != null) {
             sessionCapacityCol.setCellValueFactory(new PropertyValueFactory<>("capacity"));
             sessionCapacityCol.setSortable(true);
+        }
+        if (sessionBasePriceCol != null) {
+            sessionBasePriceCol.setCellValueFactory(c -> {
+                BigDecimal bp = c.getValue().getBasePrice() != null ? c.getValue().getBasePrice() : BigDecimal.ZERO;
+                return new javafx.beans.property.SimpleStringProperty(PriceFormatter.format(bp));
+            });
+            sessionBasePriceCol.setSortable(true);
         }
         if (sessionVenueCol != null) {
             sessionVenueCol.setCellValueFactory(new PropertyValueFactory<>("venue"));
@@ -287,6 +300,8 @@ public class SysSessionsTabHelper {
         endTimeField.setPromptText("HH:mm");
         TextField venueField = new TextField();
         TextField capacityField = new TextField();
+        TextField basePriceField = new TextField("0.00");
+        basePriceField.setPromptText("0.00");
         ComboBox<SessionStatus> statusComboBox = new ComboBox<>(FXCollections.observableArrayList(SessionStatus.values()));
         statusComboBox.getSelectionModel().select(SessionStatus.SCHEDULED);
 
@@ -302,7 +317,9 @@ public class SysSessionsTabHelper {
         grid.addRow(6, new Label("End Time (HH:mm):"), endTimeField);
         grid.addRow(7, new Label("Venue:"), venueField);
         grid.addRow(8, new Label("Capacity:"), capacityField);
-        grid.addRow(9, new Label("Status:"), statusComboBox);
+        grid.addRow(9, new Label("Base Price (STANDARD):"), basePriceField);
+        grid.addRow(10, new Label("Status:"), statusComboBox);
+        grid.addRow(11, new Label("Note:"), new Label("Base price for STANDARD tickets. Other ticket types may apply discounts or surcharges."));
         dialog.getDialogPane().setContent(grid);
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
@@ -322,6 +339,19 @@ public class SysSessionsTabHelper {
             } catch (NumberFormatException ex) {
                 new Alert(Alert.AlertType.WARNING, "Event ID must be a number").showAndWait();
                 e.consume();
+                return;
+            }
+
+            // Base price validation: empty => 0, must be >= 0
+            String bpText = basePriceField.getText() != null ? basePriceField.getText().trim() : "";
+            if (!bpText.isBlank()) {
+                try {
+                    BigDecimal bp = new BigDecimal(bpText).setScale(2, RoundingMode.HALF_UP);
+                    if (bp.compareTo(BigDecimal.ZERO) < 0) throw new NumberFormatException();
+                } catch (Exception ex) {
+                    new Alert(Alert.AlertType.WARNING, "Base price must be a non-negative number (e.g., 0 or 25.00)").showAndWait();
+                    e.consume();
+                }
             }
         });
 
@@ -346,6 +376,15 @@ public class SysSessionsTabHelper {
                 if (!capacityField.getText().trim().isBlank()) {
                     session.setCapacity(Integer.parseInt(capacityField.getText().trim()));
                 }
+                String bpText = basePriceField.getText() != null ? basePriceField.getText().trim() : "";
+                BigDecimal bp = BigDecimal.ZERO;
+                if (!bpText.isBlank()) {
+                    bp = new BigDecimal(bpText);
+                }
+                if (bp.compareTo(BigDecimal.ZERO) < 0) {
+                    bp = BigDecimal.ZERO;
+                }
+                session.setBasePrice(bp.setScale(2, RoundingMode.HALF_UP));
                 session.setStatus(statusComboBox.getValue());
                 controller.createSession(session, getCurrentAdminId());
                 refresh();
@@ -380,6 +419,10 @@ public class SysSessionsTabHelper {
         TextField endTimeField = new TextField(selected.getEndTime() != null ? selected.getEndTime().toLocalTime().toString() : "");
         TextField venueField = new TextField(selected.getVenue());
         TextField capacityField = new TextField(String.valueOf(selected.getCapacity()));
+        TextField basePriceField = new TextField(
+                selected.getBasePrice() != null ? selected.getBasePrice().setScale(2, RoundingMode.HALF_UP).toPlainString() : "0.00"
+        );
+        basePriceField.setPromptText("0.00");
         ComboBox<SessionStatus> statusComboBox = new ComboBox<>(FXCollections.observableArrayList(SessionStatus.values()));
         statusComboBox.getSelectionModel().select(selected.getStatus());
 
@@ -395,7 +438,9 @@ public class SysSessionsTabHelper {
         grid.addRow(6, new Label("End Time (HH:mm):"), endTimeField);
         grid.addRow(7, new Label("Venue:"), venueField);
         grid.addRow(8, new Label("Capacity:"), capacityField);
-        grid.addRow(9, new Label("Status:"), statusComboBox);
+        grid.addRow(9, new Label("Base Price (STANDARD):"), basePriceField);
+        grid.addRow(10, new Label("Status:"), statusComboBox);
+        grid.addRow(11, new Label("Note:"), new Label("Base price for STANDARD tickets. Other ticket types may apply discounts or surcharges."));
         dialog.getDialogPane().setContent(grid);
 
         Button okButton = (Button) dialog.getDialogPane().lookupButton(ButtonType.OK);
@@ -403,6 +448,19 @@ public class SysSessionsTabHelper {
             if (titleField.getText().trim().isBlank()) {
                 new Alert(Alert.AlertType.WARNING, "Title is required").showAndWait();
                 e.consume();
+                return;
+            }
+
+            // Base price validation: empty => 0, must be >= 0
+            String bpText = basePriceField.getText() != null ? basePriceField.getText().trim() : "";
+            if (!bpText.isBlank()) {
+                try {
+                    BigDecimal bp = new BigDecimal(bpText).setScale(2, RoundingMode.HALF_UP);
+                    if (bp.compareTo(BigDecimal.ZERO) < 0) throw new NumberFormatException();
+                } catch (Exception ex) {
+                    new Alert(Alert.AlertType.WARNING, "Base price must be a non-negative number (e.g., 0 or 25.00)").showAndWait();
+                    e.consume();
+                }
             }
         });
 
@@ -426,6 +484,15 @@ public class SysSessionsTabHelper {
                 if (!capacityField.getText().trim().isBlank()) {
                     selected.setCapacity(Integer.parseInt(capacityField.getText().trim()));
                 }
+                String bpText = basePriceField.getText() != null ? basePriceField.getText().trim() : "";
+                BigDecimal bp = BigDecimal.ZERO;
+                if (!bpText.isBlank()) {
+                    bp = new BigDecimal(bpText);
+                }
+                if (bp.compareTo(BigDecimal.ZERO) < 0) {
+                    bp = BigDecimal.ZERO;
+                }
+                selected.setBasePrice(bp.setScale(2, RoundingMode.HALF_UP));
                 selected.setStatus(statusComboBox.getValue());
                 controller.updateSession(selected, getCurrentAdminId());
                 refresh();

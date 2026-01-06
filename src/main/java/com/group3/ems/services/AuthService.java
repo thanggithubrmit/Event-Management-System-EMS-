@@ -6,6 +6,8 @@ package com.group3.ems.services;
 
 import com.group3.ems.models.Person;
 import com.group3.ems.repositories.AuthRepository;
+import com.group3.ems.utils.AuditActions;
+import com.group3.ems.utils.AuditDetailsBuilder;
 import com.group3.ems.utils.LocalStorageUtil;
 
 import java.time.LocalDate;
@@ -15,15 +17,38 @@ import java.util.Optional;
 public class AuthService {
 
     private final AuthRepository authRepository;
+    private final AuditLogService auditLogService;
 
-    public AuthService(AuthRepository authRepository) {
+    public AuthService(AuthRepository authRepository, AuditLogService auditLogService) {
         this.authRepository = Objects.requireNonNull(authRepository);
+        this.auditLogService = Objects.requireNonNull(auditLogService);
     }
 
     public Optional<Person> login(String username, String rawPassword) {
         Optional<Person> personOpt = authRepository.login(username, rawPassword);
-        personOpt.ifPresent(person ->
-                LocalStorageUtil.saveCurrentUser(person.getId(), person.getFullName(), person.getUsername(), person.getRole(), person.getEmail()));
+        if (personOpt.isPresent()) {
+            Person person = personOpt.get();
+            LocalStorageUtil.saveCurrentUser(person.getId(), person.getFullName(), person.getUsername(), person.getRole(), person.getEmail());
+            auditLogService.logAction(
+                    person.getId(),
+                    AuditActions.LOGIN_SUCCESS,
+                    "AUTH",
+                    null,
+                    java.util.Map.of(
+                            "username", username != null ? username : "",
+                            "personId", person.getId(),
+                            "role", person.getRole() != null ? person.getRole().name() : ""
+                    )
+            );
+        } else {
+            auditLogService.logAction(
+                    null,
+                    AuditActions.LOGIN_FAILED,
+                    "AUTH",
+                    null,
+                    AuditDetailsBuilder.forLoginFailed(username, "INVALID_CREDENTIALS")
+            );
+        }
         return personOpt;
     }
 
@@ -37,11 +62,30 @@ public class AuthService {
         validateRegistration(fullName, email, username, rawPassword, role);
         Person person = authRepository.registerAccount(fullName, dob, email, phone, username, rawPassword, role);
         LocalStorageUtil.saveCurrentUser(person.getId(), person.getFullName(), person.getUsername(), person.getRole(), person.getEmail());
+        auditLogService.logAction(
+                person.getId(),
+                AuditActions.PERSON_CREATED,
+                "PERSON",
+                person.getId(),
+                java.util.Map.of(
+                        "createdBy", "SELF_REGISTER",
+                        "role", person.getRole() != null ? person.getRole().name() : "",
+                        "username", person.getUsername() != null ? person.getUsername() : ""
+                )
+        );
         return person;
     }
 
     public void logout() {
+        Long actorId = LocalStorageUtil.loadCurrentUser().map(LocalStorageUtil.CurrentUserContext::personId).orElse(null);
         LocalStorageUtil.clearCurrentUser();
+        auditLogService.logAction(
+                actorId,
+                AuditActions.LOGOUT,
+                "AUTH",
+                null,
+                java.util.Map.of()
+        );
     }
 
     private void validateRegistration(String fullName, String email, String username, String password, String role) {

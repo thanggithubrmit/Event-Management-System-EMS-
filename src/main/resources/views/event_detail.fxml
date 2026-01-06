@@ -49,12 +49,18 @@
                             </Tab>
                             <Tab text="Sessions">
                                 <content>
-                                    <ListView fx:id="sessionsListView" prefHeight="300"/>
+                                    <VBox spacing="10">
+                                        <ProgressIndicator fx:id="sessionsLoadingIndicator" visible="false" managed="false" prefWidth="24" prefHeight="24"/>
+                                        <ListView fx:id="sessionsListView" prefHeight="300" VBox.vgrow="ALWAYS"/>
+                                    </VBox>
                                 </content>
                             </Tab>
                             <Tab text="Presenters">
                                 <content>
-                                    <FlowPane fx:id="presentersPane" hgap="12" vgap="12" prefWrapLength="980"/>
+                                    <VBox spacing="10">
+                                        <ProgressIndicator fx:id="presentersLoadingIndicator" visible="false" managed="false" prefWidth="24" prefHeight="24"/>
+                                        <FlowPane fx:id="presentersPane" hgap="12" vgap="12" prefWrapLength="980" VBox.vgrow="ALWAYS"/>
+                                    </VBox>
                                 </content>
                             </Tab>
                             <Tab text="Venue">

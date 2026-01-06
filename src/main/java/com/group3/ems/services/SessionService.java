@@ -6,7 +6,11 @@ import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.SessionRepository;
+import com.group3.ems.utils.AuditActions;
+import com.group3.ems.utils.AuditDetailsBuilder;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -20,11 +24,16 @@ public class SessionService {
     private final SessionRepository sessionRepository;
     private final PresenterSessionRepository presenterSessionRepository;
     private final EventRepository eventRepository;
+    private final AuditLogService auditLogService;
 
-    public SessionService(SessionRepository sessionRepository, PresenterSessionRepository presenterSessionRepository, EventRepository eventRepository) {
+    public SessionService(SessionRepository sessionRepository,
+                          PresenterSessionRepository presenterSessionRepository,
+                          EventRepository eventRepository,
+                          AuditLogService auditLogService) {
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.presenterSessionRepository = Objects.requireNonNull(presenterSessionRepository);
         this.eventRepository = Objects.requireNonNull(eventRepository);
+        this.auditLogService = Objects.requireNonNull(auditLogService);
     }
 
     public Optional<Session> findById(long id) {
@@ -82,6 +91,10 @@ public class SessionService {
     }
 
     public void assignPresenterToSession(long sessionId, long presenterId) {
+        assignPresenterToSession(sessionId, presenterId, null);
+    }
+
+    public void assignPresenterToSession(long sessionId, long presenterId, Long actorPersonId) {
         Optional<Session> session = sessionRepository.findById(sessionId);
         if (session.isEmpty()) {
             throw new IllegalArgumentException("Session not found: " + sessionId);
@@ -90,10 +103,29 @@ public class SessionService {
             throw new IllegalStateException("Cannot assign presenter to a CANCELLED session");
         }
         presenterSessionRepository.addPresenterToSession(presenterId, sessionId);
+
+        auditLogService.logAction(
+                actorPersonId,
+                AuditActions.PRESENTER_ASSIGNED_TO_SESSION,
+                "SESSION",
+                sessionId,
+                Map.of("sessionId", sessionId, "presenterId", presenterId)
+        );
     }
 
     public void removePresenterFromSession(long sessionId, long presenterId) {
+        removePresenterFromSession(sessionId, presenterId, null);
+    }
+
+    public void removePresenterFromSession(long sessionId, long presenterId, Long actorPersonId) {
         presenterSessionRepository.removePresenterFromSession(presenterId, sessionId);
+        auditLogService.logAction(
+                actorPersonId,
+                AuditActions.PRESENTER_REMOVED_FROM_SESSION,
+                "SESSION",
+                sessionId,
+                Map.of("sessionId", sessionId, "presenterId", presenterId)
+        );
     }
 
     public List<Long> findPresenterIdsBySessionId(long sessionId) {
@@ -103,6 +135,10 @@ public class SessionService {
     }
 
     public void updateSessionSchedule(long sessionId, java.time.LocalDateTime start, java.time.LocalDateTime end, String venue, int capacity) {
+        updateSessionSchedule(sessionId, start, end, venue, capacity, null);
+    }
+
+    public void updateSessionSchedule(long sessionId, java.time.LocalDateTime start, java.time.LocalDateTime end, String venue, int capacity, Long actorPersonId) {
         Optional<Session> session = sessionRepository.findById(sessionId);
         if (session.isEmpty()) {
             throw new IllegalArgumentException("Session not found: " + sessionId);
@@ -110,11 +146,128 @@ public class SessionService {
         if (session.get().getStatus() == SessionStatus.CANCELLED) {
             throw new IllegalStateException("Cannot update schedule of a CANCELLED session");
         }
+        Session before = session.get();
         sessionRepository.updateSessionSchedule(sessionId, start, end, venue, capacity);
+
+        Optional<Session> afterOpt = sessionRepository.findById(sessionId);
+        if (afterOpt.isPresent()) {
+            Session after = afterOpt.get();
+            auditLogService.logAction(
+                    actorPersonId,
+                    AuditActions.SESSION_UPDATED,
+                    "SESSION",
+                    sessionId,
+                    AuditDetailsBuilder.forUpdate(
+                            List.of("startTime", "endTime", "venue", "capacity"),
+                            Map.of(
+                                    "startTime", before.getStartTime(),
+                                    "endTime", before.getEndTime(),
+                                    "venue", before.getVenue(),
+                                    "capacity", before.getCapacity()
+                            ),
+                            Map.of(
+                                    "startTime", after.getStartTime(),
+                                    "endTime", after.getEndTime(),
+                                    "venue", after.getVenue(),
+                                    "capacity", after.getCapacity()
+                            ),
+                            null
+                    )
+            );
+        }
     }
 
     public void updateSessionDetails(long sessionId, String title, String description, com.group3.ems.models.enums.SessionStatus status) {
+        updateSessionDetails(sessionId, title, description, status, null);
+    }
+
+    public void updateSessionDetails(long sessionId, String title, String description, com.group3.ems.models.enums.SessionStatus status, Long actorPersonId) {
+        Optional<Session> beforeOpt = sessionRepository.findById(sessionId);
         sessionRepository.updateSessionDetails(sessionId, title, description, status);
+
+        Optional<Session> afterOpt = sessionRepository.findById(sessionId);
+        if (beforeOpt.isPresent() && afterOpt.isPresent()) {
+            Session before = beforeOpt.get();
+            Session after = afterOpt.get();
+            boolean statusChanged = before.getStatus() != null && after.getStatus() != null && before.getStatus() != after.getStatus();
+            auditLogService.logAction(
+                    actorPersonId,
+                    AuditActions.SESSION_UPDATED,
+                    "SESSION",
+                    sessionId,
+                    AuditDetailsBuilder.forUpdate(
+                            List.of("title", "description", "status"),
+                            Map.of(
+                                    "title", before.getTitle(),
+                                    "description", before.getDescription(),
+                                    "status", before.getStatus() != null ? before.getStatus().name() : null
+                            ),
+                            Map.of(
+                                    "title", after.getTitle(),
+                                    "description", after.getDescription(),
+                                    "status", after.getStatus() != null ? after.getStatus().name() : null
+                            ),
+                            null
+                    )
+            );
+            if (statusChanged) {
+                auditLogService.logAction(
+                        actorPersonId,
+                        AuditActions.SESSION_STATUS_CHANGED,
+                        "SESSION",
+                        sessionId,
+                        AuditDetailsBuilder.forUpdate(
+                                List.of("status"),
+                                Map.of("status", before.getStatus().name()),
+                                Map.of("status", after.getStatus().name()),
+                                null
+                        )
+                );
+            }
+        }
+    }
+
+    /**
+     * Update session base price (NUMERIC(10,2) in DB). This does NOT update existing ticket prices.
+     * Logs SESSION_BASE_PRICE_UPDATED when the base price actually changes.
+     */
+    public void updateSessionBasePrice(long sessionId, BigDecimal basePrice, long actorPersonId) {
+        Optional<Session> sessionOpt = sessionRepository.findById(sessionId);
+        if (sessionOpt.isEmpty()) {
+            throw new IllegalArgumentException("Session not found: " + sessionId);
+        }
+        Session existing = sessionOpt.get();
+        if (existing.getStatus() == SessionStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot update base price of a CANCELLED session");
+        }
+
+        BigDecimal newPrice = normalizeMoney(basePrice);
+        BigDecimal oldPrice = normalizeMoney(existing.getBasePrice());
+
+        // Persist
+        sessionRepository.updateSessionBasePrice(sessionId, newPrice);
+
+        // Audit only if changed
+        if (oldPrice.compareTo(newPrice) != 0) {
+            auditLogService.logAction(
+                    actorPersonId,
+                    AuditActions.SESSION_BASE_PRICE_UPDATED,
+                    "SESSION",
+                    sessionId,
+                    AuditDetailsBuilder.forUpdate(
+                            List.of("basePrice"),
+                            Map.of("basePrice", oldPrice.toPlainString()),
+                            Map.of("basePrice", newPrice.toPlainString()),
+                            null
+                    )
+            );
+        }
+    }
+
+    private BigDecimal normalizeMoney(BigDecimal v) {
+        BigDecimal bd = v != null ? v : BigDecimal.ZERO;
+        if (bd.compareTo(BigDecimal.ZERO) < 0) bd = BigDecimal.ZERO;
+        return bd.setScale(2, RoundingMode.HALF_UP);
     }
 }
 

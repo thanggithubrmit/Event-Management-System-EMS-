@@ -9,17 +9,17 @@ import java.time.LocalDateTime;
 
 public class AuditLog {
     private long id;
-    private long actorPersonId;
+    private Long actorPersonId;
     private String actionType;
     private String entityType;
-    private long entityId;
+    private Long entityId;
     private String details;
     private LocalDateTime createdAt;
 
     public AuditLog() {
     }
 
-    public AuditLog(long id, long actorPersonId, String actionType, String entityType, long entityId, String details,
+    public AuditLog(long id, Long actorPersonId, String actionType, String entityType, Long entityId, String details,
                     LocalDateTime createdAt) {
         this.id = id;
         this.actorPersonId = actorPersonId;
@@ -38,11 +38,11 @@ public class AuditLog {
         this.id = id;
     }
 
-    public long getActorPersonId() {
+    public Long getActorPersonId() {
         return actorPersonId;
     }
 
-    public void setActorPersonId(long actorPersonId) {
+    public void setActorPersonId(Long actorPersonId) {
         this.actorPersonId = actorPersonId;
     }
 
@@ -62,11 +62,11 @@ public class AuditLog {
         this.entityType = entityType;
     }
 
-    public long getEntityId() {
+    public Long getEntityId() {
         return entityId;
     }
 
-    public void setEntityId(long entityId) {
+    public void setEntityId(Long entityId) {
         this.entityId = entityId;
     }
 

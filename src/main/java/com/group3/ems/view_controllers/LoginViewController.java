@@ -119,15 +119,13 @@ public class LoginViewController {
         String fxml = switch (role) {
             case ATTENDEE -> "/views/attendee-dashboard.fxml";
             case PRESENTER -> "/views/presenter-dashboard.fxml";
-            case EVENT_ADMIN -> "/views/event-admin-dashboard.fxml";
-            case SYSTEM_ADMIN -> "/views/system-admin-dashboard.fxml";
+            case EVENT_ADMIN, SYSTEM_ADMIN -> "/views/root.fxml";
             default -> "/views/root.fxml";
         };
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource(fxml));
             loader.setControllerFactory(MainApp.getAppConfig()::createController);
             Scene scene = new Scene(loader.load());
-            scene.getStylesheets().add(getClass().getResource("/css/style.css").toExternalForm());
             Stage stage = (Stage) loginButton.getScene().getWindow();
             stage.setScene(scene);
         } catch (Exception e) {

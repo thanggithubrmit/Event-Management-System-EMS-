@@ -5,7 +5,6 @@ package com.group3.ems.view_controllers.systemadmin;
  */
 
 import com.group3.ems.controllers.SystemAdminController;
-import com.group3.ems.utils.CsvExportUtil;
 import com.group3.ems.view_models.ReportRowViewModel;
 import javafx.collections.FXCollections;
 import javafx.scene.control.Alert;
@@ -118,7 +117,10 @@ public class SysReportsTabHelper {
                 });
             }
             Path filePath = Path.of(file.toURI());
-            CsvExportUtil.writeCsv(filePath, data);
+            Long actorId = com.group3.ems.utils.LocalStorageUtil.loadCurrentUser()
+                    .map(com.group3.ems.utils.LocalStorageUtil.CurrentUserContext::personId)
+                    .orElse(null);
+            controller.exportReportToCsv(data, filePath, actorId, reportType, java.util.Map.of("reportType", reportType));
             new Alert(Alert.AlertType.INFORMATION, 
                     "Report exported successfully to:\n" + filePath.toAbsolutePath()).showAndWait();
         } catch (Exception e) {

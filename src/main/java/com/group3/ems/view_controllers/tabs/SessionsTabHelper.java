@@ -8,6 +8,7 @@ import com.group3.ems.controllers.EventAdminController;
 import com.group3.ems.models.Person;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.enums.SessionStatus;
+import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.view_controllers.dialogs.AssignPresenterDialog;
 import com.group3.ems.view_controllers.dialogs.SessionEditDialog;
 import com.group3.ems.view_controllers.dialogs.TicketGenDialog;
@@ -130,6 +131,8 @@ public class SessionsTabHelper {
         dialog.showAndWait().ifPresent(s -> {
             controller.updateSessionSchedule(sel.getId(), s.getStartTime(), s.getEndTime(), s.getVenue(), s.getCapacity());
             controller.updateSessionDetails(sel.getId(), s.getTitle(), s.getDescription(), s.getStatus());
+            long adminId = LocalStorageUtil.loadCurrentUser().map(LocalStorageUtil.CurrentUserContext::personId).orElse(0L);
+            controller.updateSessionBasePrice(sel.getId(), s.getBasePrice(), adminId);
             loadSessionsForSelectedEventAsync();
         });
     }

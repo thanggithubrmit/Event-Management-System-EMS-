@@ -53,13 +53,17 @@ public class TicketRepository {
                 VALUES (?, ?, ?, ?::ticket_status, ?)
                 """;
         try {
+            if (ticket.getPrice() == null) {
+                // Repository must only persist the final price; pricing logic belongs to the service layer.
+                throw new IllegalArgumentException("Ticket price must be provided (calculated in service layer).");
+            }
             connection.setAutoCommit(false);
             TicketType type = ticket.getType() != null ? ticket.getType() : TicketType.STANDARD;
             TicketStatus status = ticket.getStatus() != null ? ticket.getStatus() : TicketStatus.ACTIVE;
 
             try (PreparedStatement ps = connection.prepareStatement(insertTicket, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, type.name());
-                ps.setBigDecimal(2, ticket.getPrice() != null ? ticket.getPrice() : BigDecimal.ZERO);
+                ps.setBigDecimal(2, ticket.getPrice());
                 ps.setString(3, status.name());
                 ps.setLong(4, ticket.getAttendeeId());
                 ps.setLong(5, ticket.getSessionId());
@@ -363,6 +367,130 @@ public class TicketRepository {
     }
 
     public record RegistrationTrendRow(LocalDate periodDate, long registrationsCount, long uniqueAttendeesCount, long eventsCount) {
+    }
+
+    public record CountByStatusRow(TicketStatus status, long count) {
+    }
+
+    public record CountByTypeRow(TicketType type, long count) {
+    }
+
+    public record RegistrationsPerDayRow(LocalDate day, long registrations) {
+    }
+
+    public List<CountByStatusRow> countByStatus(LocalDate from, LocalDate to, Long eventId) {
+        String sql = """
+                SELECT t.status AS status, COUNT(*) AS cnt
+                FROM tickets t
+                JOIN ticket_qr_codes q ON q.ticket_id = t.id
+                JOIN sessions s ON s.id = t.session_id
+                WHERE (?::bigint IS NULL OR s.event_id = ?::bigint)
+                  AND (?::date IS NULL OR DATE(q.created_at) >= ?::date)
+                  AND (?::date IS NULL OR DATE(q.created_at) <= ?::date)
+                GROUP BY t.status
+                ORDER BY cnt DESC
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int i = 1;
+            ps.setObject(i++, eventId);
+            ps.setObject(i++, eventId);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, toDate);
+            ps.setDate(i, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<CountByStatusRow> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    String statusStr = rs.getString("status");
+                    TicketStatus status = statusStr != null ? TicketStatus.valueOf(statusStr.toUpperCase()) : null;
+                    out.add(new CountByStatusRow(status, rs.getLong("cnt")));
+                }
+                return out;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count tickets by status eventId={} from={} to={}", eventId, from, to, e);
+            return List.of();
+        }
+    }
+
+    public List<CountByTypeRow> countByType(LocalDate from, LocalDate to, Long eventId) {
+        String sql = """
+                SELECT t.ticket_type AS ticket_type, COUNT(*) AS cnt
+                FROM tickets t
+                JOIN ticket_qr_codes q ON q.ticket_id = t.id
+                JOIN sessions s ON s.id = t.session_id
+                WHERE (?::bigint IS NULL OR s.event_id = ?::bigint)
+                  AND (?::date IS NULL OR DATE(q.created_at) >= ?::date)
+                  AND (?::date IS NULL OR DATE(q.created_at) <= ?::date)
+                GROUP BY t.ticket_type
+                ORDER BY cnt DESC
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int i = 1;
+            ps.setObject(i++, eventId);
+            ps.setObject(i++, eventId);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, toDate);
+            ps.setDate(i, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<CountByTypeRow> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    String typeStr = rs.getString("ticket_type");
+                    TicketType type = typeStr != null ? TicketType.valueOf(typeStr.toUpperCase()) : null;
+                    out.add(new CountByTypeRow(type, rs.getLong("cnt")));
+                }
+                return out;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count tickets by type eventId={} from={} to={}", eventId, from, to, e);
+            return List.of();
+        }
+    }
+
+    /**
+     * Registrations trend = count of tickets created per day (bucket on DATE(t.created_at)).
+     */
+    public List<RegistrationsPerDayRow> countRegistrationsPerDay(LocalDate from, LocalDate to, Long eventId) {
+        String sql = """
+                SELECT DATE(q.created_at) AS day, COUNT(*) AS cnt
+                FROM tickets t
+                JOIN ticket_qr_codes q ON q.ticket_id = t.id
+                JOIN sessions s ON s.id = t.session_id
+                WHERE (?::bigint IS NULL OR s.event_id = ?::bigint)
+                  AND (?::date IS NULL OR DATE(q.created_at) >= ?::date)
+                  AND (?::date IS NULL OR DATE(q.created_at) <= ?::date)
+                GROUP BY DATE(q.created_at)
+                ORDER BY day ASC
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int i = 1;
+            ps.setObject(i++, eventId);
+            ps.setObject(i++, eventId);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, toDate);
+            ps.setDate(i, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<RegistrationsPerDayRow> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    java.sql.Date d = rs.getDate("day");
+                    if (d != null) {
+                        out.add(new RegistrationsPerDayRow(d.toLocalDate(), rs.getLong("cnt")));
+                    }
+                }
+                return out;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count registrations per day eventId={} from={} to={}", eventId, from, to, e);
+            return List.of();
+        }
     }
 
     public List<RegistrationTrendRow> findRegistrationTrends(Long eventId, LocalDate from, LocalDate to) {
