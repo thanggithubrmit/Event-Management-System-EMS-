@@ -86,7 +86,6 @@ public class PresenterDashboardController {
             navbarController.refreshUserState();
 
         setupTable();
-
         var user = LocalStorageUtil.loadCurrentUser();
         if (user.isPresent()) {
             this.currentUserId = user.get().personId();
@@ -131,6 +130,8 @@ public class PresenterDashboardController {
                 loadSessionsDataAsync();
             }
         }
+        loadData();
+
     }
 
     private void setupTable() {
@@ -142,7 +143,8 @@ public class PresenterDashboardController {
     }
 
     private void setupTabSelectionListeners() {
-        if (dashboardTabPane == null) return;
+        if (dashboardTabPane == null)
+            return;
 
         // My Sessions tab - load immediately if selected
         Tab sessionsTab = findTabByText("My Sessions");
@@ -166,7 +168,8 @@ public class PresenterDashboardController {
     }
 
     private Tab findTabByText(String text) {
-        if (dashboardTabPane == null) return null;
+        if (dashboardTabPane == null)
+            return null;
         return dashboardTabPane.getTabs().stream()
                 .filter(tab -> text.equals(tab.getText()))
                 .findFirst()
@@ -204,7 +207,7 @@ public class PresenterDashboardController {
                 LOGGER.error("Failed to load sessions data", getException());
                 Platform.runLater(() -> {
                     new Alert(Alert.AlertType.ERROR,
-                        "Failed to load sessions data: " + getException().getMessage()).showAndWait();
+                            "Failed to load sessions data: " + getException().getMessage()).showAndWait();
                 });
             }
         };
@@ -248,16 +251,15 @@ public class PresenterDashboardController {
 
                     if (eventTypePieChart != null) {
                         eventTypePieChart.getData().clear();
-                        typeStats.forEach((type, count) -> 
-                            eventTypePieChart.getData().add(new PieChart.Data(type, count)));
+                        typeStats.forEach(
+                                (type, count) -> eventTypePieChart.getData().add(new PieChart.Data(type, count)));
                     }
 
                     if (engagementLineChart != null) {
                         engagementLineChart.getData().clear();
                         XYChart.Series<String, Number> series = new XYChart.Series<>();
                         series.setName("Attendance");
-                        trends.forEach((date, count) -> 
-                            series.getData().add(new XYChart.Data<>(date, count)));
+                        trends.forEach((date, count) -> series.getData().add(new XYChart.Data<>(date, count)));
                         engagementLineChart.getData().add(series);
                     }
 
@@ -270,7 +272,7 @@ public class PresenterDashboardController {
                 LOGGER.error("Failed to load statistics data", getException());
                 Platform.runLater(() -> {
                     new Alert(Alert.AlertType.ERROR,
-                        "Failed to load statistics data: " + getException().getMessage()).showAndWait();
+                            "Failed to load statistics data: " + getException().getMessage()).showAndWait();
                 });
             }
         };
@@ -278,7 +280,9 @@ public class PresenterDashboardController {
     }
 
     private void loadData() {
-        refreshAsync();
+        loadSessionsDataAsync();
+        loadStatisticsDataAsync();
+
     }
 
     public void refreshAsync() {
