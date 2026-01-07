@@ -21,10 +21,13 @@
 }
 
 .navbar {
-    -fx-background-color: -fx-bg-dark;
-    -fx-padding: 10 16;
+    -fx-background-color: linear-gradient(to bottom, #020617, #020617);
+    -fx-padding: 12 18;
     -fx-alignment: center-left;
-    -fx-border-color: transparent transparent -fx-border-dark transparent;
+    -fx-min-height: 60;
+    -fx-pref-height: 60;
+    -fx-max-height: 60;
+    -fx-border-color: transparent transparent rgba(148,163,184,0.18) transparent;
     -fx-border-width: 1;
 }
 
@@ -252,58 +255,107 @@
     -fx-font-size: 12px;
 }
 
-/* --- Shared classes used by `navbar.fxml` --- */
-.navbar-logo {
-    -fx-font-size: 18px;
-    -fx-font-weight: 800;
-    -fx-text-fill: -fx-text-dark-heading;
+/* --- Navbar (shared component) --- */
+.navbar-brand {
+    -fx-font-size: 21px;
+    -fx-font-weight: 900;
+    -fx-text-fill: #F8FAFC;
     -fx-background-color: transparent;
     -fx-border-color: transparent;
+    -fx-padding: 6 10;
     -fx-cursor: hand;
 }
-.navbar-logo:hover {
-    -fx-text-fill: -fx-text-dark-body;
+.navbar-brand:hover {
+    -fx-text-fill: #FFFFFF;
+    -fx-background-color: rgba(99,102,241,0.12);
+    -fx-background-radius: 18;
 }
 
-.btn-ghost {
+.navbar-link {
     -fx-background-color: transparent;
-    -fx-border-color: rgba(255,255,255,0.30);
-    -fx-text-fill: -fx-text-dark-body;
+    -fx-text-fill: #94A3B8;
     -fx-font-weight: 800;
-    -fx-border-radius: 999;
-    -fx-background-radius: 999;
+    -fx-font-size: 12px;
+    -fx-background-radius: 18;
     -fx-padding: 8 14;
     -fx-cursor: hand;
-    -fx-effect: none;
 }
-.btn-ghost:hover {
-    -fx-border-color: rgba(255,255,255,0.55);
-    -fx-background-color: rgba(255,255,255,0.06);
+.navbar-link:hover {
+    -fx-text-fill: #F8FAFC;
+    -fx-background-color: rgba(99,102,241,0.15);
 }
 
-/* Navbar primary action (match attendee dashboard pill button) */
-.btn-primary {
+.navbar-role-badge {
     -fx-background-color: -fx-primary;
-    -fx-text-fill: -fx-text-dark-heading;
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 11px;
+    -fx-letter-spacing: 0.5px;
+    -fx-padding: 4 10;
     -fx-background-radius: 999;
+}
+
+.navbar-user-menu {
+    -fx-background-color: transparent;
+    -fx-text-fill: #F8FAFC;
+    -fx-font-weight: 800;
+    -fx-background-radius: 18;
+    -fx-padding: 6 10;
+    -fx-cursor: hand;
+}
+.navbar-user-menu:hover {
+    -fx-background-color: rgba(99,102,241,0.15);
+    -fx-background-radius: 18;
+}
+.navbar-user-menu .label { -fx-text-fill: #F8FAFC; }
+.navbar-user-menu .arrow-button { -fx-background-color: transparent; }
+.navbar-user-menu .arrow-button .arrow { -fx-background-color: #CBD5E1; }
+
+/* ===== Navbar User Menu Dropdown (ContextMenu) ===== */
+.navbar-user-menu .context-menu {
+    -fx-background-color: #1E293B; /* slate-800 dark background */
+    -fx-border-color: rgba(148,163,184,0.25);
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4 0;
+}
+
+.navbar-user-menu .context-menu .menu-item {
+    -fx-background-color: transparent;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.navbar-user-menu .context-menu .menu-item .label {
+    -fx-text-fill: #F8FAFC; /* clear white text */
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+}
+
+.navbar-user-menu .context-menu .menu-item:hover {
+    -fx-background-color: rgba(99,102,241,0.20); /* indigo hover */
+}
+
+.navbar-user-menu .context-menu .menu-item:hover .label {
+    -fx-text-fill: #FFFFFF; /* brighter on hover */
+}
+
+.navbar-user-menu .context-menu .separator-menu-item {
+    -fx-padding: 4 0;
+}
+
+.navbar-user-menu .context-menu .separator-menu-item .separator {
+    -fx-background-color: rgba(148,163,184,0.30);
+    -fx-pref-height: 1;
+}
+
+.navbar-cta {
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: #F8FAFC;
+    -fx-font-weight: 900;
+    -fx-background-radius: 18;
     -fx-padding: 8 14;
     -fx-cursor: hand;
 }
-.btn-primary:hover {
-    -fx-background-color: -fx-primary-hover;
-}
-
-.link {
-    -fx-text-fill: -fx-link-dark;
-    -fx-cursor: hand;
-}
-
-.subtitle-label {
-    -fx-text-fill: -fx-text-dark-body;
-}
-
-/* Navbar role label (since navbar.fxml uses `subtitle-label` for role) */
-.navbar .subtitle-label {
-    -fx-text-fill: -fx-text-dark-muted;
-    -fx-font-weight: 800;
-}
+.navbar-cta:hover { -fx-background-color: -fx-primary-hover; }

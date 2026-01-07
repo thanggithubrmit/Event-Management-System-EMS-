@@ -17,6 +17,8 @@ import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.models.enums.TicketType;
 import com.group3.ems.view_models.SystemOverviewMetrics;
+import com.group3.ems.view_models.reports.GlobalReportResult;
+import com.group3.ems.view_models.reports.GlobalReportType;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.PersonRepository;
 import com.group3.ems.repositories.ScheduleRepository;
@@ -24,6 +26,7 @@ import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.TicketRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.AuditDetailsBuilder;
+import com.group3.ems.utils.ValidationUtil;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -31,6 +34,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -45,6 +49,7 @@ public class SystemAdminService {
     private final ScheduleRepository scheduleRepository;
     private final AuditLogService auditLogService;
     private final TicketService ticketService;
+    private static final LocalDate MIN_DOB = LocalDate.of(1900, 1, 1);
 
     public SystemAdminService(PersonRepository personRepository,
                               EventRepository eventRepository,
@@ -84,6 +89,7 @@ public class SystemAdminService {
     }
 
     public void updatePerson(Person person, long adminPersonId) {
+        validatePerson(person);
         if (person.getRole() == Role.VISITOR) {
             throw new IllegalArgumentException("Cannot set VISITOR role in DB");
         }
@@ -118,6 +124,42 @@ public class SystemAdminService {
                         null
                 )
         );
+    }
+
+    private void validatePerson(Person p) {
+        if (p == null) {
+            throw validationFailed("person", "is required");
+        }
+        ValidationUtil.requireLengthBetween("fullName", p.getFullName(), 1, 200);
+
+        LocalDate dob = p.getDob();
+        if (dob != null) {
+            if (dob.isAfter(LocalDate.now())) {
+                throw validationFailed("dateOfBirth", "must not be in the future");
+            }
+            if (dob.isBefore(MIN_DOB)) {
+                throw validationFailed("dateOfBirth", "must be on or after " + MIN_DOB);
+            }
+        }
+
+        String email = ValidationUtil.requireNonBlank("email", p.getEmail());
+        if (!ValidationUtil.isValidEmail(email)) {
+            throw validationFailed("email", "is not valid");
+        }
+
+        String username = ValidationUtil.requireNonBlank("username", p.getUsername());
+        if (!ValidationUtil.isValidUsername(username)) {
+            throw validationFailed("username", "must be 3-50 characters and contain only letters, numbers, or underscore");
+        }
+
+        String phone = p.getPhone() != null ? p.getPhone().trim() : "";
+        if (!phone.isBlank() && !ValidationUtil.isValidPhone(phone)) {
+            throw validationFailed("phone", "is not valid");
+        }
+    }
+
+    private IllegalArgumentException validationFailed(String field, String message) {
+        return new IllegalArgumentException("Validation failed: " + field + " - " + message);
     }
 
     public void deletePerson(long personId, long adminPersonId) {
@@ -686,6 +728,373 @@ public class SystemAdminService {
     public Map<Role, Long> getUserCountByRole() {
         // Reuse existing optimized group-by query (excludes VISITOR)
         return personRepository.countByRoleExcludingVisitor();
+    }
+
+    public GlobalReportResult generateGlobalReport(GlobalReportType reportType,
+                                                   LocalDate fromDate,
+                                                   LocalDate toDate,
+                                                   Map<String, Object> optionalFilters) {
+        GlobalReportType type = Objects.requireNonNull(reportType, "reportType");
+        DateRange range = normalizeRange(fromDate, toDate);
+
+        return switch (type) {
+            case SYSTEM_OVERVIEW_SUMMARY -> buildSystemOverviewSummary(range, optionalFilters);
+            case EVENT_PERFORMANCE -> buildEventPerformance(range, optionalFilters);
+            case TICKET_DISTRIBUTION -> buildTicketDistribution(range, optionalFilters);
+            case USER_ANALYTICS -> buildUserAnalytics(range, optionalFilters);
+            case AUDIT_SUMMARY -> buildAuditSummary(range, optionalFilters);
+        };
+    }
+
+    private GlobalReportResult buildSystemOverviewSummary(DateRange range, Map<String, Object> filters) {
+        Map<Role, Long> usersByRole = personRepository.countByRoleExcludingVisitor();
+        Map<EventStatus, Long> eventsByStatus = eventRepository.countByStatus(range.from(), range.to());
+        Map<EventType, Long> eventsByType = eventRepository.countByType(range.from(), range.to());
+        Map<SessionStatus, Long> sessionsByStatus = sessionRepository.countByStatus(range.from(), range.to());
+
+        List<TicketRepository.CountByStatusRow> ticketsByStatusRows = ticketRepository.countByStatus(range.from(), range.to(), null);
+        List<TicketRepository.CountByTypeRow> ticketsByTypeRows = ticketRepository.countByType(range.from(), range.to(), null);
+
+        long totalUsers = usersByRole.values().stream().mapToLong(Long::longValue).sum();
+        long totalEvents = eventsByStatus.values().stream().mapToLong(Long::longValue).sum();
+        long totalSessions = sessionsByStatus.values().stream().mapToLong(Long::longValue).sum();
+        long totalTickets = ticketsByStatusRows.stream().mapToLong(TicketRepository.CountByStatusRow::count).sum();
+
+        GlobalReportResult.ChartBlock charts = new GlobalReportResult.ChartBlock(
+                "Users by Role",
+                usersByRole.entrySet().stream()
+                        .map(e -> new GlobalReportResult.PieSlice(e.getKey().name(), e.getValue()))
+                        .toList(),
+                "Tickets by Status",
+                ticketsByStatusRows.stream()
+                        .map(r -> new GlobalReportResult.PieSlice(r.status() != null ? r.status().name() : "", r.count()))
+                        .toList(),
+                "Events by Status",
+                eventsByStatus.entrySet().stream()
+                        .map(e -> new GlobalReportResult.CategoryValue(e.getKey().name(), e.getValue()))
+                        .toList(),
+                null,
+                List.of()
+        );
+
+        java.util.ArrayList<GlobalReportResult.SummaryRow> summary = new java.util.ArrayList<>();
+        summary.add(new GlobalReportResult.SummaryRow("Users (Total)", String.valueOf(totalUsers)));
+        for (Role r : Role.values()) {
+            if (r == Role.VISITOR) continue;
+            summary.add(new GlobalReportResult.SummaryRow("Users - " + r.name(), String.valueOf(usersByRole.getOrDefault(r, 0L))));
+        }
+        summary.add(new GlobalReportResult.SummaryRow("Events (Total)", String.valueOf(totalEvents)));
+        for (EventStatus st : EventStatus.values()) {
+            summary.add(new GlobalReportResult.SummaryRow("Events - " + st.name(), String.valueOf(eventsByStatus.getOrDefault(st, 0L))));
+        }
+        for (EventType t : EventType.values()) {
+            summary.add(new GlobalReportResult.SummaryRow("Events (Type) - " + t.name(), String.valueOf(eventsByType.getOrDefault(t, 0L))));
+        }
+        summary.add(new GlobalReportResult.SummaryRow("Sessions (Total)", String.valueOf(totalSessions)));
+        for (SessionStatus st : SessionStatus.values()) {
+            summary.add(new GlobalReportResult.SummaryRow("Sessions - " + st.name(), String.valueOf(sessionsByStatus.getOrDefault(st, 0L))));
+        }
+        summary.add(new GlobalReportResult.SummaryRow("Tickets (Total)", String.valueOf(totalTickets)));
+        for (TicketRepository.CountByStatusRow r : ticketsByStatusRows) {
+            String label = r.status() != null ? r.status().name() : "";
+            summary.add(new GlobalReportResult.SummaryRow("Tickets - " + label, String.valueOf(r.count())));
+        }
+        for (TicketRepository.CountByTypeRow r : ticketsByTypeRows) {
+            String label = r.type() != null ? r.type().name() : "";
+            summary.add(new GlobalReportResult.SummaryRow("Tickets (Type) - " + label, String.valueOf(r.count())));
+        }
+
+        List<Map<String, Object>> detailRows = summary.stream()
+                .map(s -> Map.<String, Object>of("metric", s.metric(), "value", s.value()))
+                .toList();
+
+        return new GlobalReportResult(
+                GlobalReportType.SYSTEM_OVERVIEW_SUMMARY,
+                "System Overview Summary",
+                range.from(),
+                range.to(),
+                List.of(
+                        new GlobalReportResult.KpiItem("Total Users", String.valueOf(totalUsers)),
+                        new GlobalReportResult.KpiItem("Total Events", String.valueOf(totalEvents)),
+                        new GlobalReportResult.KpiItem("Total Sessions", String.valueOf(totalSessions)),
+                        new GlobalReportResult.KpiItem("Total Tickets", String.valueOf(totalTickets))
+                ),
+                summary,
+                charts,
+                List.of(
+                        new GlobalReportResult.ColumnSpec("metric", "Metric"),
+                        new GlobalReportResult.ColumnSpec("value", "Value")
+                ),
+                detailRows
+        );
+    }
+
+    private GlobalReportResult buildEventPerformance(DateRange range, Map<String, Object> filters) {
+        Map<EventStatus, Long> eventsByStatus = eventRepository.countByStatus(range.from(), range.to());
+        Map<EventType, Long> eventsByType = eventRepository.countByType(range.from(), range.to());
+        List<EventRepository.EventPerformanceRow> top = eventRepository.findEventPerformance(range.from(), range.to(), 10);
+
+        long totalAttendance = top.stream().mapToLong(EventRepository.EventPerformanceRow::attendanceCount).sum();
+        long totalCapacity = top.stream().mapToLong(EventRepository.EventPerformanceRow::totalCapacity).sum();
+        double occ = totalCapacity > 0 ? ((double) totalAttendance / (double) totalCapacity) * 100.0 : 0.0;
+
+        GlobalReportResult.ChartBlock charts = new GlobalReportResult.ChartBlock(
+                "Events by Status",
+                eventsByStatus.entrySet().stream()
+                        .map(e -> new GlobalReportResult.PieSlice(e.getKey().name(), e.getValue()))
+                        .toList(),
+                "Events by Type",
+                eventsByType.entrySet().stream()
+                        .map(e -> new GlobalReportResult.PieSlice(e.getKey().name(), e.getValue()))
+                        .toList(),
+                "Top Events by Attendance",
+                top.stream()
+                        .map(r -> new GlobalReportResult.CategoryValue(r.eventName() != null ? r.eventName() : "", r.attendanceCount()))
+                        .toList(),
+                null,
+                List.of()
+        );
+
+        List<Map<String, Object>> detailRows = top.stream().map(r -> {
+            long cap = r.totalCapacity();
+            long att = r.attendanceCount();
+            double occupancy = cap > 0 ? ((double) att / (double) cap) * 100.0 : 0.0;
+            return Map.<String, Object>of(
+                    "eventName", r.eventName(),
+                    "eventType", r.eventType() != null ? r.eventType().name() : "",
+                    "status", r.status() != null ? r.status().name() : "",
+                    "attendance", att,
+                    "capacity", cap,
+                    "occupancyPercent", String.format("%.2f", occupancy)
+            );
+        }).toList();
+
+        java.util.ArrayList<GlobalReportResult.SummaryRow> summary = new java.util.ArrayList<>();
+        summary.add(new GlobalReportResult.SummaryRow("Top events shown", String.valueOf(top.size())));
+        summary.add(new GlobalReportResult.SummaryRow("Total attendance (top events)", String.valueOf(totalAttendance)));
+        summary.add(new GlobalReportResult.SummaryRow("Avg occupancy% (top events)", String.format("%.2f%%", occ)));
+
+        return new GlobalReportResult(
+                GlobalReportType.EVENT_PERFORMANCE,
+                "Event Performance",
+                range.from(),
+                range.to(),
+                List.of(
+                        new GlobalReportResult.KpiItem("Top Events", String.valueOf(top.size())),
+                        new GlobalReportResult.KpiItem("Attendance (Top)", String.valueOf(totalAttendance)),
+                        new GlobalReportResult.KpiItem("Avg Occupancy", String.format("%.2f%%", occ))
+                ),
+                summary,
+                charts,
+                List.of(
+                        new GlobalReportResult.ColumnSpec("eventName", "Event"),
+                        new GlobalReportResult.ColumnSpec("eventType", "Type"),
+                        new GlobalReportResult.ColumnSpec("status", "Status"),
+                        new GlobalReportResult.ColumnSpec("attendance", "Attendance"),
+                        new GlobalReportResult.ColumnSpec("capacity", "Capacity"),
+                        new GlobalReportResult.ColumnSpec("occupancyPercent", "Occupancy %")
+                ),
+                detailRows
+        );
+    }
+
+    private GlobalReportResult buildTicketDistribution(DateRange range, Map<String, Object> filters) {
+        List<TicketRepository.CountByStatusRow> byStatus = ticketRepository.countByStatus(range.from(), range.to(), null);
+        List<TicketRepository.CountByTypeRow> byType = ticketRepository.countByType(range.from(), range.to(), null);
+        List<TicketRepository.RegistrationsPerDayRow> trend = ticketRepository.countRegistrationsPerDay(range.from(), range.to(), null);
+
+        long totalTickets = byStatus.stream().mapToLong(TicketRepository.CountByStatusRow::count).sum();
+        long active = byStatus.stream().filter(r -> r.status() == TicketStatus.ACTIVE).mapToLong(TicketRepository.CountByStatusRow::count).sum();
+        long used = byStatus.stream().filter(r -> r.status() == TicketStatus.USED).mapToLong(TicketRepository.CountByStatusRow::count).sum();
+        long cancelled = byStatus.stream().filter(r -> r.status() == TicketStatus.CANCELLED).mapToLong(TicketRepository.CountByStatusRow::count).sum();
+
+        GlobalReportResult.ChartBlock charts = new GlobalReportResult.ChartBlock(
+                "Tickets by Status",
+                byStatus.stream().map(r -> new GlobalReportResult.PieSlice(r.status() != null ? r.status().name() : "", r.count())).toList(),
+                "Tickets by Type",
+                byType.stream().map(r -> new GlobalReportResult.PieSlice(r.type() != null ? r.type().name() : "", r.count())).toList(),
+                "Tickets by Type",
+                byType.stream().map(r -> new GlobalReportResult.CategoryValue(r.type() != null ? r.type().name() : "", r.count())).toList(),
+                "Ticket Trend (Created per Day)",
+                trend.stream().map(r -> new GlobalReportResult.TrendPoint(r.day(), r.registrations())).toList()
+        );
+
+        java.util.ArrayList<Map<String, Object>> details = new java.util.ArrayList<>();
+        for (TicketRepository.CountByStatusRow r : byStatus) {
+            details.add(Map.of("dimension", "Status", "name", r.status() != null ? r.status().name() : "", "count", r.count()));
+        }
+        for (TicketRepository.CountByTypeRow r : byType) {
+            details.add(Map.of("dimension", "Type", "name", r.type() != null ? r.type().name() : "", "count", r.count()));
+        }
+        if (details.isEmpty()) {
+            details.add(Map.of("dimension", "No data", "name", "", "count", 0));
+        }
+
+        return new GlobalReportResult(
+                GlobalReportType.TICKET_DISTRIBUTION,
+                "Ticket Distribution",
+                range.from(),
+                range.to(),
+                List.of(
+                        new GlobalReportResult.KpiItem("Total Tickets", String.valueOf(totalTickets)),
+                        new GlobalReportResult.KpiItem("Active", String.valueOf(active)),
+                        new GlobalReportResult.KpiItem("Used", String.valueOf(used)),
+                        new GlobalReportResult.KpiItem("Cancelled", String.valueOf(cancelled))
+                ),
+                List.of(
+                        new GlobalReportResult.SummaryRow("Total Tickets", String.valueOf(totalTickets)),
+                        new GlobalReportResult.SummaryRow("Active", String.valueOf(active)),
+                        new GlobalReportResult.SummaryRow("Used", String.valueOf(used)),
+                        new GlobalReportResult.SummaryRow("Cancelled", String.valueOf(cancelled))
+                ),
+                charts,
+                List.of(
+                        new GlobalReportResult.ColumnSpec("dimension", "Dimension"),
+                        new GlobalReportResult.ColumnSpec("name", "Name"),
+                        new GlobalReportResult.ColumnSpec("count", "Count")
+                ),
+                details
+        );
+    }
+
+    private GlobalReportResult buildUserAnalytics(DateRange range, Map<String, Object> filters) {
+        Map<Role, Long> usersByRole = personRepository.countByRoleExcludingVisitor();
+        List<PersonRepository.TopAttendeeRow> topAttendees = personRepository.findTopAttendeesByTicketCount(range.from(), range.to(), 10);
+
+        long totalUsers = usersByRole.values().stream().mapToLong(Long::longValue).sum();
+        long attendees = usersByRole.getOrDefault(Role.ATTENDEE, 0L);
+
+        GlobalReportResult.ChartBlock charts = new GlobalReportResult.ChartBlock(
+                "Users by Role",
+                usersByRole.entrySet().stream().map(e -> new GlobalReportResult.PieSlice(e.getKey().name(), e.getValue())).toList(),
+                null,
+                List.of(),
+                "Top Attendees by Tickets",
+                topAttendees.stream()
+                        .map(r -> new GlobalReportResult.CategoryValue(
+                                (r.fullName() != null && !r.fullName().isBlank()) ? r.fullName() : (r.username() != null ? r.username() : String.valueOf(r.personId())),
+                                r.ticketCount()
+                        ))
+                        .toList(),
+                null,
+                List.of()
+        );
+
+        List<Map<String, Object>> detailRows = topAttendees.stream().map(r -> Map.<String, Object>of(
+                "personId", r.personId(),
+                "fullName", r.fullName() != null ? r.fullName() : "",
+                "username", r.username() != null ? r.username() : "",
+                "email", r.email() != null ? r.email() : "",
+                "ticketCount", r.ticketCount()
+        )).toList();
+
+        return new GlobalReportResult(
+                GlobalReportType.USER_ANALYTICS,
+                "User Analytics",
+                range.from(),
+                range.to(),
+                List.of(
+                        new GlobalReportResult.KpiItem("Total Users", String.valueOf(totalUsers)),
+                        new GlobalReportResult.KpiItem("Attendees", String.valueOf(attendees)),
+                        new GlobalReportResult.KpiItem("Top Attendees", String.valueOf(topAttendees.size()))
+                ),
+                List.of(
+                        new GlobalReportResult.SummaryRow("Total Users", String.valueOf(totalUsers)),
+                        new GlobalReportResult.SummaryRow("Attendees", String.valueOf(attendees)),
+                        new GlobalReportResult.SummaryRow("Top Attendees (shown)", String.valueOf(topAttendees.size()))
+                ),
+                charts,
+                List.of(
+                        new GlobalReportResult.ColumnSpec("personId", "Person ID"),
+                        new GlobalReportResult.ColumnSpec("fullName", "Full Name"),
+                        new GlobalReportResult.ColumnSpec("username", "Username"),
+                        new GlobalReportResult.ColumnSpec("email", "Email"),
+                        new GlobalReportResult.ColumnSpec("ticketCount", "Tickets")
+                ),
+                detailRows
+        );
+    }
+
+    private GlobalReportResult buildAuditSummary(DateRange range, Map<String, Object> filters) {
+        LocalDateTime from = range.from() != null ? range.from().atStartOfDay() : null;
+        LocalDateTime to = range.to() != null ? range.to().plusDays(1).atStartOfDay().minusNanos(1) : null;
+
+        List<com.group3.ems.repositories.AuditLogRepository.CountByStringRow> byAction = auditLogService.countByActionType(from, to, 20);
+        List<com.group3.ems.repositories.AuditLogRepository.CountByStringRow> byEntity = auditLogService.countByEntityType(from, to, 20);
+        List<com.group3.ems.repositories.AuditLogRepository.TopActorRow> topActors = auditLogService.findTopActors(from, to, 10);
+
+        long totalActions = byAction.stream().mapToLong(com.group3.ems.repositories.AuditLogRepository.CountByStringRow::count).sum();
+
+        // Resolve actor names (bounded to top 10)
+        List<Long> actorIds = topActors.stream()
+                .map(com.group3.ems.repositories.AuditLogRepository.TopActorRow::actorPersonId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        Map<Long, String> names = resolvePersonDisplayNamesByIds(actorIds);
+
+        GlobalReportResult.ChartBlock charts = new GlobalReportResult.ChartBlock(
+                "Actions by Type",
+                byAction.stream().map(r -> new GlobalReportResult.PieSlice(r.key() != null ? r.key() : "", r.count())).toList(),
+                "Actions by Entity",
+                byEntity.stream().map(r -> new GlobalReportResult.PieSlice(r.key() != null ? r.key() : "", r.count())).toList(),
+                "Top Actors (by Log Count)",
+                topActors.stream().map(r -> new GlobalReportResult.CategoryValue(
+                        names.getOrDefault(r.actorPersonId(), r.actorPersonId() != null ? ("ID " + r.actorPersonId()) : "Unknown"),
+                        r.count()
+                )).toList(),
+                null,
+                List.of()
+        );
+
+        java.util.ArrayList<Map<String, Object>> detailRows = new java.util.ArrayList<>();
+        for (com.group3.ems.repositories.AuditLogRepository.CountByStringRow r : byAction) {
+            detailRows.add(Map.of("dimension", "ActionType", "name", r.key(), "count", r.count()));
+        }
+        for (com.group3.ems.repositories.AuditLogRepository.CountByStringRow r : byEntity) {
+            detailRows.add(Map.of("dimension", "EntityType", "name", r.key(), "count", r.count()));
+        }
+        for (com.group3.ems.repositories.AuditLogRepository.TopActorRow r : topActors) {
+            String label = names.getOrDefault(r.actorPersonId(), r.actorPersonId() != null ? ("ID " + r.actorPersonId()) : "Unknown");
+            detailRows.add(Map.of("dimension", "Actor", "name", label, "count", r.count()));
+        }
+
+        return new GlobalReportResult(
+                GlobalReportType.AUDIT_SUMMARY,
+                "System Activity (Audit Summary)",
+                range.from(),
+                range.to(),
+                List.of(
+                        new GlobalReportResult.KpiItem("Total Actions", String.valueOf(totalActions)),
+                        new GlobalReportResult.KpiItem("Action Types", String.valueOf(byAction.size())),
+                        new GlobalReportResult.KpiItem("Top Actors", String.valueOf(topActors.size()))
+                ),
+                List.of(
+                        new GlobalReportResult.SummaryRow("Total Actions", String.valueOf(totalActions)),
+                        new GlobalReportResult.SummaryRow("Action types (unique)", String.valueOf(byAction.size())),
+                        new GlobalReportResult.SummaryRow("Entity types (unique)", String.valueOf(byEntity.size()))
+                ),
+                charts,
+                List.of(
+                        new GlobalReportResult.ColumnSpec("dimension", "Dimension"),
+                        new GlobalReportResult.ColumnSpec("name", "Name"),
+                        new GlobalReportResult.ColumnSpec("count", "Count")
+                ),
+                detailRows
+        );
+    }
+
+    private record DateRange(LocalDate from, LocalDate to) {
+    }
+
+    private DateRange normalizeRange(LocalDate from, LocalDate to) {
+        if (from == null || to == null) {
+            // allow open-ended ranges; keep as-is
+            return new DateRange(from, to);
+        }
+        if (from.isAfter(to)) {
+            return new DateRange(to, from);
+        }
+        return new DateRange(from, to);
     }
 
     // ===== Batch name resolution for Audit UI (no heavy joins inside audit queries) =====

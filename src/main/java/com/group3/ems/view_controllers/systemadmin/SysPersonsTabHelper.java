@@ -7,6 +7,9 @@ package com.group3.ems.view_controllers.systemadmin;
 import com.group3.ems.controllers.SystemAdminController;
 import com.group3.ems.models.Person;
 import com.group3.ems.models.enums.Role;
+import com.group3.ems.repositories.CheckConstraintViolationException;
+import com.group3.ems.repositories.ForeignKeyViolationException;
+import com.group3.ems.repositories.UniqueConstraintViolationException;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.utils.ValidationUtil;
 import javafx.application.Platform;
@@ -18,6 +21,7 @@ import javafx.scene.layout.GridPane;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,6 +29,7 @@ import java.util.Optional;
 public class SysPersonsTabHelper {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SysPersonsTabHelper.class);
+    private static final LocalDate MIN_DOB = LocalDate.of(1900, 1, 1);
 
     private final SystemAdminController controller;
     private boolean isLoaded = false;
@@ -262,14 +267,32 @@ public class SysPersonsTabHelper {
                 e.consume();
                 return;
             }
+            LocalDate dob = dobPicker.getValue();
+            if (dob.isAfter(LocalDate.now())) {
+                new Alert(Alert.AlertType.WARNING, "Date of birth cannot be in the future").showAndWait();
+                e.consume();
+                return;
+            }
+            if (dob.isBefore(MIN_DOB)) {
+                new Alert(Alert.AlertType.WARNING, "Date of birth must be on or after " + MIN_DOB).showAndWait();
+                e.consume();
+                return;
+            }
             String email = emailField.getText().trim();
-            if (!email.isBlank() && !ValidationUtil.isValidEmail(email)) {
+            if (email.isBlank() || !ValidationUtil.isValidEmail(email)) {
                 new Alert(Alert.AlertType.WARNING, "Invalid email format").showAndWait();
                 e.consume();
                 return;
             }
-            if (usernameField.getText().trim().isBlank()) {
-                new Alert(Alert.AlertType.WARNING, "Username is required").showAndWait();
+            String username = usernameField.getText().trim();
+            if (!ValidationUtil.isValidUsername(username)) {
+                new Alert(Alert.AlertType.WARNING, "Username must be 3-50 characters and contain only letters, numbers, or underscore").showAndWait();
+                e.consume();
+                return;
+            }
+            String phone = phoneField.getText().trim();
+            if (!phone.isBlank() && !ValidationUtil.isValidPhone(phone)) {
+                new Alert(Alert.AlertType.WARNING, "Invalid phone format").showAndWait();
                 e.consume();
                 return;
             }
@@ -293,7 +316,7 @@ public class SysPersonsTabHelper {
                 refresh();
                 new Alert(Alert.AlertType.INFORMATION, "Person created successfully").showAndWait();
             } catch (Exception ex) {
-                new Alert(Alert.AlertType.ERROR, "Error creating person: " + ex.getMessage()).showAndWait();
+                new Alert(Alert.AlertType.ERROR, "Error creating person: " + friendlyMessage(ex)).showAndWait();
             }
             return null;
         });
@@ -345,10 +368,28 @@ public class SysPersonsTabHelper {
                 e.consume();
                 return;
             }
+            LocalDate dob = dobPicker.getValue();
+            if (dob.isAfter(LocalDate.now())) {
+                new Alert(Alert.AlertType.WARNING, "Date of birth cannot be in the future").showAndWait();
+                e.consume();
+                return;
+            }
+            if (dob.isBefore(MIN_DOB)) {
+                new Alert(Alert.AlertType.WARNING, "Date of birth must be on or after " + MIN_DOB).showAndWait();
+                e.consume();
+                return;
+            }
             String email = emailField.getText().trim();
-            if (!email.isBlank() && !ValidationUtil.isValidEmail(email)) {
+            if (email.isBlank() || !ValidationUtil.isValidEmail(email)) {
                 new Alert(Alert.AlertType.WARNING, "Invalid email format").showAndWait();
                 e.consume();
+                return;
+            }
+            String phone = phoneField.getText().trim();
+            if (!phone.isBlank() && !ValidationUtil.isValidPhone(phone)) {
+                new Alert(Alert.AlertType.WARNING, "Invalid phone format").showAndWait();
+                e.consume();
+                return;
             }
         });
 
@@ -363,7 +404,7 @@ public class SysPersonsTabHelper {
                 refresh();
                 new Alert(Alert.AlertType.INFORMATION, "Person updated successfully").showAndWait();
             } catch (Exception ex) {
-                new Alert(Alert.AlertType.ERROR, "Error updating person: " + ex.getMessage()).showAndWait();
+                new Alert(Alert.AlertType.ERROR, "Error updating person: " + friendlyMessage(ex)).showAndWait();
             }
             return null;
         });
@@ -398,6 +439,24 @@ public class SysPersonsTabHelper {
                 }
             }
         }
+    }
+
+    private String friendlyMessage(Exception e) {
+        if (e == null) return "Operation failed";
+        if (e instanceof UniqueConstraintViolationException u) {
+            String c = u.getConstraintName() != null ? u.getConstraintName().toLowerCase() : "";
+            if (c.contains("username")) return "Username already exists.";
+            if (c.contains("email")) return "Email already exists.";
+            return "Duplicate value already exists.";
+        }
+        if (e instanceof CheckConstraintViolationException) {
+            return "Invalid input value (failed validation rules).";
+        }
+        if (e instanceof ForeignKeyViolationException) {
+            return "Invalid reference (related record not found).";
+        }
+        String msg = e.getMessage();
+        return (msg == null || msg.isBlank()) ? "Operation failed" : msg;
     }
 }
 

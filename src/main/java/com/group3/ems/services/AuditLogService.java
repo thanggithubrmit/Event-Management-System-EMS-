@@ -62,6 +62,18 @@ public class AuditLogService {
         return auditLogRepository.findByFilters(filter, limit, offset);
     }
 
+    public List<AuditLogRepository.CountByStringRow> countByActionType(LocalDateTime from, LocalDateTime to, int limit) {
+        return auditLogRepository.countByActionType(from, to, limit);
+    }
+
+    public List<AuditLogRepository.CountByStringRow> countByEntityType(LocalDateTime from, LocalDateTime to, int limit) {
+        return auditLogRepository.countByEntityType(from, to, limit);
+    }
+
+    public List<AuditLogRepository.TopActorRow> findTopActors(LocalDateTime from, LocalDateTime to, int limit) {
+        return auditLogRepository.findTopActors(from, to, limit);
+    }
+
     /**
      * Minimal JSON serializer for audit JSONB (no extra dependencies).
      * Supports: Map, List/Collection, String, Number, Boolean, null.

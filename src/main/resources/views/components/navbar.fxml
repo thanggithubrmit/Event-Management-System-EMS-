@@ -12,29 +12,35 @@
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.group3.ems.view_controllers.NavbarController"
       spacing="12"
+      alignment="CENTER_LEFT"
       styleClass="navbar">
 
-    <Button text="EventHub" onAction="#onLogoClicked" styleClass="navbar-logo"/>
+    <!-- LEFT: Brand -->
+    <Button text="EventHub"
+            onAction="#onLogoClicked"
+            styleClass="navbar-brand"/>
+
     <Region HBox.hgrow="ALWAYS"/>
 
-    <HBox spacing="8">
-        <Button text="Events" onAction="#onEventsClicked" styleClass="btn-ghost"/>
-        <Button text="Presenters" onAction="#onPresentersClicked" styleClass="btn-ghost"/>
-        <Button text="About" onAction="#onAboutClicked" styleClass="btn-ghost"/>
+    <!-- CENTER: Navigation -->
+    <HBox spacing="14" alignment="CENTER" styleClass="navbar-center">
+        <Button text="Events" onAction="#onEventsClicked" styleClass="navbar-link"/>
+        <Button text="Presenters" onAction="#onPresentersClicked" styleClass="navbar-link"/>
+        <Button text="About" onAction="#onAboutClicked" styleClass="navbar-link"/>
     </HBox>
 
     <Region HBox.hgrow="ALWAYS"/>
 
-    <!-- Anonymous (before login) -->
-    <HBox fx:id="anonymousBox" spacing="8">
-        <Button text="Sign In" onAction="#onSignInClicked" styleClass="btn-ghost"/>
-        <Button text="Register" onAction="#onRegisterClicked" styleClass="btn-primary"/>
+    <!-- RIGHT: Anonymous (before login) -->
+    <HBox fx:id="anonymousBox" spacing="10" alignment="CENTER_RIGHT" styleClass="navbar-right">
+        <Button text="Sign In" onAction="#onSignInClicked" styleClass="navbar-link"/>
+        <Button text="Register" onAction="#onRegisterClicked" styleClass="navbar-cta"/>
     </HBox>
 
-    <!-- Authenticated (after login) -->
-    <HBox fx:id="userBox" spacing="8" visible="false" managed="false">
-        <Label fx:id="roleBadgeLabel" text="ROLE" styleClass="subtitle-label"/>
-        <MenuButton fx:id="userMenuButton" text="User" styleClass="btn-ghost">
+    <!-- RIGHT: Authenticated (after login) -->
+    <HBox fx:id="userBox" spacing="10" alignment="CENTER_RIGHT" styleClass="navbar-right" visible="false" managed="false">
+        <Label fx:id="roleBadgeLabel" text="SYSTEM_ADMIN" styleClass="navbar-role-badge"/>
+        <MenuButton fx:id="userMenuButton" text="User" styleClass="navbar-user-menu">
             <items>
                 <MenuItem text="My Profile" onAction="#onMyProfileClicked"/>
                 <MenuItem text="My Dashboard" onAction="#onMyDashboardClicked"/>

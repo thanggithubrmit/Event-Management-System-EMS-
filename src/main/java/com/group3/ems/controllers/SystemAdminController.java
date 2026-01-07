@@ -21,10 +21,14 @@ import com.group3.ems.view_models.ReportViewModel;
 import com.group3.ems.view_models.SystemOverviewMetrics;
 import com.group3.ems.view_models.UserProfileViewModel;
 import com.group3.ems.repositories.AuditLogRepository;
+import com.group3.ems.view_models.reports.GlobalReportResult;
+import com.group3.ems.view_models.reports.GlobalReportType;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -153,6 +157,17 @@ public class SystemAdminController {
                                                 String reportType,
                                                 java.util.Map<String, Object> filters) {
         return systemAdminService.exportReportToCsv(rows, outputFile, actorPersonId, reportType, filters);
+    }
+
+    /**
+     * Single entry point for System Admin Global Reports.
+     * Controller does not run SQL or heavy calculations.
+     */
+    public GlobalReportResult generateReport(GlobalReportType reportType,
+                                            LocalDate fromDate,
+                                            LocalDate toDate,
+                                            Map<String, Object> optionalFilters) {
+        return systemAdminService.generateGlobalReport(reportType, fromDate, toDate, optionalFilters != null ? optionalFilters : Map.of());
     }
 
     public List<Event> findAllEvents() {

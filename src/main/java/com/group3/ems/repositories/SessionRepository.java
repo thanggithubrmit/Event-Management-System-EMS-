@@ -14,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -41,6 +42,40 @@ public class SessionRepository {
         }
     }
 
+    public Map<SessionStatus, Long> countByStatus(LocalDate from, LocalDate to) {
+        String sql = """
+                SELECT status, COUNT(*) AS cnt
+                FROM sessions
+                WHERE (?::date IS NULL OR DATE(start_time) >= ?::date)
+                  AND (?::date IS NULL OR DATE(start_time) <= ?::date)
+                GROUP BY status
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        Map<SessionStatus, Long> result = new java.util.EnumMap<>(SessionStatus.class);
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setDate(1, fromDate);
+            ps.setDate(2, fromDate);
+            ps.setDate(3, toDate);
+            ps.setDate(4, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String statusStr = rs.getString("status");
+                    long cnt = rs.getLong("cnt");
+                    if (statusStr != null) {
+                        try {
+                            result.put(SessionStatus.valueOf(statusStr.toUpperCase()), cnt);
+                        } catch (IllegalArgumentException ignored) {
+                        }
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count sessions by status from={} to={}", from, to, e);
+        }
+        return result;
+    }
+
     public Session createSession(Session session) {
         String sql = """
                 INSERT INTO sessions (event_id, title, description, start_time, end_time, venue, capacity, status, base_price, materials_note)
@@ -57,7 +92,7 @@ public class SessionRepository {
             return session;
         } catch (SQLException e) {
             LOGGER.error("Failed to create session {}", session != null ? session.getTitle() : null, e);
-            throw new RuntimeException("Could not create session", e);
+            throw SqlExceptionMapper.map(e, "Could not create session");
         }
     }
 
@@ -83,7 +118,7 @@ public class SessionRepository {
             return session;
         } catch (SQLException e) {
             LOGGER.error("Failed to update session {}", session != null ? session.getId() : null, e);
-            throw new RuntimeException("Could not update session", e);
+            throw SqlExceptionMapper.map(e, "Could not update session");
         }
     }
 
@@ -94,7 +129,7 @@ public class SessionRepository {
             ps.executeUpdate();
         } catch (SQLException e) {
             LOGGER.error("Failed to cancel session {}", sessionId, e);
-            throw new RuntimeException("Could not cancel session", e);
+            throw SqlExceptionMapper.map(e, "Could not cancel session");
         }
     }
 

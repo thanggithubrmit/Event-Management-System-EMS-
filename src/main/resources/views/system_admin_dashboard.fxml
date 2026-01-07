@@ -28,10 +28,12 @@
                 <!-- Overview Tab -->
                 <Tab fx:id="overviewTab" text="Overview">
                     <content>
-                        <VBox spacing="12">
-                            <padding>
-                                <Insets top="14" right="18" bottom="18" left="18"/>
-                            </padding>
+                        <ScrollPane fitToWidth="true" vbarPolicy="AS_NEEDED" hbarPolicy="NEVER">
+                            <content>
+                                <VBox spacing="12">
+                                    <padding>
+                                        <Insets top="14" right="18" bottom="18" left="18"/>
+                                    </padding>
 
                             <HBox spacing="12">
                                 <VBox spacing="6" styleClass="card" HBox.hgrow="ALWAYS">
@@ -113,7 +115,7 @@
                             <Separator/>
 
                             <Label text="Recent Activity" styleClass="section-title"/>
-                            <TableView fx:id="recentActivityTableView" prefHeight="200">
+                            <TableView fx:id="recentActivityTableView" minHeight="400" prefHeight="500">
                                 <columns>
                                     <TableColumn fx:id="recentActivityTimestampCol" text="Timestamp" prefWidth="180"/>
                                     <TableColumn fx:id="recentActivityActorCol" text="Actor ID" prefWidth="90"/>
@@ -123,7 +125,9 @@
                                     <TableColumn fx:id="recentActivityDetailsCol" text="Details" prefWidth="300"/>
                                 </columns>
                             </TableView>
-                        </VBox>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
                     </content>
                 </Tab>
 
@@ -359,30 +363,92 @@
                 <!-- Global Reports Tab -->
                 <Tab fx:id="globalReportsTab" text="Global Reports">
                     <content>
-                        <VBox spacing="12">
-                            <padding>
-                                <Insets top="14" right="18" bottom="18" left="18"/>
-                            </padding>
+                        <StackPane>
+                            <VBox spacing="12">
+                                <padding>
+                                    <Insets top="14" right="18" bottom="18" left="18"/>
+                                </padding>
 
-                            <HBox spacing="10">
-                                <ComboBox fx:id="globalReportTypeComboBox" promptText="Report Type" prefWidth="250"/>
-                                <Region HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="generateGlobalReportButton" text="Generate" onAction="#onGenerateGlobalReportClicked" styleClass="btn-primary"/>
-                                <Button fx:id="refreshGlobalReportsButton" text="Refresh" onAction="#onRefreshGlobalReportsClicked" styleClass="btn-ghost"/>
-                            </HBox>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <ComboBox fx:id="globalReportTypeComboBox" promptText="Report Type" prefWidth="260"/>
+                                    <DatePicker fx:id="globalReportFromDatePicker" promptText="From"/>
+                                    <DatePicker fx:id="globalReportToDatePicker" promptText="To"/>
 
-                            <TableView fx:id="globalReportsTableView" prefHeight="450">
-                                <columns>
-                                    <TableColumn fx:id="globalReportCol1" text="Column 1" prefWidth="260"/>
-                                    <TableColumn fx:id="globalReportCol2" text="Column 2" prefWidth="260"/>
-                                    <TableColumn fx:id="globalReportCol3" text="Column 3" prefWidth="260"/>
-                                </columns>
-                            </TableView>
+                                    <Button fx:id="globalReportLast7Button" text="Last 7 Days" styleClass="btn-ghost"/>
+                                    <Button fx:id="globalReportLast30Button" text="Last 30 Days" styleClass="btn-ghost"/>
+                                    <Button fx:id="globalReportLast90Button" text="Last 90 Days" styleClass="btn-ghost"/>
+                                    <Button fx:id="globalReportAllTimeButton" text="All Time" styleClass="btn-ghost"/>
 
-                            <HBox spacing="10">
-                                <Button fx:id="exportGlobalReportCsvButton" text="Export CSV" onAction="#onExportGlobalReportCsvClicked" styleClass="btn-ghost"/>
-                            </HBox>
-                        </VBox>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="generateGlobalReportButton" text="Generate" onAction="#onGenerateGlobalReportClicked" styleClass="btn-primary"/>
+                                    <Button fx:id="refreshGlobalReportsButton" text="Refresh" onAction="#onRefreshGlobalReportsClicked" styleClass="btn-ghost"/>
+                                    <Button fx:id="exportGlobalReportCsvButton" text="Export CSV" onAction="#onExportGlobalReportCsvClicked" styleClass="btn-ghost"/>
+                                </HBox>
+
+                                <HBox fx:id="globalReportsKpiRow" spacing="12"/>
+
+                                <Label fx:id="globalReportsEmptyLabel"
+                                       text="Select a report type and click Generate."
+                                       styleClass="subtitle-label"/>
+
+                                <TabPane fx:id="globalReportsContentTabPane">
+                                    <tabs>
+                                        <Tab text="Summary">
+                                            <content>
+                                                <TableView fx:id="globalReportsSummaryTableView" prefHeight="220">
+                                                    <columns>
+                                                        <TableColumn fx:id="globalReportsSummaryMetricCol" text="Metric" prefWidth="340"/>
+                                                        <TableColumn fx:id="globalReportsSummaryValueCol" text="Value" prefWidth="340"/>
+                                                    </columns>
+                                                </TableView>
+                                            </content>
+                                        </Tab>
+
+                                        <Tab text="Charts">
+                                            <content>
+                                                <VBox spacing="12">
+                                                    <HBox spacing="12">
+                                                        <PieChart fx:id="globalReportsPieChart1" title="Chart 1" prefWidth="420" prefHeight="260"/>
+                                                        <PieChart fx:id="globalReportsPieChart2" title="Chart 2" prefWidth="420" prefHeight="260"/>
+                                                    </HBox>
+
+                                                    <BarChart fx:id="globalReportsBarChart" title="Bar Chart" legendVisible="false" prefHeight="260">
+                                                        <xAxis>
+                                                            <CategoryAxis label="Category"/>
+                                                        </xAxis>
+                                                        <yAxis>
+                                                            <NumberAxis label="Count"/>
+                                                        </yAxis>
+                                                    </BarChart>
+
+                                                    <LineChart fx:id="globalReportsLineChart" title="Trend" legendVisible="false" prefHeight="260">
+                                                        <xAxis>
+                                                            <CategoryAxis label="Day"/>
+                                                        </xAxis>
+                                                        <yAxis>
+                                                            <NumberAxis label="Count"/>
+                                                        </yAxis>
+                                                    </LineChart>
+                                                </VBox>
+                                            </content>
+                                        </Tab>
+
+                                        <Tab text="Details">
+                                            <content>
+                                                <TableView fx:id="globalReportsDetailsTableView" prefHeight="450"/>
+                                            </content>
+                                        </Tab>
+                                    </tabs>
+                                </TabPane>
+                            </VBox>
+
+                            <VBox fx:id="globalReportsLoadingOverlay" alignment="CENTER" spacing="10"
+                                  visible="false" managed="false"
+                                  style="-fx-background-color: rgba(255,255,255,0.72);">
+                                <ProgressIndicator fx:id="globalReportsLoadingIndicator" prefWidth="44" prefHeight="44"/>
+                                <Label fx:id="globalReportsLoadingLabel" text="Loading..." styleClass="subtitle-label"/>
+                            </VBox>
+                        </StackPane>
                     </content>
                 </Tab>
             </tabs>

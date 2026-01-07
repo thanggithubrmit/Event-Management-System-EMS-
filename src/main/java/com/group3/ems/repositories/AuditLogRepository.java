@@ -72,6 +72,103 @@ public class AuditLogRepository {
         });
     }
 
+    public record CountByStringRow(String key, long count) {
+    }
+
+    public record TopActorRow(Long actorPersonId, long count) {
+    }
+
+    public List<CountByStringRow> countByActionType(LocalDateTime from, LocalDateTime to, int limit) {
+        String sql = """
+                SELECT action_type AS key, COUNT(*) AS cnt
+                FROM audit_logs
+                WHERE (?::timestamptz IS NULL OR created_at >= ?::timestamptz)
+                  AND (?::timestamptz IS NULL OR created_at <= ?::timestamptz)
+                GROUP BY action_type
+                ORDER BY cnt DESC, action_type ASC
+                LIMIT ?
+                """;
+        int lim = limit > 0 ? limit : 50;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setObject(1, from);
+            ps.setObject(2, from);
+            ps.setObject(3, to);
+            ps.setObject(4, to);
+            ps.setInt(5, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<CountByStringRow> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    out.add(new CountByStringRow(rs.getString("key"), rs.getLong("cnt")));
+                }
+                return out;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count audit logs by action type from={} to={}", from, to, e);
+            return List.of();
+        }
+    }
+
+    public List<CountByStringRow> countByEntityType(LocalDateTime from, LocalDateTime to, int limit) {
+        String sql = """
+                SELECT entity_type AS key, COUNT(*) AS cnt
+                FROM audit_logs
+                WHERE (?::timestamptz IS NULL OR created_at >= ?::timestamptz)
+                  AND (?::timestamptz IS NULL OR created_at <= ?::timestamptz)
+                GROUP BY entity_type
+                ORDER BY cnt DESC, entity_type ASC
+                LIMIT ?
+                """;
+        int lim = limit > 0 ? limit : 50;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setObject(1, from);
+            ps.setObject(2, from);
+            ps.setObject(3, to);
+            ps.setObject(4, to);
+            ps.setInt(5, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<CountByStringRow> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    out.add(new CountByStringRow(rs.getString("key"), rs.getLong("cnt")));
+                }
+                return out;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count audit logs by entity type from={} to={}", from, to, e);
+            return List.of();
+        }
+    }
+
+    public List<TopActorRow> findTopActors(LocalDateTime from, LocalDateTime to, int limit) {
+        String sql = """
+                SELECT actor_person_id AS actor_id, COUNT(*) AS cnt
+                FROM audit_logs
+                WHERE actor_person_id IS NOT NULL
+                  AND (?::timestamptz IS NULL OR created_at >= ?::timestamptz)
+                  AND (?::timestamptz IS NULL OR created_at <= ?::timestamptz)
+                GROUP BY actor_person_id
+                ORDER BY cnt DESC, actor_person_id ASC
+                LIMIT ?
+                """;
+        int lim = limit > 0 ? limit : 10;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setObject(1, from);
+            ps.setObject(2, from);
+            ps.setObject(3, to);
+            ps.setObject(4, to);
+            ps.setInt(5, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<TopActorRow> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    out.add(new TopActorRow(rs.getObject("actor_id", Long.class), rs.getLong("cnt")));
+                }
+                return out;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find top audit actors from={} to={}", from, to, e);
+            return List.of();
+        }
+    }
+
     public List<AuditLog> findLatest(int limit) {
         String sql = "SELECT * FROM audit_logs ORDER BY created_at DESC, id DESC LIMIT ?";
         return queryLogs(sql, ps -> ps.setInt(1, limit));

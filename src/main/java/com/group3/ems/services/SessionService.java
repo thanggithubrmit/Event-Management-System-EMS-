@@ -8,9 +8,11 @@ import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.AuditDetailsBuilder;
+import com.group3.ems.utils.ValidationUtil;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -62,6 +64,7 @@ public class SessionService {
     }
 
     public Session saveOrUpdateSession(Session session) {
+        validateSession(session);
         // If creating a new session (id <= 0), check if the event is CANCELLED
         if (session.getId() <= 0 && session.getEventId() > 0) {
             Optional<com.group3.ems.models.Event> event = eventRepository.findById(session.getEventId());
@@ -83,6 +86,7 @@ public class SessionService {
     }
 
     public Session save(Session session) {
+        validateSession(session);
         return sessionRepository.save(session);
     }
 
@@ -268,6 +272,44 @@ public class SessionService {
         BigDecimal bd = v != null ? v : BigDecimal.ZERO;
         if (bd.compareTo(BigDecimal.ZERO) < 0) bd = BigDecimal.ZERO;
         return bd.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private void validateSession(Session s) {
+        if (s == null) {
+            throw validationFailed("session", "is required");
+        }
+        ValidationUtil.requireLengthBetween("title", s.getTitle(), 1, 200);
+        if (s.getEventId() <= 0) {
+            throw validationFailed("eventId", "must be > 0");
+        }
+        ValidationUtil.requireDateTimeRange(s.getStartTime(), s.getEndTime());
+        ValidationUtil.requireLengthBetween("venue", s.getVenue(), 1, 200);
+        // IMPORTANT: must match DB CHECK constraint (Phase 1) => capacity > 0
+        ValidationUtil.requireMin("capacity", s.getCapacity(), 1);
+        BigDecimal bp = s.getBasePrice() != null ? s.getBasePrice() : BigDecimal.ZERO;
+        ValidationUtil.requireMin("basePrice", bp, BigDecimal.ZERO);
+
+        // Optional safety: discourage sessions scheduled outside reasonable event date boundaries (light check)
+        Optional<com.group3.ems.models.Event> eventOpt = eventRepository.findById(s.getEventId());
+        if (eventOpt.isPresent()) {
+            com.group3.ems.models.Event ev = eventOpt.get();
+            if (ev.getStartDate() != null && s.getStartTime() != null) {
+                LocalDate sd = s.getStartTime().toLocalDate();
+                if (sd.isBefore(ev.getStartDate())) {
+                    throw validationFailed("startDateTime", "must not be before event startDate");
+                }
+            }
+            if (ev.getEndDate() != null && s.getEndTime() != null) {
+                LocalDate ed = s.getEndTime().toLocalDate();
+                if (ed.isAfter(ev.getEndDate())) {
+                    throw validationFailed("endDateTime", "must not be after event endDate");
+                }
+            }
+        }
+    }
+
+    private IllegalArgumentException validationFailed(String field, String message) {
+        return new IllegalArgumentException("Validation failed: " + field + " - " + message);
     }
 }
 

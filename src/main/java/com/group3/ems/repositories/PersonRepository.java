@@ -204,6 +204,60 @@ public class PersonRepository {
         return result;
     }
 
+    public record TopAttendeeRow(long personId, String fullName, String username, String email, long ticketCount) {
+    }
+
+    /**
+     * Top attendees by number of tickets (ACTIVE/USED) created within optional date range.
+     * Uses ticket_qr_codes.created_at as the ticket creation timestamp.
+     */
+    public List<TopAttendeeRow> findTopAttendeesByTicketCount(LocalDate from, LocalDate to, int limit) {
+        String sql = """
+                SELECT p.id AS person_id,
+                       p.full_name AS full_name,
+                       p.username AS username,
+                       p.email AS email,
+                       COUNT(t.id) AS ticket_count
+                FROM persons p
+                JOIN tickets t ON t.attendee_id = p.id
+                JOIN ticket_qr_codes q ON q.ticket_id = t.id
+                WHERE p.role = 'ATTENDEE'::user_role
+                  AND t.status IN ('ACTIVE'::ticket_status,'USED'::ticket_status)
+                  AND (?::date IS NULL OR DATE(q.created_at) >= ?::date)
+                  AND (?::date IS NULL OR DATE(q.created_at) <= ?::date)
+                GROUP BY p.id, p.full_name, p.username, p.email
+                ORDER BY ticket_count DESC, p.id ASC
+                LIMIT ?
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        int lim = limit > 0 ? limit : 10;
+        List<TopAttendeeRow> out = new ArrayList<>();
+        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+            int i = 1;
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, toDate);
+            ps.setDate(i++, toDate);
+            ps.setInt(i, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new TopAttendeeRow(
+                            rs.getLong("person_id"),
+                            rs.getString("full_name"),
+                            rs.getString("username"),
+                            rs.getString("email"),
+                            rs.getLong("ticket_count")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to load top attendees from={} to={}", from, to, e);
+            return List.of();
+        }
+        return out;
+    }
+
     // Backward-compat naming for prompt.txt
     public Person createPerson(Person person) {
         return insert(person);
@@ -273,7 +327,7 @@ public class PersonRepository {
             }
         } catch (SQLException e) {
             LOGGER.error("Failed to insert person {}", person.getUsername(), e);
-            throw new RuntimeException("Could not insert person", e);
+            throw SqlExceptionMapper.map(e, "Could not insert person");
         }
         return person;
     }
@@ -296,7 +350,7 @@ public class PersonRepository {
             ps.executeUpdate();
         } catch (SQLException e) {
             LOGGER.error("Failed to update person {}", person.getId(), e);
-            throw new RuntimeException("Could not update person", e);
+            throw SqlExceptionMapper.map(e, "Could not update person");
         }
         return person;
     }

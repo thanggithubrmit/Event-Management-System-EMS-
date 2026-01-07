@@ -124,8 +124,7 @@
     -fx-alignment: center; /* Ensures the grid itself is centered */
 }
 
-.event-card,
-.card {
+.event-card {
     -fx-background-color: -fx-surface-dark;
     -fx-background-radius: 12px;
     -fx-border-color: -fx-border-dark;
@@ -134,8 +133,12 @@
     
     /* Fixed Dimensions for 3-Column Layout */
     -fx-pref-width: 300;
-    -fx-pref-height: 340;
+    -fx-min-width: 300;
+    -fx-max-width: 300;
+    -fx-pref-height: 390;
+    -fx-min-height: 390;
     -fx-padding: 0;
+    -fx-spacing: 0;
 }
 
 .event-card:hover {
@@ -145,22 +148,103 @@
     -fx-effect: dropshadow(three-pass-box, rgba(99, 102, 241, 0.25), 12, 0, 0, 4);
 }
 
-.event-card-title {
-    -fx-font-size: 16px;
+/* Event Card Image */
+.event-card ImageView {
+    -fx-background-radius: 12 12 0 0;
+}
+
+/* Event Card Badge (overlay on image) */
+.event-card-badge {
+    -fx-background-color: rgba(79, 70, 229, 0.85);
+    -fx-text-fill: white;
+    -fx-font-size: 10px;
     -fx-font-weight: 800;
+    -fx-padding: 4 10;
+    -fx-background-radius: 999;
+    -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 4, 0, 0, 1);
+}
+
+/* Event Card Content Section */
+.event-card-content {
+    -fx-spacing: 12;
+}
+
+/* Event Card Title */
+.event-card-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: 900;
     -fx-text-fill: -fx-text-dark-heading;
+    -fx-wrap-text: true;
+    -fx-line-spacing: 2px;
+}
+
+/* Event Card Subtitle */
+.event-card-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-dark-muted;
+    -fx-wrap-text: true;
+    -fx-line-spacing: 1px;
+}
+
+/* Event Card Icon (emoji) */
+.event-card-icon {
+    -fx-font-size: 14px;
+    -fx-text-fill: -fx-text-dark-body;
+    -fx-min-width: 20;
+    -fx-pref-width: 20;
+}
+
+/* Event Card Date */
+.event-card-date {
+    -fx-text-fill: -fx-link-dark;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
     -fx-wrap-text: true;
 }
 
-.event-card-date {
-    -fx-text-fill: -fx-link-dark;
-    -fx-font-size: 13px;
-    -fx-font-weight: bold;
-}
-
+/* Event Card Location */
 .event-card-location {
     -fx-text-fill: -fx-text-dark-body;
+    -fx-font-size: 12px;
+    -fx-font-weight: 500;
+    -fx-wrap-text: true;
+}
+
+/* Event Card Capacity */
+.event-card-capacity {
+    -fx-text-fill: -fx-text-dark-muted;
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+}
+
+/* Event Card Progress Bar */
+.event-card-progress {
+    -fx-pref-height: 6;
+    -fx-background-color: rgba(148,163,184,0.2);
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+}
+
+.event-card-progress .bar {
+    -fx-background-color: -fx-primary;
+    -fx-background-radius: 999;
+}
+
+/* Event Card Button */
+.event-card-button {
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: white;
+    -fx-font-weight: 800;
     -fx-font-size: 13px;
+    -fx-background-radius: 8;
+    -fx-padding: 10 20;
+    -fx-cursor: hand;
+    -fx-min-height: 36;
+}
+
+.event-card-button:hover {
+    -fx-background-color: -fx-primary-hover;
+    -fx-effect: dropshadow(three-pass-box, rgba(99, 102, 241, 0.3), 6, 0, 0, 2);
 }
 
 /* ===== BUTTONS ===== */

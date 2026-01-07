@@ -53,6 +53,16 @@ public class EventRepository {
     ) {
     }
 
+    public record EventPerformanceRow(
+            long eventId,
+            String eventName,
+            EventType eventType,
+            EventStatus status,
+            long attendanceCount,
+            long totalCapacity
+    ) {
+    }
+
     public EventRepository(Connection connection) {
         this.connection = connection;
     }
@@ -168,6 +178,78 @@ public class EventRepository {
         return result;
     }
 
+    public Map<EventStatus, Long> countByStatus(LocalDate from, LocalDate to) {
+        String sql = """
+                SELECT status, COUNT(*) AS cnt
+                FROM events
+                WHERE (?::date IS NULL OR start_date >= ?::date)
+                  AND (?::date IS NULL OR start_date <= ?::date)
+                GROUP BY status
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        Map<EventStatus, Long> result = new java.util.EnumMap<>(EventStatus.class);
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setDate(1, fromDate);
+            ps.setDate(2, fromDate);
+            ps.setDate(3, toDate);
+            ps.setDate(4, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String statusStr = rs.getString("status");
+                    long cnt = rs.getLong("cnt");
+                    if (statusStr != null) {
+                        try {
+                            EventStatus status = EventStatus.valueOf(statusStr.toUpperCase());
+                            result.put(status, cnt);
+                        } catch (IllegalArgumentException e) {
+                            LOGGER.warn("Unknown event status in database: {}", statusStr);
+                        }
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count events by status from={} to={}", from, to, e);
+        }
+        return result;
+    }
+
+    public Map<EventType, Long> countByType(LocalDate from, LocalDate to) {
+        String sql = """
+                SELECT type, COUNT(*) AS cnt
+                FROM events
+                WHERE (?::date IS NULL OR start_date >= ?::date)
+                  AND (?::date IS NULL OR start_date <= ?::date)
+                GROUP BY type
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        Map<EventType, Long> result = new java.util.EnumMap<>(EventType.class);
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setDate(1, fromDate);
+            ps.setDate(2, fromDate);
+            ps.setDate(3, toDate);
+            ps.setDate(4, toDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String typeStr = rs.getString("type");
+                    long cnt = rs.getLong("cnt");
+                    if (typeStr != null) {
+                        try {
+                            EventType type = EventType.valueOf(typeStr.toUpperCase());
+                            result.put(type, cnt);
+                        } catch (IllegalArgumentException e) {
+                            LOGGER.warn("Unknown event type in database: {}", typeStr);
+                        }
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count events by type from={} to={}", from, to, e);
+        }
+        return result;
+    }
+
     /**
      * Attendance = count of ACTIVE tickets created per event, in optional date range and optional event filter.
      * Date filters are applied on DATE(q.created_at) where q is the ticket_qr_codes row created when the ticket is created.
@@ -224,6 +306,73 @@ public class EventRepository {
             LOGGER.error("Failed to find event attendance from {} to {} eventId {}", from, to, eventId, e);
             return List.of();
         }
+    }
+
+    public List<EventPerformanceRow> findEventPerformance(LocalDate from, LocalDate to, int limit) {
+        String sql = """
+                SELECT e.id AS event_id,
+                       e.name AS event_name,
+                       e.type AS event_type,
+                       e.status AS event_status,
+                       COALESCE(att.cnt, 0) AS attendance_count,
+                       COALESCE(cap.total_capacity, 0) AS total_capacity
+                FROM events e
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*) AS cnt
+                    FROM tickets t
+                    JOIN ticket_qr_codes q ON q.ticket_id = t.id
+                    JOIN sessions s ON s.id = t.session_id
+                    WHERE s.event_id = e.id
+                      AND t.status IN ('ACTIVE'::ticket_status,'USED'::ticket_status)
+                      AND (?::date IS NULL OR DATE(q.created_at) >= ?::date)
+                      AND (?::date IS NULL OR DATE(q.created_at) <= ?::date)
+                ) att ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COALESCE(SUM(s.capacity), 0) AS total_capacity
+                    FROM sessions s
+                    WHERE s.event_id = e.id
+                ) cap ON TRUE
+                WHERE (?::date IS NULL OR e.start_date >= ?::date)
+                  AND (?::date IS NULL OR e.start_date <= ?::date)
+                ORDER BY attendance_count DESC, e.id ASC
+                LIMIT ?
+                """;
+        java.sql.Date fromDate = from != null ? java.sql.Date.valueOf(from) : null;
+        java.sql.Date toDate = to != null ? java.sql.Date.valueOf(to) : null;
+        int lim = limit > 0 ? limit : 10;
+        List<EventPerformanceRow> out = new ArrayList<>();
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            int i = 1;
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, toDate);
+            ps.setDate(i++, toDate);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, fromDate);
+            ps.setDate(i++, toDate);
+            ps.setDate(i++, toDate);
+            ps.setInt(i, lim);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String typeStr = rs.getString("event_type");
+                    EventType type = typeStr != null ? EventType.valueOf(typeStr.toUpperCase()) : null;
+                    String statusStr = rs.getString("event_status");
+                    EventStatus status = statusStr != null ? EventStatus.valueOf(statusStr.toUpperCase()) : null;
+                    out.add(new EventPerformanceRow(
+                            rs.getLong("event_id"),
+                            rs.getString("event_name"),
+                            type,
+                            status,
+                            rs.getLong("attendance_count"),
+                            rs.getLong("total_capacity")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find event performance from {} to {}", from, to, e);
+            return List.of();
+        }
+        return out;
     }
 
     public long countUpcoming(LocalDate fromDate) {
@@ -425,6 +574,7 @@ public class EventRepository {
                 SELECT e.*
                 FROM events e
                 WHERE e.status IN ('SCHEDULED','ONGOING')
+                  AND (? = FALSE OR e.status = 'SCHEDULED'::event_status)
                   AND (?::text IS NULL OR ?::text = '' OR ?::text = 'All types' OR e.type = ?::event_type)
                   AND (?::date IS NULL OR e.end_date >= ?::date)
                   AND (?::date IS NULL OR e.start_date <= ?::date)
@@ -440,56 +590,48 @@ public class EventRepository {
                   )
                   AND (
                         ? = FALSE
-                        OR (
-                            (
-                                SELECT COALESCE(SUM(s.capacity),0)
-                                FROM sessions s
-                                WHERE s.event_id = e.id
-                            )
-                            -
-                            (
-                                SELECT COALESCE(COUNT(*),0)
-                                FROM tickets t
-                                JOIN sessions s2 ON s2.id = t.session_id
-                                WHERE s2.event_id = e.id
-                                  AND t.status IN ('ACTIVE','USED')
-                            )
-                        ) > 0
-                        OR (
-                            SELECT COUNT(*)
-                            FROM sessions s3
-                            WHERE s3.event_id = e.id
-                        ) = 0
+                        OR EXISTS (
+                            SELECT 1
+                            FROM sessions s
+                            LEFT JOIN tickets t
+                              ON t.session_id = s.id
+                             AND t.status IN ('ACTIVE'::ticket_status,'USED'::ticket_status)
+                            WHERE s.event_id = e.id
+                            GROUP BY s.id, s.capacity
+                            HAVING (s.capacity = 0) OR (s.capacity - COUNT(t.id)) > 0
+                        )
                   )
                 ORDER BY e.start_date ASC, e.id ASC
                 """;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            // onlyAvailable implies "open for registration" -> scheduled events only
+            ps.setBoolean(1, onlyAvailable);
             // type
-            ps.setString(1, eventType);
             ps.setString(2, eventType);
             ps.setString(3, eventType);
-            ps.setString(4, eventType != null ? eventType.trim().toUpperCase() : null);
+            ps.setString(4, eventType);
+            ps.setString(5, eventType != null ? eventType.trim().toUpperCase() : null);
             // startDate
             java.sql.Date start = startDate != null ? java.sql.Date.valueOf(startDate) : null;
-            ps.setDate(5, start);
             ps.setDate(6, start);
+            ps.setDate(7, start);
             // endDate
             java.sql.Date end = endDate != null ? java.sql.Date.valueOf(endDate) : null;
-            ps.setDate(7, end);
             ps.setDate(8, end);
+            ps.setDate(9, end);
             // location (ILIKE pattern)
-            ps.setString(9, location);
             ps.setString(10, location);
-            ps.setString(11, location != null ? "%" + location.trim() + "%" : null);
+            ps.setString(11, location);
+            ps.setString(12, location != null ? "%" + location.trim() + "%" : null);
             // search
-            ps.setString(12, searchText);
             ps.setString(13, searchText);
+            ps.setString(14, searchText);
             String searchPattern = (searchText != null && !searchText.isBlank()) ? "%" + searchText.trim() + "%" : null;
-            ps.setString(14, searchPattern);
             ps.setString(15, searchPattern);
             ps.setString(16, searchPattern);
-            // onlyAvailable flag
-            ps.setBoolean(17, onlyAvailable);
+            ps.setString(17, searchPattern);
+            // onlyAvailable flag (capacity check)
+            ps.setBoolean(18, onlyAvailable);
 
             try (ResultSet rs = ps.executeQuery()) {
                 java.util.ArrayList<Event> results = new java.util.ArrayList<>();
@@ -527,7 +669,7 @@ public class EventRepository {
             return event;
         } catch (SQLException e) {
             LOGGER.error("Failed to create event {}", event != null ? event.getName() : null, e);
-            throw new RuntimeException("Could not create event", e);
+            throw SqlExceptionMapper.map(e, "Could not create event");
         }
     }
 
@@ -551,7 +693,7 @@ public class EventRepository {
             return event;
         } catch (SQLException e) {
             LOGGER.error("Failed to update event {}", event != null ? event.getId() : null, e);
-            throw new RuntimeException("Could not update event", e);
+            throw SqlExceptionMapper.map(e, "Could not update event");
         }
     }
 
@@ -562,7 +704,7 @@ public class EventRepository {
             ps.executeUpdate();
         } catch (SQLException e) {
             LOGGER.error("Failed to cancel event {}", eventId, e);
-            throw new RuntimeException("Could not cancel event", e);
+            throw SqlExceptionMapper.map(e, "Could not cancel event");
         }
     }
 

@@ -24,6 +24,7 @@ import java.time.LocalDate;
 public class RegisterViewController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RegisterViewController.class);
+    private static final LocalDate MIN_DOB = LocalDate.of(1900, 1, 1);
     private final AuthControllerAPI authControllerAPI;
 
     @FXML
@@ -74,9 +75,23 @@ public class RegisterViewController {
             showAlert(Alert.AlertType.ERROR, "Date of birth cannot be in the future.");
             return;
         }
+        if (dob.isBefore(MIN_DOB)) {
+            showAlert(Alert.AlertType.ERROR, "Date of birth must be on or after " + MIN_DOB + ".");
+            return;
+        }
 
         if (!ValidationUtil.isValidEmail(email)) {
             showAlert(Alert.AlertType.ERROR, "Please enter a valid email address.");
+            return;
+        }
+
+        if (!ValidationUtil.isValidUsername(username)) {
+            showAlert(Alert.AlertType.ERROR, "Username must be 3-50 characters and contain only letters, numbers, or underscore.");
+            return;
+        }
+
+        if (!ValidationUtil.isValidPhone(phone)) {
+            showAlert(Alert.AlertType.ERROR, "Please enter a valid phone number.");
             return;
         }
 

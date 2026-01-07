@@ -160,14 +160,34 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.AuditLog, Void> auditLogViewCol;
 
     // Global Reports Tab
-    @FXML private ComboBox<String> globalReportTypeComboBox;
+    @FXML private ComboBox<com.group3.ems.view_models.reports.GlobalReportType> globalReportTypeComboBox;
+    @FXML private DatePicker globalReportFromDatePicker;
+    @FXML private DatePicker globalReportToDatePicker;
+    @FXML private Button globalReportLast7Button;
+    @FXML private Button globalReportLast30Button;
+    @FXML private Button globalReportLast90Button;
+    @FXML private Button globalReportAllTimeButton;
     @FXML private Button generateGlobalReportButton;
     @FXML private Button refreshGlobalReportsButton;
-    @FXML private TableView<com.group3.ems.view_models.ReportRowViewModel> globalReportsTableView;
-    @FXML private TableColumn<com.group3.ems.view_models.ReportRowViewModel, String> globalReportCol1;
-    @FXML private TableColumn<com.group3.ems.view_models.ReportRowViewModel, String> globalReportCol2;
-    @FXML private TableColumn<com.group3.ems.view_models.ReportRowViewModel, String> globalReportCol3;
     @FXML private Button exportGlobalReportCsvButton;
+    @FXML private javafx.scene.layout.HBox globalReportsKpiRow;
+    @FXML private Label globalReportsEmptyLabel;
+    @FXML private TabPane globalReportsContentTabPane;
+
+    @FXML private TableView<com.group3.ems.view_models.reports.GlobalReportResult.SummaryRow> globalReportsSummaryTableView;
+    @FXML private TableColumn<com.group3.ems.view_models.reports.GlobalReportResult.SummaryRow, String> globalReportsSummaryMetricCol;
+    @FXML private TableColumn<com.group3.ems.view_models.reports.GlobalReportResult.SummaryRow, String> globalReportsSummaryValueCol;
+
+    @FXML private javafx.scene.chart.PieChart globalReportsPieChart1;
+    @FXML private javafx.scene.chart.PieChart globalReportsPieChart2;
+    @FXML private javafx.scene.chart.BarChart<String, Number> globalReportsBarChart;
+    @FXML private javafx.scene.chart.LineChart<String, Number> globalReportsLineChart;
+
+    @FXML private TableView<java.util.Map<String, Object>> globalReportsDetailsTableView;
+
+    @FXML private javafx.scene.layout.VBox globalReportsLoadingOverlay;
+    @FXML private ProgressIndicator globalReportsLoadingIndicator;
+    @FXML private Label globalReportsLoadingLabel;
 
     private SystemAdminController controller;
     private RootViewController root;
@@ -274,8 +294,26 @@ public class SystemAdminDashboardController {
 
         reportsHelper = new SysReportsTabHelper(
                 controller,
-                globalReportTypeComboBox, globalReportsTableView,
-                globalReportCol1, globalReportCol2, globalReportCol3
+                globalReportTypeComboBox,
+                globalReportFromDatePicker,
+                globalReportToDatePicker,
+                globalReportLast7Button,
+                globalReportLast30Button,
+                globalReportLast90Button,
+                globalReportAllTimeButton,
+                globalReportsKpiRow,
+                globalReportsEmptyLabel,
+                globalReportsSummaryTableView,
+                globalReportsSummaryMetricCol,
+                globalReportsSummaryValueCol,
+                globalReportsPieChart1,
+                globalReportsPieChart2,
+                globalReportsBarChart,
+                globalReportsLineChart,
+                globalReportsDetailsTableView,
+                globalReportsLoadingOverlay,
+                globalReportsLoadingIndicator,
+                globalReportsLoadingLabel
         );
 
         // Initialize all helpers (no refresh calls in init)

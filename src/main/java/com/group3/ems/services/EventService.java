@@ -9,6 +9,7 @@ import com.group3.ems.models.enums.EventStatus;
 import com.group3.ems.models.enums.EventType;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.models.filters.EventFilter;
+import com.group3.ems.utils.ValidationUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -65,6 +66,7 @@ public class EventService {
     }
 
     public Event saveOrUpdateEvent(Event event) {
+        validateEvent(event);
         return eventRepository.save(event);
     }
 
@@ -82,6 +84,9 @@ public class EventService {
                                         String location,
                                         boolean onlyAvailable) {
         try {
+            // Definition (service-level rule):
+            // "Available Only" means: scheduled events that have at least one session open for registration
+            // (remaining capacity, or capacity=0 treated as unlimited). Repository enforces this via SQL aggregation.
             return eventRepository.findPublicEvents(eventType, startDate, endDate, location, onlyAvailable);
         } catch (Exception ex) {
             LOGGER.error("Failed to filter events", ex);
@@ -118,6 +123,7 @@ public class EventService {
 
     public Event save(Event event) {
         try {
+            validateEvent(event);
             return eventRepository.save(event);
         } catch (UnsupportedOperationException unsupported) {
             LOGGER.warn("Save not supported in visitor mode", unsupported);
@@ -137,6 +143,35 @@ public class EventService {
             LOGGER.error("Failed to delete event {}", id, ex);
             throw new RuntimeException("Could not delete event", ex);
         }
+    }
+
+    private void validateEvent(Event e) {
+        if (e == null) {
+            throw validationFailed("event", "is required");
+        }
+        ValidationUtil.requireLengthBetween("name", e.getName(), 1, 200);
+        if (e.getStartDate() == null) {
+            throw validationFailed("startDate", "is required");
+        }
+        if (e.getEndDate() == null) {
+            throw validationFailed("endDate", "is required");
+        }
+        ValidationUtil.requireDateRange("startDate", e.getStartDate(), "endDate", e.getEndDate());
+        ValidationUtil.requireLengthBetween("location", e.getLocation(), 1, 200);
+        if (e.getStatus() == null) {
+            throw validationFailed("status", "is required");
+        }
+        if (e.getType() == null) {
+            throw validationFailed("type", "is required");
+        }
+        Integer cap = e.getCapacity();
+        if (cap != null) {
+            ValidationUtil.requireMin("capacity", cap.intValue(), 0);
+        }
+    }
+
+    private IllegalArgumentException validationFailed(String field, String message) {
+        return new IllegalArgumentException("Validation failed: " + field + " - " + message);
     }
 }
 

@@ -6,6 +6,9 @@ package com.group3.ems.controllers;
 
 import com.group3.ems.models.Person;
 import com.group3.ems.models.enums.Role;
+import com.group3.ems.repositories.CheckConstraintViolationException;
+import com.group3.ems.repositories.ForeignKeyViolationException;
+import com.group3.ems.repositories.UniqueConstraintViolationException;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -38,8 +41,28 @@ public class AuthControllerAPI {
             Person person = authController.handleRegister(fullName, dob, email, phone, username, password, role);
             return new LoginResult(true, "Registration successful", person, person.getRole());
         } catch (Exception e) {
-            return new LoginResult(false, e.getMessage(), null, null);
+            return new LoginResult(false, friendlyMessage(e), null, null);
         }
+    }
+
+    private String friendlyMessage(Exception e) {
+        if (e == null) {
+            return "Registration failed";
+        }
+        if (e instanceof UniqueConstraintViolationException u) {
+            String c = u.getConstraintName() != null ? u.getConstraintName().toLowerCase() : "";
+            if (c.contains("username")) return "Username already exists.";
+            if (c.contains("email")) return "Email already exists.";
+            return "Duplicate value already exists.";
+        }
+        if (e instanceof CheckConstraintViolationException) {
+            return "Invalid input value (failed validation rules).";
+        }
+        if (e instanceof ForeignKeyViolationException) {
+            return "Invalid reference (related record not found).";
+        }
+        String msg = e.getMessage();
+        return (msg == null || msg.isBlank()) ? "Registration failed" : msg;
     }
 
     public record LoginResult(boolean success, String message, Person person, Role role) {

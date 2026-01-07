@@ -75,7 +75,10 @@ CREATE TABLE persons (
     password_hash   TEXT                NOT NULL,
     role            user_role           NOT NULL,
     created_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW()
+    updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_person_dob_range CHECK (date_of_birth IS NULL OR (date_of_birth >= DATE '1900-01-01' AND date_of_birth <= CURRENT_DATE)),
+    CONSTRAINT chk_person_username_len CHECK (char_length(username) BETWEEN 3 AND 50),
+    CONSTRAINT chk_person_username_format CHECK (username ~ '^[A-Za-z0-9_]+$')
 );
 
 CREATE TABLE attendees (
@@ -150,7 +153,7 @@ CREATE TABLE sessions (
     updated_at      TIMESTAMPTZ         NOT NULL DEFAULT NOW(),
     
     CONSTRAINT chk_session_time_range CHECK (end_time > start_time),
-    CONSTRAINT chk_session_capacity_nonnegative CHECK (capacity >= 0),
+    CONSTRAINT chk_session_capacity_positive CHECK (capacity > 0),
     CONSTRAINT chk_session_base_price_nonnegative CHECK (base_price >= 0)
 );
 

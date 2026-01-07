@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.geometry.Pos?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
@@ -8,41 +9,58 @@
 <VBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
       fx:controller="com.group3.ems.view_controllers.EventCardController"
-      spacing="10"
-      styleClass="card">
+      spacing="0"
+      styleClass="event-card">
 
+    <!-- Image Section -->
     <StackPane>
-        <ImageView fx:id="eventImageView" fitWidth="520" fitHeight="180" preserveRatio="false"/>
-        <Label fx:id="typeBadgeLabel" text="TYPE" styleClass="badge"/>
+        <ImageView fx:id="eventImageView" fitWidth="300" fitHeight="140" preserveRatio="true" pickOnBounds="true">
+            <StackPane.margin>
+                <Insets top="0" right="0" bottom="0" left="0"/>
+            </StackPane.margin>
+        </ImageView>
+        <Label fx:id="typeBadgeLabel" text="TYPE" styleClass="event-card-badge">
+            <StackPane.alignment>TOP_RIGHT</StackPane.alignment>
+            <StackPane.margin>
+                <Insets top="10" right="10" bottom="0" left="0"/>
+            </StackPane.margin>
+        </Label>
     </StackPane>
 
-    <VBox spacing="6">
-        <Label fx:id="titleLabel" text="Event title" styleClass="card-title"/>
-        <Label fx:id="subtitleLabel" text="Event subtitle" styleClass="subtitle-label"/>
+    <!-- Content Section -->
+    <VBox spacing="10" styleClass="event-card-content">
+        <padding>
+            <Insets top="14" right="14" bottom="14" left="14"/>
+        </padding>
 
-        <HBox spacing="8">
-            <Label text="📅" />
-            <Label fx:id="dateLabel" text="Date range" styleClass="subtitle-label"/>
-        </HBox>
-
-        <HBox spacing="8">
-            <Label text="📍" />
-            <Label fx:id="locationLabel" text="Location" styleClass="subtitle-label"/>
-        </HBox>
-
+        <!-- Title Section -->
         <VBox spacing="6">
-            <HBox spacing="8">
-                <Label fx:id="capacityLabel" text="0 / 0 registered" styleClass="subtitle-label"/>
-            </HBox>
-            <ProgressBar fx:id="capacityProgressBar" progress="0.0"/>
+            <Label fx:id="titleLabel" text="Event title" styleClass="event-card-title" wrapText="true"/>
+            <Label fx:id="subtitleLabel" text="Event subtitle" styleClass="event-card-subtitle" wrapText="true"/>
         </VBox>
+
+        <!-- Details Section -->
+        <VBox spacing="8">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="📅" styleClass="event-card-icon"/>
+                <Label fx:id="dateLabel" text="Date range" styleClass="event-card-date" wrapText="true"/>
+            </HBox>
+
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="📍" styleClass="event-card-icon"/>
+                <Label fx:id="locationLabel" text="Location" styleClass="event-card-location" wrapText="true"/>
+            </HBox>
+        </VBox>
+
+        <!-- Capacity Section -->
+        <VBox spacing="6">
+            <Label fx:id="capacityLabel" text="0 / 0 registered" styleClass="event-card-capacity"/>
+            <ProgressBar fx:id="capacityProgressBar" progress="0.0" styleClass="event-card-progress"/>
+        </VBox>
+
+        <!-- Button Section -->
+        <Button fx:id="viewDetailsButton" text="View Details" onAction="#handleViewDetails" styleClass="event-card-button" maxWidth="Infinity"/>
     </VBox>
-
-    <Button fx:id="viewDetailsButton" text="View Details" onAction="#handleViewDetails" styleClass="btn-primary"/>
-
-    <padding>
-        <Insets top="12" right="12" bottom="12" left="12"/>
-    </padding>
 </VBox>
 
 

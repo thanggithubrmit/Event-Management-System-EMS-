@@ -18,25 +18,31 @@
                 <Insets top="18" right="18" bottom="18" left="18"/>
             </padding>
 
-            <HBox spacing="14" alignment="CENTER_LEFT" styleClass="card">
+            <HBox spacing="14" alignment="CENTER_LEFT" styleClass="card-dark">
                 <ImageView fx:id="photoImageView" fitWidth="96" fitHeight="96" preserveRatio="false" styleClass="avatar"/>
-                <VBox spacing="4">
-                    <Label fx:id="nameLabel" text="Presenter Name" styleClass="hero-title"/>
-                    <Label fx:id="titleOrgLabel" text="Title / Organization" styleClass="subtitle-label"/>
+                <VBox spacing="6">
+                    <Label fx:id="nameLabel" text="Presenter Name" styleClass="page-title"/>
+                    <Label fx:id="titleOrgLabel" text="Title / Organization" styleClass="subtitle"/>
                 </VBox>
             </HBox>
 
-            <VBox spacing="8" styleClass="card">
+            <VBox spacing="12" styleClass="card-dark">
                 <Label text="About" styleClass="section-title"/>
-                <Label fx:id="aboutLabel" text="Bio" wrapText="true" styleClass="subtitle-label"/>
+                <Label fx:id="aboutLabel" text="Bio" wrapText="true" styleClass="body-text"/>
             </VBox>
 
-            <VBox spacing="8">
+            <VBox spacing="12">
                 <Label text="Upcoming Sessions" styleClass="section-title"/>
-                <ListView fx:id="upcomingSessionsListView" prefHeight="220"/>
+                <VBox>
+                    <ListView fx:id="upcomingSessionsListView" prefHeight="220" VBox.vgrow="ALWAYS">
+                        <placeholder>
+                            <Label text="No upcoming sessions" styleClass="empty-state"/>
+                        </placeholder>
+                    </ListView>
+                </VBox>
             </VBox>
 
-            <VBox spacing="8">
+            <VBox spacing="12">
                 <Label text="Past Events (Last 5)" styleClass="section-title"/>
                 <FlowPane fx:id="pastEventsPane" hgap="12" vgap="12" prefWrapLength="980"/>
             </VBox>
