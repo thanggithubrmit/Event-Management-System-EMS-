@@ -1,41 +1,87 @@
-# Event Management System (EMS)
+# Event Management System (EMS) — JavaFX + PostgreSQL (JDBC)
 
-## Prerequisites
-- Java 17
-- Maven 3.9+
-- JavaFX runtime installed
-  - macOS (Homebrew): `brew install openjfx`
-    - JavaFX libs path: `/opt/homebrew/opt/openjfx/libexec/lib`
-  - Windows/Linux: download JavaFX SDK from https://openjfx.io and point to its `lib` directory.
+This is a university assignment project built with **Java 17**, **JavaFX**, **Maven**, and **PostgreSQL (Supabase) via JDBC**.
 
-## First-time setup
-1) Clone the repo:
-```
-git clone <repo-url>
-cd ASM2-JavaFuther
-```
-2) Build:
+## Project overview
+
+### What it does
+
+- **Visitor**: browse/search/filter events, view event details, view presenter profiles
+- **Attendee**: register/login, browse events, register for sessions, view tickets, export tickets/schedule
+- **Presenter**: view assigned sessions, upload session materials, export own data
+- **Event Admin**: manage events/sessions, upload event images, view reports with charts, export reports
+- **System Admin**: manage persons/events/sessions/tickets/schedules, view audit logs + global reports, export datasets
+
+### Architecture (layered)
+
+- `repositories` → JDBC SQL access (PreparedStatements)
+- `services` → business rules + audit logging
+- `controllers` → “backend” API used by UI
+- `view_controllers` → JavaFX controllers/helpers (UI only; no DB logic)
+- `view_models` → DTOs for UI (and report DTOs)
+- `src/main/resources` → FXML, CSS, images, SQL (`setup.sql`)
+
+## Build & Run (MARKING SAFE)
+
+### Requirements
+- **Java 17** (only requirement to run the JAR)
+- Maven is only needed to build the JAR
+
+### Build one runnable JAR
+
 ```
 mvn clean package
 ```
 
-## Running the app
-You must supply the JavaFX module path at runtime.
+Output:
+- `target/ems.jar`
 
-### Option A: Maven JavaFX plugin
-```
-mvn clean javafx:run 
- 
-```
-Adjust `javafx.module.path` for your OS/installation.
-
+### Run (what markers should do)
 
 ```
-Main class: `com.group3.ems.MainApp`
+java -jar target/ems.jar
+```
+
+Notes:
+- **No JavaFX SDK install needed**
+- **No** `--module-path` / `--add-modules` flags needed
+- The JAR includes JavaFX runtimes for **Windows + Linux + macOS (Intel + Apple Silicon)**
+
+## Development run (optional)
+
+If you want to run during development:
+
+```
+mvn clean javafx:run
+```
 
 ## Database configuration
-Update `src/main/java/com/group3/ems/config/DatabaseConnection.java` with your actual JDBC URL, user, and password. If you use `setup.sql`, ensure it matches your schema or add `IF NOT EXISTS` guards to avoid errors when tables already exist.
 
-## Notes
-- `module-info.java` is configured for the project packages; keep the JavaFX module path on the command line or in your IDE.
-- Auth and event/presenter services use stub implementations; replace with real repository-backed services as needed.
+Edit:
+- `src/main/java/com/group3/ems/config/DatabaseConnection.java`
+
+Set your JDBC values (URL, username, password) for your PostgreSQL/Supabase instance.
+
+### Schema
+
+- SQL schema file: `src/main/resources/sql/setup.sql`
+- The app opens the DB connection on startup (see `com.group3.ems.MainApp`).
+
+## Useful commands
+
+- Run tests:
+
+```
+mvn test
+```
+
+- Rebuild JAR:
+
+```
+mvn clean package
+```
+
+## Troubleshooting
+
+- **App can’t connect to DB**: check JDBC URL/credentials in `DatabaseConnection.java` and network access to Supabase.
+- **JAR runs but UI doesn’t show**: ensure you run with Java 17 (not older), and that your OS allows GUI apps to launch.
