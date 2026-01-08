@@ -333,6 +333,16 @@ public class PersonRepository {
     }
 
     private Person update(Person person) {
+        // If password_hash is not provided (null or empty), preserve the existing one
+        String existingPasswordHash = null;
+        if (person.getPasswordHash() == null || person.getPasswordHash().isBlank()) {
+            Optional<Person> existing = findById(person.getId());
+            if (existing.isPresent()) {
+                existingPasswordHash = existing.get().getPasswordHash();
+                person.setPasswordHash(existingPasswordHash);
+            }
+        }
+        
         String sql = """
                 UPDATE persons
                    SET full_name = ?,

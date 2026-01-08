@@ -5,14 +5,17 @@ package com.group3.ems.repositories;
  */
 
 import com.group3.ems.models.SystemAdmin;
+import com.group3.ems.models.Person;
 import com.group3.ems.models.enums.Role;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -71,6 +74,53 @@ public class SystemAdminRepository {
 
     public void delete(long id) {
         throw new UnsupportedOperationException("SystemAdmin delete should be done via PersonRepository (cascade)");
+    }
+
+    /**
+     * System-admin-only person update.
+     * <p>
+     * Important: preserves {@code persons.password_hash} when the provided password hash is null/blank.
+     * This prevents NOT NULL violations when the UI edit form intentionally omits password changes.
+     * Also preserves role when {@code person.role} is null.
+     */
+    public Person updatePersonAsSystemAdmin(Person person) {
+        if (person == null) {
+            throw new IllegalArgumentException("person is required");
+        }
+        if (person.getId() <= 0) {
+            throw new IllegalArgumentException("person.id is required");
+        }
+        if (person.getRole() == Role.VISITOR) {
+            throw new IllegalArgumentException("Cannot set VISITOR role in DB");
+        }
+
+        String sql = """
+                UPDATE persons
+                   SET full_name = ?,
+                       date_of_birth = ?,
+                       email = ?,
+                       phone = ?,
+                       username = ?,
+                       password_hash = COALESCE(NULLIF(BTRIM(?), ''), password_hash),
+                       role = COALESCE(?::user_role, role)
+                 WHERE id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, person.getFullName());
+            LocalDate dob = person.getDob();
+            ps.setObject(2, dob != null ? Date.valueOf(dob) : null);
+            ps.setString(3, person.getEmail());
+            ps.setString(4, person.getPhone());
+            ps.setString(5, person.getUsername());
+            ps.setString(6, person.getPasswordHash());
+            ps.setString(7, person.getRole() != null ? person.getRole().name() : null);
+            ps.setLong(8, person.getId());
+            ps.executeUpdate();
+            return person;
+        } catch (SQLException e) {
+            LOGGER.error("Failed to update person {} as system admin", person.getId(), e);
+            throw SqlExceptionMapper.map(e, "Could not update person");
+        }
     }
 
     private SystemAdmin mapSystemAdmin(ResultSet rs) throws SQLException {

@@ -63,6 +63,15 @@ public class EventRepository {
     ) {
     }
 
+    /**
+     * Lightweight stats for visitor-facing event cards/details.
+     *
+     * registeredCount: distinct attendees registered across any (non-cancelled) session of the event.
+     * capacity: total capacity across (non-cancelled) sessions; falls back to events.capacity if session total is 0.
+     */
+    public record PublicEventStats(int registeredCount, int capacity) {
+    }
+
     public EventRepository(Connection connection) {
         this.connection = connection;
     }
@@ -108,6 +117,48 @@ public class EventRepository {
             LOGGER.error("Failed to find events by ids {}", ids, e);
         }
         return results;
+    }
+
+    public Map<Long, PublicEventStats> findPublicEventStatsByEventIds(List<Long> eventIds) {
+        if (eventIds == null || eventIds.isEmpty()) {
+            return Map.of();
+        }
+        String sql = """
+                SELECT e.id AS event_id,
+                       COALESCE(NULLIF(sess.total_capacity, 0), e.capacity, 0) AS capacity,
+                       COALESCE(reg.registration_count, 0) AS registered_count
+                FROM events e
+                LEFT JOIN LATERAL (
+                    SELECT COALESCE(SUM(s.capacity), 0) AS total_capacity
+                    FROM sessions s
+                    WHERE s.event_id = e.id
+                      AND s.status != 'CANCELLED'::session_status
+                ) sess ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(DISTINCT sch.attendee_id) AS registration_count
+                    FROM schedules sch
+                    JOIN sessions s ON s.id = sch.session_id
+                    WHERE s.event_id = e.id
+                      AND s.status != 'CANCELLED'::session_status
+                ) reg ON TRUE
+                WHERE e.id = ANY (?)
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setArray(1, connection.createArrayOf("bigint", eventIds.toArray()));
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.HashMap<Long, PublicEventStats> map = new java.util.HashMap<>();
+                while (rs.next()) {
+                    long eventId = rs.getLong("event_id");
+                    int cap = rs.getInt("capacity");
+                    int registered = rs.getInt("registered_count");
+                    map.put(eventId, new PublicEventStats(registered, cap));
+                }
+                return map;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to load public event stats for ids {}", eventIds, e);
+            return Map.of();
+        }
     }
 
     public List<Event> findAll() {
@@ -573,11 +624,20 @@ public class EventRepository {
         String sql = """
                 SELECT e.*
                 FROM events e
+                LEFT JOIN (
+                    SELECT s.event_id,
+                           MIN(DATE(s.start_time)) AS min_session_date,
+                           MAX(DATE(s.end_time))   AS max_session_date
+                    FROM sessions s
+                    WHERE s.status != 'CANCELLED'::session_status
+                    GROUP BY s.event_id
+                ) sr ON sr.event_id = e.id
                 WHERE e.status IN ('SCHEDULED','ONGOING')
                   AND (? = FALSE OR e.status = 'SCHEDULED'::event_status)
                   AND (?::text IS NULL OR ?::text = '' OR ?::text = 'All types' OR e.type = ?::event_type)
-                  AND (?::date IS NULL OR e.end_date >= ?::date)
-                  AND (?::date IS NULL OR e.start_date <= ?::date)
+                  -- Date filter uses session date range when sessions exist; otherwise falls back to event date range.
+                  AND (?::date IS NULL OR COALESCE(sr.max_session_date, e.end_date) >= ?::date)
+                  AND (?::date IS NULL OR COALESCE(sr.min_session_date, e.start_date) <= ?::date)
                   AND (?::text IS NULL OR ?::text = '' OR LOWER(e.location) LIKE LOWER(?::text))
                   AND (
                         ?::text IS NULL

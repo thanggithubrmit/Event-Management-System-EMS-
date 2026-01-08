@@ -24,6 +24,7 @@ import com.group3.ems.repositories.PersonRepository;
 import com.group3.ems.repositories.ScheduleRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.TicketRepository;
+import com.group3.ems.repositories.SystemAdminRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.AuditDetailsBuilder;
 import com.group3.ems.utils.ValidationUtil;
@@ -43,6 +44,7 @@ import java.util.Optional;
 public class SystemAdminService {
 
     private final PersonRepository personRepository;
+    private final SystemAdminRepository systemAdminRepository;
     private final EventRepository eventRepository;
     private final SessionRepository sessionRepository;
     private final TicketRepository ticketRepository;
@@ -52,6 +54,7 @@ public class SystemAdminService {
     private static final LocalDate MIN_DOB = LocalDate.of(1900, 1, 1);
 
     public SystemAdminService(PersonRepository personRepository,
+                              SystemAdminRepository systemAdminRepository,
                               EventRepository eventRepository,
                               SessionRepository sessionRepository,
                               TicketRepository ticketRepository,
@@ -59,6 +62,7 @@ public class SystemAdminService {
                               AuditLogService auditLogService,
                               TicketService ticketService) {
         this.personRepository = Objects.requireNonNull(personRepository);
+        this.systemAdminRepository = Objects.requireNonNull(systemAdminRepository);
         this.eventRepository = Objects.requireNonNull(eventRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
@@ -95,7 +99,8 @@ public class SystemAdminService {
         }
         Person before = personRepository.findById(person.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Person not found: " + person.getId()));
-        personRepository.updatePerson(person);
+        // System admin update: preserve password_hash unless explicitly provided
+        systemAdminRepository.updatePersonAsSystemAdmin(person);
         if (person.getRole() != null) {
             personRepository.linkRole(person.getId(), person.getRole());
         }

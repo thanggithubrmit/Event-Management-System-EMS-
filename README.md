@@ -1,87 +1,231 @@
-# Event Management System (EMS) — JavaFX + PostgreSQL (JDBC)
+# Event Management System (EMS)
 
-This is a university assignment project built with **Java 17**, **JavaFX**, **Maven**, and **PostgreSQL (Supabase) via JDBC**.
+**COSC2440 – Further Programming | Assignment 2 (Group Project)**
 
-## Project overview
+---
 
-### What it does
+## 📌 Project Overview
 
-- **Visitor**: browse/search/filter events, view event details, view presenter profiles
-- **Attendee**: register/login, browse events, register for sessions, view tickets, export tickets/schedule
-- **Presenter**: view assigned sessions, upload session materials, export own data
-- **Event Admin**: manage events/sessions, upload event images, view reports with charts, export reports
-- **System Admin**: manage persons/events/sessions/tickets/schedules, view audit logs + global reports, export datasets
+This project is a desktop-based Event Management System (EMS) developed as part of COSC2440 – Further Programming.
 
-### Architecture (layered)
+The system extends the Individual Project (Assignment 1) by introducing:
+- Multiple user roles
+- PostgreSQL database integration
+- JavaFX graphical user interface
+- Role-based access control
+- Reporting and audit logging
 
-- `repositories` → JDBC SQL access (PreparedStatements)
-- `services` → business rules + audit logging
-- `controllers` → “backend” API used by UI
-- `view_controllers` → JavaFX controllers/helpers (UI only; no DB logic)
-- `view_models` → DTOs for UI (and report DTOs)
-- `src/main/resources` → FXML, CSS, images, SQL (`setup.sql`)
+The application is designed for administrative and participant use only and is not a public-facing system.
 
-## Build & Run (MARKING SAFE)
+---
 
-### Requirements
-- **Java 17** (only requirement to run the JAR)
-- Maven is only needed to build the JAR
+## 🛠️ Technology Stack
+- **Language**: Java 17
+- **Build Tool**: Maven
+- **GUI**: JavaFX 21
+- **Database**: PostgreSQL (Supabase) via JDBC
+- **Testing**: JUnit 5
+- **Packaging**: Single runnable JAR (Maven Shade)
 
-### Build one runnable JAR
+### Libraries Used
+- PostgreSQL JDBC Driver
+- BCrypt (password hashing)
+- ZXing (QR code generation)
+- iText 7 (PDF generation)
+- SLF4J (logging)
 
-```
+---
+
+## 🏗️ Architecture Overview
+
+The system follows a strict layered architecture:
+1. **Models** – Domain entities and enums
+2. **Repositories** – JDBC-based data access (PreparedStatements only)
+3. **Services** – Business logic and validation
+4. **Controllers** – Application/use-case controllers
+5. **View Controllers** – JavaFX FXML controllers (UI logic only)
+6. **View Models** – UI-friendly data models
+7. **Utils & Config** – Utilities, DB connection, and manual dependency wiring
+
+This structure enforces:
+- Separation of concerns
+- High cohesion and low coupling
+- Clear responsibility per layer
+
+---
+
+## 👥 User Roles & Capabilities
+
+### 1. Anonymous Visitor
+- View all available events
+- Filter events by type, date, location, and availability
+- View limited presenter profiles
+- ❌ Cannot register or access admin features
+
+### 2. Attendee (Authenticated)
+- Update personal profile
+- Register for events and sessions
+- Automatically receive tickets (no payment handling)
+- Cancel registrations
+- View and export tickets and personal schedules
+
+### 3. Presenter (Authenticated)
+- Update presenter profile
+- View assigned sessions
+- Upload session materials
+- View presenter statistics
+- Export presenter activity summaries
+
+### 4. Event Administrator
+- Create, update, and delete events and sessions
+- Assign presenters to sessions
+- Manage event/session tickets
+- Generate and export event-level reports
+- ❌ Cannot manage user accounts
+
+### 5. System Administrator
+- Full CRUD access to all entities
+- User and role management
+- Access to all reports
+- View complete audit logs
+- Includes all Event Administrator permissions
+
+---
+
+## 🗄️ Database
+- **Database**: PostgreSQL (Supabase)
+- **Schema file**: `src/main/resources/sql/setup.sql`
+- The application:
+  - Connects to the database on startup
+  - Creates tables if required
+  - Loads initial sample data
+  - Supports real-time updates
+
+### Audit Logging
+
+All important operations (create/update/delete/login/status changes) are recorded in an `audit_logs` table using structured JSONB data.
+
+---
+
+## ▶️ Build & Run (MARKING SAFE)
+
+### Requirements to Run
+- **Java 17 only**
+- **No JavaFX installation required**
+
+### Build the Runnable JAR
+
+```bash
 mvn clean package
 ```
 
-Output:
+**Output:**
 - `target/ems.jar`
 
-### Run (what markers should do)
+### Run the Application (Marker Command)
 
-```
+```bash
 java -jar target/ems.jar
 ```
-
-Notes:
-- **No JavaFX SDK install needed**
-- **No** `--module-path` / `--add-modules` flags needed
-- The JAR includes JavaFX runtimes for **Windows + Linux + macOS (Intel + Apple Silicon)**
-
-## Development run (optional)
-
-If you want to run during development:
-
-```
+### Developer
+```bash
 mvn clean javafx:run
 ```
+✅ **No `--module-path`**  
+✅ **No `--add-modules`**  
+✅ **JavaFX runtime is bundled inside the JAR**
 
-## Database configuration
+---
 
-Edit:
-- `src/main/java/com/group3/ems/config/DatabaseConnection.java`
+## 🧪 Testing
+- Unit tests are implemented using JUnit 5
+- Tests focus on:
+  - Service-layer business logic
+  - Utility validation methods
+- Tests can be run with:
 
-Set your JDBC values (URL, username, password) for your PostgreSQL/Supabase instance.
-
-### Schema
-
-- SQL schema file: `src/main/resources/sql/setup.sql`
-- The app opens the DB connection on startup (see `com.group3.ems.MainApp`).
-
-## Useful commands
-
-- Run tests:
-
-```
+```bash
 mvn test
 ```
 
-- Rebuild JAR:
+---
+
+## 📁 Project Structure (Simplified)
 
 ```
-mvn clean package
+src/main/java/com/group3/ems
+├── config
+├── controllers
+├── models
+├── repositories
+├── services
+├── utils
+├── view_controllers
+├── view_models
+
+src/main/resources
+├── css
+├── images
+├── sql
+└── views
+
+src/test/java
 ```
 
-## Troubleshooting
+---
 
-- **App can’t connect to DB**: check JDBC URL/credentials in `DatabaseConnection.java` and network access to Supabase.
-- **JAR runs but UI doesn’t show**: ensure you run with Java 17 (not older), and that your OS allows GUI apps to launch.
+## 🔐 Security Considerations
+- Passwords are hashed using BCrypt
+- All SQL uses PreparedStatements
+- Role-based access enforced at service/controller level
+- Audit logs track all critical operations
+
+**Note**: Database credentials are stored locally for assignment purposes only.
+
+---
+
+## 📦 Deliverables
+
+This submission includes:
+- ✅ Java source code
+- ✅ Single runnable JAR file
+- ✅ Technical report (PDF)
+- ✅ README with contribution details and video link
+
+---
+
+## 🎥 Demo Video
+
+(Insert public video link here)
+
+---
+
+## 👥 Contribution Statement
+
+(Insert agreed contribution scores here)
+
+---
+
+## 📝 Author
+
+All Java files include the required Javadoc header:
+
+```java
+/**
+ * @author Group 3
+ */
+```
+
+---
+
+## ✅ Final Notes for Markers
+- The application is packaged as one executable JAR
+- No external JavaFX installation is required
+- The system demonstrates:
+  - Object-Oriented Design
+  - Layered architecture
+  - Database integration
+  - GUI-based interaction
+  - Role-based access control
+
+---

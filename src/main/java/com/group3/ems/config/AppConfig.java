@@ -26,6 +26,7 @@ import com.group3.ems.repositories.ScheduleRepository;
 import com.group3.ems.repositories.SessionMaterialRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.PresenterRepository;
+import com.group3.ems.repositories.SystemAdminRepository;
 import com.group3.ems.services.AttendeeService;
 import com.group3.ems.services.AuditLogService;
 import com.group3.ems.services.AuthService;
@@ -101,6 +102,7 @@ public class AppConfig {
         com.group3.ems.repositories.TicketRepository ticketRepository = new com.group3.ems.repositories.TicketRepository(
                 connection);
         PersonRepository personRepository = new PersonRepository();
+        SystemAdminRepository systemAdminRepository = new SystemAdminRepository(connection);
         ScheduleRepository scheduleRepository = new ScheduleRepository(connection);
 
         // Person (profile)
@@ -121,7 +123,7 @@ public class AppConfig {
         this.eventAdminController = new EventAdminController(eventService, sessionService, ticketService, reportService,
                 personRepository, eventImageService);
 
-        SystemAdminService systemAdminService = new SystemAdminService(personRepository, eventRepository,
+        SystemAdminService systemAdminService = new SystemAdminService(personRepository, systemAdminRepository, eventRepository,
                 sessionRepository, ticketRepository, scheduleRepository, auditLogService, ticketService);
         this.systemAdminController = new SystemAdminController(systemAdminService);
 

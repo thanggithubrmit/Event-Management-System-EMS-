@@ -102,12 +102,19 @@
     -fx-font-weight: bold;
     -fx-font-size: 13px;
     -fx-border-width: 1px;
+    /* Remove default JavaFX focus/outline artifacts (often looks like a thin line/margin) */
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
 }
 
 .btn-primary {
     -fx-background-color: -fx-primary;
     -fx-text-fill: white;
-    -fx-border-color: -fx-primary-hover;
+    /* Avoid "outline line" around the View Sessions button */
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
 }
 
 .btn-primary:hover {
