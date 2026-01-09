@@ -15,9 +15,12 @@ import javafx.concurrent.Task;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.GridPane;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -44,6 +47,7 @@ public class SysEventsTabHelper {
     private final Button createButton;
     private final Button editButton;
     private final Button deleteButton;
+    private final Button uploadImageButton;
 
     public SysEventsTabHelper(SystemAdminController controller,
                               TableView<Event> eventsTableView,
@@ -61,7 +65,8 @@ public class SysEventsTabHelper {
                               Button refreshButton,
                               Button createButton,
                               Button editButton,
-                              Button deleteButton) {
+                              Button deleteButton,
+                              Button uploadImageButton) {
         this.controller = Objects.requireNonNull(controller);
         this.eventsTableView = eventsTableView;
         this.eventIdCol = eventIdCol;
@@ -79,6 +84,7 @@ public class SysEventsTabHelper {
         this.createButton = createButton;
         this.editButton = editButton;
         this.deleteButton = deleteButton;
+        this.uploadImageButton = uploadImageButton;
     }
 
     public void init() {
@@ -163,6 +169,77 @@ public class SysEventsTabHelper {
         if (deleteButton != null) {
             deleteButton.setOnAction(e -> onDeleteClicked());
         }
+        if (uploadImageButton != null) {
+            uploadImageButton.setOnAction(e -> onUploadImageClicked());
+        }
+    }
+
+    private void onUploadImageClicked() {
+        if (controller == null || eventsTableView == null) return;
+        Event selected = eventsTableView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            new Alert(Alert.AlertType.INFORMATION, "Select an event first.").showAndWait();
+            return;
+        }
+
+        Window window = eventsTableView.getScene() != null ? eventsTableView.getScene().getWindow() : null;
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Select Event Image");
+        fc.getExtensionFilters().setAll(
+                new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.webp")
+        );
+        java.io.File file = fc.showOpenDialog(window);
+        if (file == null) return;
+
+        Dialog<ImageMeta> metaDialog = new Dialog<>();
+        metaDialog.setTitle("Image Details");
+        metaDialog.setHeaderText("Upload image for Event ID " + selected.getId());
+        metaDialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+
+        TextField descField = new TextField();
+        descField.setPromptText("Description (optional)");
+        CheckBox primaryCb = new CheckBox("Set as primary image");
+        primaryCb.setSelected(true);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.addRow(0, new Label("Description:"), descField);
+        grid.add(primaryCb, 1, 1);
+        metaDialog.getDialogPane().setContent(grid);
+
+        metaDialog.setResultConverter(btn -> {
+            if (btn != ButtonType.OK) return null;
+            return new ImageMeta(descField.getText(), primaryCb.isSelected());
+        });
+
+        Optional<ImageMeta> metaOpt = metaDialog.showAndWait();
+        if (metaOpt.isEmpty()) return;
+        ImageMeta meta = metaOpt.get();
+
+        Task<Void> task = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                byte[] bytes = Files.readAllBytes(file.toPath());
+                controller.uploadEventImage(selected.getId(), bytes, meta.description(), meta.setPrimary(), getCurrentAdminId());
+                return null;
+            }
+
+            @Override
+            protected void succeeded() {
+                Platform.runLater(() -> new Alert(Alert.AlertType.INFORMATION, "Image uploaded successfully.").showAndWait());
+            }
+
+            @Override
+            protected void failed() {
+                LOGGER.error("Failed to upload event image", getException());
+                Platform.runLater(() -> new Alert(Alert.AlertType.ERROR, "Image upload failed: " + getException().getMessage()).showAndWait());
+            }
+        };
+        new Thread(task).start();
+    }
+
+    private record ImageMeta(String description, boolean setPrimary) {
     }
 
     public void refreshAsync() {

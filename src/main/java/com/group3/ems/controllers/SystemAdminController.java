@@ -48,6 +48,10 @@ public class SystemAdminController {
         return systemAdminService.getPersonsByRole(role).stream().map(this::toUserVm).toList();
     }
 
+    public List<Person> findPresenters() {
+        return systemAdminService.getPersonsByRole(Role.PRESENTER);
+    }
+
     public UserProfileViewModel createPersonWithRole(PersonForm form, Role role, long adminPersonId) {
         Person p = new Person();
         p.setFullName(form.fullName());
@@ -185,6 +189,10 @@ public class SystemAdminController {
 
     public void removePresenterFromSession(long sessionId, long presenterId, long adminPersonId) {
         systemAdminService.removePresenterFromSession(sessionId, presenterId, adminPersonId);
+    }
+
+    public void uploadEventImage(long eventId, byte[] imageData, String description, boolean setAsPrimary, long adminPersonId) {
+        systemAdminService.uploadEventImage(eventId, imageData, description, setAsPrimary, adminPersonId);
     }
 
     public List<Session> filterSessions(String searchText, Long eventId, SessionStatus status) {

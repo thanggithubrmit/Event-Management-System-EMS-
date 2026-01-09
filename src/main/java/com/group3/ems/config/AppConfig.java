@@ -138,7 +138,7 @@ public class AppConfig {
                 personRepository, eventImageService);
 
         SystemAdminService systemAdminService = new SystemAdminService(personRepository, systemAdminRepository, eventRepository,
-                sessionRepository, presenterSessionRepository, ticketRepository, scheduleRepository, auditLogService, ticketService, notificationService);
+                sessionRepository, presenterSessionRepository, ticketRepository, scheduleRepository, auditLogService, ticketService, notificationService, eventImageService);
         this.systemAdminController = new SystemAdminController(systemAdminService);
 
         this.controllerSuppliers = buildControllerSuppliers();

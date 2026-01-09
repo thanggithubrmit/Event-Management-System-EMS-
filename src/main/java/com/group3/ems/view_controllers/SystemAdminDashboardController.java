@@ -89,6 +89,7 @@ public class SystemAdminDashboardController {
     @FXML private Button eventCreateButton;
     @FXML private Button eventEditButton;
     @FXML private Button eventDeleteButton;
+    @FXML private Button eventUploadImageButton;
     @FXML private TableView<com.group3.ems.models.Event> eventsTableView;
     @FXML private TableColumn<com.group3.ems.models.Event, Long> eventIdCol;
     @FXML private TableColumn<com.group3.ems.models.Event, String> eventNameCol;
@@ -267,7 +268,8 @@ public class SystemAdminDashboardController {
                 eventsTableView, eventIdCol, eventNameCol, eventTypeCol, eventStatusCol, eventStartCol, eventLocationCol,
                 eventSearchField, eventStatusFilterComboBox, eventTypeFilterComboBox,
                 eventSearchButton, eventClearFiltersButton, eventRefreshButton,
-                eventCreateButton, eventEditButton, eventDeleteButton
+                eventCreateButton, eventEditButton, eventDeleteButton,
+                eventUploadImageButton
         );
 
         sessionsHelper = new SysSessionsTabHelper(

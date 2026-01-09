@@ -6,10 +6,12 @@ package com.group3.ems.view_controllers.systemadmin;
 
 import com.group3.ems.controllers.SystemAdminController;
 import com.group3.ems.models.Event;
+import com.group3.ems.models.Person;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.utils.PriceFormatter;
+import com.group3.ems.view_controllers.dialogs.AssignPresenterDialog;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
@@ -218,19 +220,47 @@ public class SysSessionsTabHelper {
             new Alert(Alert.AlertType.WARNING, "Select a session first.").showAndWait();
             return;
         }
-        TextInputDialog d = new TextInputDialog();
-        d.setTitle("Assign Presenter");
-        d.setHeaderText("Assign Presenter to Session " + selected.getId());
-        d.setContentText("Presenter ID:");
-        d.showAndWait().ifPresent(raw -> {
-            try {
-                long presenterId = Long.parseLong(raw.trim());
-                controller.assignPresenterToSession(selected.getId(), presenterId, getCurrentAdminId());
-                new Alert(Alert.AlertType.INFORMATION, "Presenter assigned successfully.").showAndWait();
-            } catch (Exception ex) {
-                new Alert(Alert.AlertType.ERROR, "Failed to assign presenter: " + (ex.getMessage() != null ? ex.getMessage() : "error")).showAndWait();
+
+        // Match Event Admin UX: pick presenters from a searchable dialog (async load).
+        Task<List<Person>> loadPresenters = new Task<>() {
+            @Override
+            protected List<Person> call() {
+                return controller.findPresenters();
             }
-        });
+        };
+        loadPresenters.setOnSucceeded(ev -> Platform.runLater(() -> {
+            List<Person> presenters = loadPresenters.getValue() != null ? loadPresenters.getValue() : List.of();
+            if (presenters.isEmpty()) {
+                new Alert(Alert.AlertType.INFORMATION, "No presenters found. Create a PRESENTER user first.").showAndWait();
+                return;
+            }
+            AssignPresenterDialog dlg = new AssignPresenterDialog(presenters);
+            dlg.showAndWait().ifPresent(selectedPresenters -> {
+                Task<Void> assignTask = new Task<>() {
+                    @Override
+                    protected Void call() {
+                        long adminId = getCurrentAdminId();
+                        for (Person p : selectedPresenters) {
+                            if (p == null) continue;
+                            controller.assignPresenterToSession(selected.getId(), p.getId(), adminId);
+                        }
+                        return null;
+                    }
+                };
+                assignTask.setOnSucceeded(done -> Platform.runLater(() -> {
+                    new Alert(Alert.AlertType.INFORMATION, "Presenter(s) assigned successfully.").showAndWait();
+                    refresh();
+                }));
+                assignTask.setOnFailed(done -> Platform.runLater(() ->
+                        new Alert(Alert.AlertType.ERROR, "Failed to assign presenter(s): " + assignTask.getException().getMessage()).showAndWait()
+                ));
+                new Thread(assignTask).start();
+            });
+        }));
+        loadPresenters.setOnFailed(ev -> Platform.runLater(() ->
+                new Alert(Alert.AlertType.ERROR, "Failed to load presenters: " + loadPresenters.getException().getMessage()).showAndWait()
+        ));
+        new Thread(loadPresenters).start();
     }
 
     private void onRemovePresenterClicked() {

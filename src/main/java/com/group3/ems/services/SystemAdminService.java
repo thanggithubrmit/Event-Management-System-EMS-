@@ -55,6 +55,7 @@ public class SystemAdminService {
     private final AuditLogService auditLogService;
     private final TicketService ticketService;
     private final NotificationService notificationService;
+    private final EventImageService eventImageService;
     private static final LocalDate MIN_DOB = LocalDate.of(1900, 1, 1);
 
     public SystemAdminService(PersonRepository personRepository,
@@ -66,7 +67,8 @@ public class SystemAdminService {
                               ScheduleRepository scheduleRepository,
                               AuditLogService auditLogService,
                               TicketService ticketService,
-                              NotificationService notificationService) {
+                              NotificationService notificationService,
+                              EventImageService eventImageService) {
         this.personRepository = Objects.requireNonNull(personRepository);
         this.systemAdminRepository = Objects.requireNonNull(systemAdminRepository);
         this.eventRepository = Objects.requireNonNull(eventRepository);
@@ -77,6 +79,7 @@ public class SystemAdminService {
         this.auditLogService = Objects.requireNonNull(auditLogService);
         this.ticketService = Objects.requireNonNull(ticketService);
         this.notificationService = Objects.requireNonNull(notificationService);
+        this.eventImageService = Objects.requireNonNull(eventImageService);
     }
 
     public Person createPersonWithRole(Person person, Role role, long adminPersonId) {
@@ -322,6 +325,15 @@ public class SystemAdminService {
             notificationService.createNotifications(presenterIds, "Event cancelled", msg, NotificationType.ALERT, "EVENT", eventId, adminPersonId);
         } catch (Exception ignored) {
         }
+    }
+
+    // ===== Event Images (System Admin) =====
+    public void uploadEventImage(long eventId,
+                                 byte[] imageData,
+                                 String description,
+                                 boolean setAsPrimary,
+                                 long adminPersonId) {
+        eventImageService.uploadImage(eventId, imageData, description, setAsPrimary, adminPersonId);
     }
 
     // ===== Presenter assignment (System Admin) =====

@@ -190,6 +190,7 @@
                                 <Button fx:id="eventCreateButton" text="Create" styleClass="btn-primary"/>
                                 <Button fx:id="eventEditButton" text="Edit" styleClass="btn-ghost"/>
                                 <Button fx:id="eventDeleteButton" text="Delete" styleClass="btn-ghost"/>
+                                <Button fx:id="eventUploadImageButton" text="Upload Image" styleClass="btn-ghost"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                             </HBox>
 
