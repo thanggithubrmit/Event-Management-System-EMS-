@@ -9,6 +9,7 @@ import com.group3.ems.models.enums.Role;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.PresenterViewModel;
+
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -32,14 +33,12 @@ public class RootViewController {
             navbarController.refreshUserState();
         }
         
-        // Check if we should show profile page (navigated from standalone dashboard)
         if (shouldShowProfileOnInit) {
             shouldShowProfileOnInit = false;
             showPersonProfile();
             return;
         }
 
-        // Check if we should show notifications page (navigated from standalone dashboard)
         if (shouldShowNotificationsOnInit) {
             shouldShowNotificationsOnInit = false;
             showNotifications();
@@ -123,7 +122,6 @@ public class RootViewController {
         if (contentStack != null) {
             contentStack.getChildren().setAll(node);
         }
-        // keep navbar state/badge fresh on navigation
         if (navbarController != null) {
             navbarController.refreshUserState();
             navbarController.refreshUnreadBadgeAsync();

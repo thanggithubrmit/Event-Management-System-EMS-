@@ -72,7 +72,6 @@ public class SysSchedulesTabHelper {
     public void init() {
         setupTable();
         setupButtons();
-        // Don't refresh here - will be called async when tab is selected
     }
 
     public boolean isLoaded() {

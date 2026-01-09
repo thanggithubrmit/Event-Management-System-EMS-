@@ -159,7 +159,6 @@ public class EventsTabHelper {
         Optional<Event> result = dialog.showAndWait();
         result.ifPresent(e -> {
             Event created = controller.createEvent(e);
-            // Upload image if provided
             byte[] imageData = dialog.getSelectedImageData();
             if (imageData != null && created != null && created.getId() > 0) {
                 try {
@@ -190,7 +189,6 @@ public class EventsTabHelper {
         dialog.showAndWait().ifPresent(e -> {
             e.setId(selected.getId());
             Event updated = controller.updateEvent(e);
-            // Upload image if provided
             byte[] imageData = dialog.getSelectedImageData();
             if (imageData != null && updated != null) {
                 try {

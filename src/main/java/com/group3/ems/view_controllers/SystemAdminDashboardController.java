@@ -16,8 +16,19 @@ import com.group3.ems.view_controllers.systemadmin.SysReportsTabHelper;
 import com.group3.ems.view_controllers.systemadmin.SysSchedulesTabHelper;
 import com.group3.ems.view_controllers.systemadmin.SysSessionsTabHelper;
 import com.group3.ems.view_controllers.systemadmin.SysTicketsTabHelper;
+
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 
 public class SystemAdminDashboardController {
 
@@ -27,7 +38,7 @@ public class SystemAdminDashboardController {
     @FXML
     private Label currentRoleLabel;
 
-    // Overview Tab
+    
     @FXML private Label totalUsersLabel;
     @FXML private Label totalEventsLabel;
     @FXML private Label totalTicketsLabel;
@@ -52,7 +63,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.AuditLog, Long> recentActivityEntityIdCol;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, String> recentActivityDetailsCol;
 
-    // Persons Tab
+    
     @FXML private TextField personSearchField;
     @FXML private ComboBox<Role> personRoleFilterComboBox;
     @FXML private Button personSearchButton;
@@ -68,7 +79,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.Person, String> personEmailCol;
     @FXML private TableColumn<com.group3.ems.models.Person, String> personRoleCol;
 
-    // Events Tab
+    
     @FXML private TextField eventSearchField;
     @FXML private ComboBox<com.group3.ems.models.enums.EventStatus> eventStatusFilterComboBox;
     @FXML private ComboBox<com.group3.ems.models.enums.EventType> eventTypeFilterComboBox;
@@ -86,7 +97,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.Event, String> eventStartCol;
     @FXML private TableColumn<com.group3.ems.models.Event, String> eventLocationCol;
 
-    // Sessions Tab
+   
     @FXML private TextField sessionSearchField;
     @FXML private ComboBox<com.group3.ems.models.Event> sessionEventFilterComboBox;
     @FXML private ComboBox<com.group3.ems.models.enums.SessionStatus> sessionStatusFilterComboBox;
@@ -107,7 +118,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.Session, String> sessionBasePriceCol;
     @FXML private TableColumn<com.group3.ems.models.Session, String> sessionVenueCol;
 
-    // Tickets Tab
+    
     @FXML private TextField ticketSearchField;
     @FXML private ComboBox<com.group3.ems.models.enums.TicketStatus> ticketStatusFilterComboBox;
     @FXML private ComboBox<com.group3.ems.models.enums.TicketType> ticketTypeFilterComboBox;
@@ -125,7 +136,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.Ticket, String> ticketTypeCol;
     @FXML private TableColumn<com.group3.ems.models.Ticket, String> ticketPriceCol;
 
-    // Schedules Tab
+   
     @FXML private TextField scheduleSearchField;
     @FXML private Button scheduleSearchButton;
     @FXML private Button scheduleClearFiltersButton;
@@ -139,7 +150,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.Schedule, Long> scheduleSessionIdCol;
     @FXML private TableColumn<com.group3.ems.models.Schedule, String> scheduleCreatedAtCol;
 
-    // Audit Log Tab
+    
     @FXML private DatePicker auditLogDateFromPicker;
     @FXML private DatePicker auditLogDateToPicker;
     @FXML private TextField auditLogActorField;
@@ -161,7 +172,7 @@ public class SystemAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.models.AuditLog, String> auditLogDetailsCol;
     @FXML private TableColumn<com.group3.ems.models.AuditLog, Void> auditLogViewCol;
 
-    // Global Reports Tab
+    
     @FXML private ComboBox<com.group3.ems.view_models.reports.GlobalReportType> globalReportTypeComboBox;
     @FXML private DatePicker globalReportFromDatePicker;
     @FXML private DatePicker globalReportToDatePicker;
@@ -208,7 +219,6 @@ public class SystemAdminDashboardController {
     }
 
     public SystemAdminDashboardController() {
-        // Default constructor for FXML
     }
 
     public SystemAdminDashboardController(RootViewController root, SystemAdminController controller) {
@@ -233,7 +243,7 @@ public class SystemAdminDashboardController {
             controller = MainApp.getAppConfig().getSystemAdminController();
         }
 
-        // Initialize tab helpers
+
         overviewHelper = new SysOverviewTabHelper(
                 controller,
                 totalUsersLabel, totalEventsLabel, totalTicketsLabel, totalSessionsLabel,
@@ -319,7 +329,7 @@ public class SystemAdminDashboardController {
                 globalReportsLoadingLabel
         );
 
-        // Initialize all helpers (no refresh calls in init)
+
         overviewHelper.init();
         personsHelper.init();
         eventsHelper.init();
@@ -329,10 +339,10 @@ public class SystemAdminDashboardController {
         auditHelper.init();
         reportsHelper.init();
 
-        // Setup tab selection listeners for lazy loading
+
         setupTabSelectionListeners();
 
-        // Load Overview tab immediately (it's the default tab)
+
         if (adminTabPane != null && adminTabPane.getTabs().size() > 0) {
             Tab selectedTab = adminTabPane.getSelectionModel().getSelectedItem();
             if (selectedTab != null && "Overview".equals(selectedTab.getText())) {
@@ -344,7 +354,7 @@ public class SystemAdminDashboardController {
     private void setupTabSelectionListeners() {
         if (adminTabPane == null) return;
 
-        // Overview tab - load immediately if selected
+
         Tab overviewTab = findTabByText("Overview");
         if (overviewTab != null) {
             overviewTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -354,7 +364,7 @@ public class SystemAdminDashboardController {
             });
         }
 
-        // Persons tab - lazy load
+
         Tab personsTab = findTabByText("Persons");
         if (personsTab != null) {
             personsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -364,7 +374,7 @@ public class SystemAdminDashboardController {
             });
         }
 
-        // Events tab - lazy load
+
         Tab eventsTab = findTabByText("Events");
         if (eventsTab != null) {
             eventsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -374,7 +384,7 @@ public class SystemAdminDashboardController {
             });
         }
 
-        // Sessions tab - lazy load
+
         Tab sessionsTab = findTabByText("Sessions");
         if (sessionsTab != null) {
             sessionsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -384,7 +394,7 @@ public class SystemAdminDashboardController {
             });
         }
 
-        // Tickets tab - lazy load
+
         Tab ticketsTab = findTabByText("Tickets");
         if (ticketsTab != null) {
             ticketsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -394,7 +404,7 @@ public class SystemAdminDashboardController {
             });
         }
 
-        // Schedules tab - lazy load
+
         Tab schedulesTab = findTabByText("Schedules");
         if (schedulesTab != null) {
             schedulesTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -404,7 +414,7 @@ public class SystemAdminDashboardController {
             });
         }
 
-        // Audit Log tab - lazy load
+
         Tab auditLogTab = findTabByText("Audit Log");
         if (auditLogTab != null) {
             auditLogTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -414,7 +424,6 @@ public class SystemAdminDashboardController {
             });
         }
 
-        // Global Reports tab - no DB loading needed, it's already handled
     }
 
     private Tab findTabByText(String text) {
@@ -425,7 +434,6 @@ public class SystemAdminDashboardController {
                 .orElse(null);
     }
 
-    // ===== Overview Tab Actions =====
     @FXML
     private void onRefreshOverviewClicked() {
         if (overviewHelper != null) {
@@ -434,7 +442,6 @@ public class SystemAdminDashboardController {
     }
 
 
-    // ===== Audit Log Tab Actions =====
     @FXML
     private void onSearchAuditLogsClicked() {
         if (auditHelper != null) {
@@ -463,7 +470,6 @@ public class SystemAdminDashboardController {
         }
     }
 
-    // ===== Global Reports Tab Actions =====
     @FXML
     private void onGenerateGlobalReportClicked() {
         if (reportsHelper != null) {

@@ -1,9 +1,9 @@
+/**
+ * @author group3
+ */
+
 @import url("colors.css");
 
-/* =========================================================
-   Event Admin Dashboard (Light Theme)
-   Brand: Indigo 600 (#4F46E5)
-   ========================================================= */
 
 .root,
 .root-light,
@@ -65,7 +65,7 @@
     -fx-border-color: rgba(79, 70, 229, 0.25);
 }
 
-/* Buttons */
+
 .btn-primary {
     -fx-background-color: -fx-primary;
     -fx-text-fill: white;
@@ -105,7 +105,7 @@
     -fx-text-fill: -fx-link-light;
 }
 
-/* Tabs */
+
 .tab-pane .tab-header-area .tab-header-background {
     -fx-background-color: transparent;
 }
@@ -127,7 +127,7 @@
     -fx-text-fill: -fx-primary;
 }
 
-/* Tables */
+
 .table-view {
     -fx-background-color: -fx-surface-light;
     -fx-border-color: -fx-border-light;
@@ -144,7 +144,7 @@
 .table-view .table-row-cell:selected { -fx-background-color: -fx-primary-soft-2; }
 .table-view .table-cell { -fx-text-fill: -fx-text-light-body; }
 
-/* Inputs */
+
 .text-field,
 .combo-box-base,
 .date-picker {
@@ -159,7 +159,6 @@
     -fx-border-color: -fx-primary;
 }
 
-/* Charts */
 .chart {
     -fx-background-color: transparent;
 }

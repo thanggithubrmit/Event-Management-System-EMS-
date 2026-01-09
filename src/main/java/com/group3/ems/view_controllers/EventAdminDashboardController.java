@@ -34,13 +34,11 @@ public class EventAdminDashboardController {
     @FXML
     private Label currentRoleLabel;
 
-    // Overview
     @FXML private Label totalEventsLabel;
     @FXML private Label activeSessionsLabel;
     @FXML private Label totalRegistrationsLabel;
     @FXML private Label upcomingEventsLabel;
 
-    // Overview event list
     @FXML private ComboBox<EventType> overviewEventTypeFilterComboBox;
     @FXML private ComboBox<EventStatus> overviewEventStatusFilterComboBox;
     @FXML private TextField overviewEventSearchField;
@@ -61,7 +59,6 @@ public class EventAdminDashboardController {
     @FXML private TableColumn<com.group3.ems.repositories.EventRepository.EventAdminOverviewRow, String> overviewTotalCapacityCol;
     @FXML private TableColumn<com.group3.ems.repositories.EventRepository.EventAdminOverviewRow, String> overviewOccupancyPercentCol;
 
-    // Events tab
     @FXML private ComboBox<EventType> eventTypeFilterComboBox;
     @FXML private ComboBox<EventStatus> eventStatusFilterComboBox;
     @FXML private TextField eventSearchField;
@@ -73,7 +70,6 @@ public class EventAdminDashboardController {
     @FXML private TableColumn<EventViewModel, String> eventStatusCol;
     @FXML private TableColumn<EventViewModel, String> eventLocationCol;
 
-    // Sessions tab
     @FXML private ComboBox<EventViewModel> eventForSessionsComboBox;
     @FXML private TextField sessionsSearchField;
     @FXML private ComboBox<SessionStatus> sessionStatusFilterComboBox;
@@ -85,7 +81,6 @@ public class EventAdminDashboardController {
     @FXML private TableColumn<SessionViewModel, String> sessionRegisteredCol;
     @FXML private TableColumn<SessionViewModel, String> sessionAvailableCol;
 
-    // Tickets tab
     @FXML private ComboBox<EventViewModel> eventFilterForTicketsComboBox;
     @FXML private ComboBox<SessionViewModel> sessionFilterForTicketsComboBox;
     @FXML private ComboBox<TicketStatus> ticketStatusFilterComboBox;
@@ -100,7 +95,6 @@ public class EventAdminDashboardController {
     @FXML private TableColumn<TicketViewModel, String> ticketStatusCol;
     @FXML private TableColumn<TicketViewModel, String> ticketRegistrationDateCol;
 
-    // Reports tab (MVP charts)
     @FXML private DatePicker reportsFromDatePicker;
     @FXML private DatePicker reportsToDatePicker;
     @FXML private ComboBox<EventViewModel> reportsEventFilterComboBox;
@@ -196,15 +190,13 @@ public class EventAdminDashboardController {
         ticketsHelper.init();
         reportsHelper.init();
 
-        // Setup tab selection listeners for lazy loading
         setupTabSelectionListeners();
 
-        // Load Overview tab immediately (it's the default tab)
         if (adminTabPane != null && adminTabPane.getTabs().size() > 0) {
             Tab selectedTab = adminTabPane.getSelectionModel().getSelectedItem();
             if (selectedTab != null && "Overview".equals(selectedTab.getText())) {
                 overviewHelper.refreshAsync();
-                loadAllEventsForCombosAsync(); // Load events for combo boxes
+                loadAllEventsForCombosAsync();
             }
         }
     }
@@ -212,7 +204,6 @@ public class EventAdminDashboardController {
     private void setupTabSelectionListeners() {
         if (adminTabPane == null) return;
 
-        // Overview tab - load immediately if selected
         Tab overviewTab = findTabByText("Overview");
         if (overviewTab != null) {
             overviewTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -223,7 +214,6 @@ public class EventAdminDashboardController {
             });
         }
 
-        // Events tab - lazy load
         Tab eventsTab = findTabByText("Events");
         if (eventsTab != null) {
             eventsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -233,40 +223,32 @@ public class EventAdminDashboardController {
             });
         }
 
-        // Sessions tab - lazy load
         Tab sessionsTab = findTabByText("Sessions");
         if (sessionsTab != null) {
             sessionsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
                 if (isNowSelected) {
-                    // Sessions tab requires event combo to be loaded
                     if (!overviewHelper.isLoaded()) {
                         loadAllEventsForCombosAsync();
                     }
-                    // Don't set isLoaded for sessions since it depends on event selection
                 }
             });
         }
 
-        // Tickets tab - lazy load
         Tab ticketsTab = findTabByText("Tickets");
         if (ticketsTab != null) {
             ticketsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
                 if (isNowSelected && !ticketsHelper.isLoaded()) {
-                    // Tickets tab requires event combo to be loaded
                     if (!overviewHelper.isLoaded()) {
                         loadAllEventsForCombosAsync();
                     }
-                    // Don't set isLoaded for tickets since it depends on filters
                 }
             });
         }
 
-        // Reports tab - no lazy loading needed, it loads on demand
         Tab reportsTab = findTabByText("Reports");
         if (reportsTab != null) {
             reportsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
                 if (isNowSelected && reportsHelper != null && !reportsHelper.isLoaded()) {
-                    // Ensure event combos are loaded for the filter
                     loadAllEventsForCombosAsync();
                     reportsHelper.refreshAsync();
                 }
@@ -308,7 +290,6 @@ public class EventAdminDashboardController {
         loadAllEventsForCombosAsync();
     }
 
-    // ===== Overview actions =====
     @FXML
     private void onRefreshOverviewClicked() {
         overviewHelper.onRefreshOverviewClicked();
@@ -329,7 +310,6 @@ public class EventAdminDashboardController {
         overviewHelper.onClearOverviewEventFiltersClicked();
     }
 
-    // ===== Events tab actions =====
     @FXML
     private void onClearEventFiltersClicked() {
         eventsHelper.onClearEventFiltersClicked();
@@ -360,7 +340,6 @@ public class EventAdminDashboardController {
         eventsHelper.onDeleteEventClicked();
     }
 
-    // ===== Sessions tab actions =====
     @FXML
     private void onAddSessionClicked() {
         sessionsHelper.onAddSessionClicked();
@@ -406,7 +385,6 @@ public class EventAdminDashboardController {
         sessionsHelper.loadSessionsForSelectedEvent();
     }
 
-    // ===== Tickets tab actions =====
     @FXML
     private void onClearTicketFiltersClicked() {
         ticketsHelper.onClearTicketFiltersClicked();
@@ -432,7 +410,6 @@ public class EventAdminDashboardController {
         ticketsHelper.onUpdateTicketStatusClicked();
     }
 
-    // ===== Reports tab actions =====
     @FXML
     private void onReportsApplyClicked() {
         if (reportsHelper != null) reportsHelper.onApply();

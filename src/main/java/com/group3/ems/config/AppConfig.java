@@ -4,12 +4,16 @@ package com.group3.ems.config;
  * @author group3
  */
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
 import com.group3.ems.controllers.AttendeeController;
 import com.group3.ems.controllers.AuthController;
 import com.group3.ems.controllers.AuthControllerAPI;
+import com.group3.ems.controllers.EventAdminController;
 import com.group3.ems.controllers.EventController;
 import com.group3.ems.controllers.EventControllerAPI;
-import com.group3.ems.controllers.EventAdminController;
 import com.group3.ems.controllers.NotificationController;
 import com.group3.ems.controllers.NotificationControllerAPI;
 import com.group3.ems.controllers.PersonController;
@@ -24,11 +28,11 @@ import com.group3.ems.repositories.EventImageRepository;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.NotificationRepository;
 import com.group3.ems.repositories.PersonRepository;
+import com.group3.ems.repositories.PresenterRepository;
 import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.ScheduleRepository;
 import com.group3.ems.repositories.SessionMaterialRepository;
 import com.group3.ems.repositories.SessionRepository;
-import com.group3.ems.repositories.PresenterRepository;
 import com.group3.ems.repositories.SystemAdminRepository;
 import com.group3.ems.services.AttendeeService;
 import com.group3.ems.services.AuditLogService;
@@ -49,10 +53,6 @@ import com.group3.ems.view_controllers.PresenterDashboardController;
 import com.group3.ems.view_controllers.RegisterViewController;
 import com.group3.ems.view_controllers.ReportViewController;
 import com.group3.ems.view_controllers.SystemAdminDashboardController;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.function.Supplier;
 
 public class AppConfig {
 
@@ -79,7 +79,7 @@ public class AppConfig {
         AuditLogRepository auditLogRepository = new AuditLogRepository(connection);
         AuditLogService auditLogService = new AuditLogService(auditLogRepository);
 
-        // Notifications (non-blocking side-effects)
+        // Notifications
         NotificationRepository notificationRepository = new NotificationRepository(connection);
         this.notificationService = new NotificationService(notificationRepository, auditLogService);
         NotificationController notificationController = new NotificationController(notificationService);
@@ -92,7 +92,7 @@ public class AppConfig {
         EventRepository eventRepository = new EventRepository(connection);
         this.eventService = new EventService(eventRepository);
 
-        // Shared repositories (used by both visitor + authenticated flows)
+        // Shared repositories
         com.group3.ems.repositories.TicketRepository ticketRepository = new com.group3.ems.repositories.TicketRepository(connection);
 
         PresenterRepository presenterRepository = new PresenterRepository(connection);

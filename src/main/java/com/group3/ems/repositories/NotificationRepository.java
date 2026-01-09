@@ -4,11 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.models.Notification;
-import com.group3.ems.models.enums.NotificationType;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,6 +13,12 @@ import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Notification;
+import com.group3.ems.models.enums.NotificationType;
 
 public class NotificationRepository {
 
@@ -84,7 +85,7 @@ public class NotificationRepository {
         return 0L;
     }
 
-    // Backward-compat (existing code paths)
+    // Backward-compat 
     public int getUnreadCount(long personId) {
         long v = countUnread(personId);
         return v > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) v;

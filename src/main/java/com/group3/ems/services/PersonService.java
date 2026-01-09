@@ -1,13 +1,13 @@
 package com.group3.ems.services;
 
-import com.group3.ems.models.Person;
-import com.group3.ems.repositories.PersonRepository;
-import com.group3.ems.utils.ValidationUtil;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+
+import com.group3.ems.models.Person;
+import com.group3.ems.repositories.PersonRepository;
+import com.group3.ems.utils.ValidationUtil;
 
 /**
  * @author group3
@@ -35,7 +35,7 @@ public class PersonService {
 
     public Person create(Person person) {
         validatePerson(person);
-        person.setId(0); // ensure insert path
+        person.setId(0); 
         return personRepository.save(person);
     }
 

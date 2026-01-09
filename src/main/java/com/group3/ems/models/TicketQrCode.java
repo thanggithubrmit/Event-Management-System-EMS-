@@ -4,13 +4,11 @@ package com.group3.ems.models;
  * @author group3
  */
 
-import com.group3.ems.models.enums.TicketStatus;
-
 import java.time.LocalDateTime;
 
-/**
- * Domain model aligned with setup.sql table: ticket_qr_codes.
- */
+import com.group3.ems.models.enums.TicketStatus;
+
+
 public class TicketQrCode {
 
     private long id;

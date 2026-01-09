@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.controllers.AttendeeController;
 import com.group3.ems.models.Event;
 import com.group3.ems.models.Person;
@@ -37,18 +40,16 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TableCell;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * @author group3
@@ -60,11 +61,9 @@ public class AttendeeDashboardController {
     @FXML
     private Label welcomeLabel;
 
-    // --- Navbar ---
     @FXML
     private NavbarController navbarController;
 
-    // --- View Containers (StackPane Switching) ---
     @FXML
     private VBox eventsView;
     @FXML
@@ -72,17 +71,14 @@ public class AttendeeDashboardController {
     @FXML
     private Label selectedEventLabel;
 
-    // --- EVENTS SEARCH ---
     @FXML
     private TextField searchEventField;
     @FXML
     private DatePicker searchEventDate;
 
-    // --- DATA LISTS for Filtering ---
     private ObservableList<EventViewModel> masterEventData = FXCollections.observableArrayList();
     private FilteredList<EventViewModel> filteredEventData;
 
-    // --- Events Table ---
     @FXML
     private TableView<EventViewModel> eventsTable;
     @FXML
@@ -92,7 +88,6 @@ public class AttendeeDashboardController {
     @FXML
     private TableColumn<EventViewModel, LocalDate> colEventDate;
 
-    // --- Sessions Table ---
     @FXML
     private TableView<SessionViewModel> sessionsTable;
     @FXML
@@ -102,7 +97,6 @@ public class AttendeeDashboardController {
     @FXML
     private TableColumn<SessionViewModel, String> colSessionTime;
 
-    // --- Tickets Filter Controls ---
     @FXML
     private ComboBox<TicketType> filterType;
     @FXML
@@ -110,7 +104,6 @@ public class AttendeeDashboardController {
     @FXML
     private DatePicker filterDate;
 
-    // --- Tickets Table ---
     @FXML
     private TableView<TicketViewModel> ticketsTable;
     @FXML
@@ -126,7 +119,6 @@ public class AttendeeDashboardController {
     @FXML
     private TableColumn<TicketViewModel, LocalDate> colTicketTime;
 
-    // History Table
     @FXML
     private TableView<SessionViewModel> historyTable;
     @FXML
@@ -143,9 +135,7 @@ public class AttendeeDashboardController {
     private String currentUserName;
     private String currentUserEmail;
 
-    /**
-     * Setter for Dependency Injection (called by RootViewController/AppConfig).
-     */
+
     public void setAttendeeController(AttendeeController attendeeController) {
         this.attendeeController = attendeeController;
     }
@@ -153,7 +143,6 @@ public class AttendeeDashboardController {
     @FXML
     public void initialize() {
 
-        // Initialize Navbar to update "Login/Logout" state
         if (navbarController != null) {
             navbarController.refreshUserState();
         }
@@ -161,13 +150,11 @@ public class AttendeeDashboardController {
         setupFilters();
         setupTables();
 
-        // Default view state
         if (eventsView != null)
             eventsView.setVisible(true);
         if (sessionsView != null)
             sessionsView.setVisible(false);
 
-        // --- SETUP EVENT FILTERING ---
         filteredEventData = new FilteredList<>(masterEventData, p -> true);
 
         if (searchEventField != null) {
@@ -177,7 +164,6 @@ public class AttendeeDashboardController {
         sortedData.comparatorProperty().bind(eventsTable.comparatorProperty());
         eventsTable.setItems(sortedData);
 
-        // Load user context
         var user = LocalStorageUtil.loadCurrentUser();
         if (user.isPresent()) {
             this.currentUserId = user.get().personId();
@@ -216,27 +202,21 @@ public class AttendeeDashboardController {
         if (attendeeController == null || currentUserId == 0)
             return;
 
-        // 1. Load Events
         loadEventsAsync();
 
-        // 2. Load Tickets
         handleFilterTickets();
 
-        // 3. Load History
         loadHistoryAsync();
     }
 
     private void setupTables() {
-        // Events
         colEventName.setCellValueFactory(new PropertyValueFactory<>("name"));
         colEventVenue.setCellValueFactory(new PropertyValueFactory<>("location"));
         colEventDate.setCellValueFactory(new PropertyValueFactory<>("dateRange"));
-        // Setup Session Columns
         colSessionTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
         colSessionVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
         colSessionTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
 
-        // Setup Ticket Columns
         colTicketCode.setCellValueFactory(new PropertyValueFactory<>("ticketCode"));
         colTicketSession.setCellValueFactory(new PropertyValueFactory<>("sessionTitle"));
         colTicketType.setCellValueFactory(new PropertyValueFactory<>("type"));
@@ -258,14 +238,12 @@ public class AttendeeDashboardController {
         }
         colTicketTime.setCellValueFactory(new PropertyValueFactory<>("sessionTimeRange"));
 
-        // History (Reusing SessionViewModel logic)
         colHistoryEvent.setCellValueFactory(new PropertyValueFactory<>("eventName"));
         colHistoryTitle.setCellValueFactory(new PropertyValueFactory<>("title"));
         colHistoryVenue.setCellValueFactory(new PropertyValueFactory<>("venue"));
         colHistoryTime.setCellValueFactory(new PropertyValueFactory<>("timeRangeText"));
     }
 
-    // --- Setup Filters ---
     private void setupFilters() {
         if (filterType != null)
             filterType.setItems(FXCollections.observableArrayList(TicketType.values()));
@@ -429,7 +407,6 @@ public class AttendeeDashboardController {
         Session session = sessionOpt.get();
         BigDecimal basePrice = session.getBasePrice() != null ? session.getBasePrice() : BigDecimal.ZERO;
 
-        // Registration confirmation dialog (shows base price + calculated final price before registering)
         Dialog<TicketType> dialog = new Dialog<>();
         dialog.setTitle("Confirm Registration");
         dialog.setHeaderText("Register for: " + selected.getTitle());
@@ -551,7 +528,6 @@ public class AttendeeDashboardController {
             showAlert(Alert.AlertType.ERROR, "Error", "Could not load ticket view: " + e.getMessage());
         }
     }
-    // --- NEW: Export Logic using CsvExportUtil ---
 
     @FXML
     private void handleExportTickets() {

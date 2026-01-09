@@ -4,20 +4,6 @@ package com.group3.ems.services;
  * @author group3
  */
 
-import com.group3.ems.models.Presenter;
-import com.group3.ems.models.Session;
-import com.group3.ems.models.SessionMaterial;
-import com.group3.ems.models.enums.EventType;
-import com.group3.ems.repositories.PresenterRepository;
-import com.group3.ems.repositories.SessionMaterialRepository;
-import com.group3.ems.repositories.SessionRepository;
-import com.group3.ems.utils.AuditActions;
-import com.group3.ems.utils.AuditDetailsBuilder;
-import com.group3.ems.utils.CsvExportUtil;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,6 +14,20 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Presenter;
+import com.group3.ems.models.Session;
+import com.group3.ems.models.SessionMaterial;
+import com.group3.ems.models.enums.EventType;
+import com.group3.ems.repositories.PresenterRepository;
+import com.group3.ems.repositories.SessionMaterialRepository;
+import com.group3.ems.repositories.SessionRepository;
+import com.group3.ems.utils.AuditActions;
+import com.group3.ems.utils.AuditDetailsBuilder;
+import com.group3.ems.utils.CsvExportUtil;
 
 public class PresenterService {
 
@@ -107,27 +107,27 @@ public class PresenterService {
     }
 
     public Map<String, Integer> getAudienceStats(long presenterId) {
-        // Repository already returns Map<String, Integer> here
+        
         return presenterRepository.getSessionAudienceStats(presenterId);
     }
 
     public Map<String, Integer> getEventTypeStats(long presenterId) {
-        // 1. Get raw stats from Repo (Map<EventType, Long>)
+        
         Map<EventType, Long> repoStats = presenterRepository.getEventTypeDistribution(presenterId);
 
-        // 2. Convert to Map<String, Integer> for Controller/View
+        
         return repoStats.entrySet().stream()
                 .collect(Collectors.toMap(
-                        e -> e.getKey().name(), // Convert Enum to String
-                        e -> e.getValue().intValue() // Convert Long to Integer
+                        e -> e.getKey().name(), 
+                        e -> e.getValue().intValue() 
                 ));
     }
 
     public Map<String, Integer> getEngagementTrends(long presenterId) {
-        // 1. Get raw stats from Repo (Map<LocalDate, Integer>)
+        
         Map<LocalDate, Integer> repoStats = presenterRepository.getEngagementTrends(presenterId);
 
-        // 2. Convert to Map<String, Integer> using LinkedHashMap to keep date order
+    
         Map<String, Integer> result = new LinkedHashMap<>();
         repoStats.forEach((date, count) -> result.put(date.toString(), count));
         return result;

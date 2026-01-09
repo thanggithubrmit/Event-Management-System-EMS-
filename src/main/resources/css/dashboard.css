@@ -1,8 +1,10 @@
-/* src/main/resources/css/dashboard.css */
+/**
+ * @author group3
+ */
 
 @import url("colors.css");
 
-/* ===== Base for Dashboards (Light Theme) ===== */
+
 .root {
     -fx-font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
     -fx-font-size: 13px;
@@ -10,7 +12,7 @@
     -fx-text-fill: -fx-text-light-body;
 }
 
-/* ===== Containers ===== */
+
 .border-pane,
 .border-pane > * { -fx-background-color: -fx-bg-light; }
 
@@ -26,7 +28,7 @@
 }
 .titled-pane > .content { -fx-background-color: -fx-surface-light; }
 
-/* ===== Labels & Text ===== */
+
 .title-label {
     -fx-font-size: 20px;
     -fx-font-weight: 600;
@@ -51,7 +53,6 @@
     -fx-font-style: italic;
 }
 
-/* ===== Buttons (Action & Filters) ===== */
 .button {
     -fx-background-radius: 6px;
     -fx-padding: 6 14;
@@ -63,7 +64,6 @@
 .button:hover { -fx-background-color: -fx-primary-hover; }
 .button:pressed { -fx-background-color: -fx-primary-hover; }
 
-/* ===== Tables ===== */
 .table-view {
     -fx-background-color: -fx-surface-light;
     -fx-border-color: -fx-border-light;
@@ -87,7 +87,7 @@
 .table-row-cell:selected { -fx-background-color: -fx-primary-soft-2; }
 .table-row-cell:selected .text { -fx-fill: -fx-text-light-heading; }
 
-/* ===== Lists ===== */
+
 .list-view {
     -fx-background-color: -fx-surface-light;
     -fx-border-color: -fx-border-light;
@@ -98,7 +98,7 @@
 .list-cell:filled:selected,
 .list-cell:filled:selected:focused { -fx-background-color: -fx-primary-soft-2; }
 
-/* ===== Inputs (Forms & Filters) ===== */
+
 .text-field,
 .combo-box-base,
 .date-picker {
@@ -125,7 +125,7 @@
     -fx-border-color: -fx-primary;
 }
 
-/* ===== Scrollbars ===== */
+
 .scroll-bar:horizontal,
 .scroll-bar:vertical { -fx-background-color: transparent; }
 .scroll-bar .thumb {

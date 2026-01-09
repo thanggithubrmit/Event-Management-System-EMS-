@@ -4,26 +4,28 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.AuthControllerAPI;
 import com.group3.ems.controllers.NotificationControllerAPI;
 import com.group3.ems.models.enums.Role;
 import com.group3.ems.utils.LocalStorageUtil;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.time.LocalDateTime;
-import java.util.Optional;
 
 public class LoginViewController {
 
@@ -57,13 +59,11 @@ public class LoginViewController {
             return;
         }
 
-        // Disable login button during login process
         if (loginButton != null) {
             loginButton.setDisable(true);
             loginButton.setText("Logging in...");
         }
 
-        // Run login in background thread
         Task<AuthControllerAPI.LoginResult> loginTask = new Task<AuthControllerAPI.LoginResult>() {
             @Override
             protected AuthControllerAPI.LoginResult call() throws Exception {
@@ -75,13 +75,11 @@ public class LoginViewController {
             Platform.runLater(() -> {
                 AuthControllerAPI.LoginResult result = loginTask.getValue();
                 if (result.success() && result.person() != null) {
-                    // Option B: compute "new since last login" using local storage timestamp.
                     Optional<LocalDateTime> prevLastLogin = LocalStorageUtil.readLastLoginAt();
                     LocalStorageUtil.writeLastLoginAt(LocalDateTime.now());
 
                     switchToDashboard(result.role());
 
-                    // Do NOT block scene switch; query in background after navigation.
                     if (prevLastLogin.isPresent()) {
                         Task<Long> countTask = new Task<>() {
                             @Override
@@ -110,7 +108,6 @@ public class LoginViewController {
                 } else {
                     showErrorAlert("Login failed", result.message());
                 }
-                // Re-enable login button
                 if (loginButton != null) {
                     loginButton.setDisable(false);
                     loginButton.setText("Login");
@@ -124,7 +121,6 @@ public class LoginViewController {
                 showErrorAlert("Login Error", 
                     "An error occurred during login: " + 
                     (loginTask.getException() != null ? loginTask.getException().getMessage() : "Unknown error"));
-                // Re-enable login button
                 if (loginButton != null) {
                     loginButton.setDisable(false);
                     loginButton.setText("Login");
@@ -167,7 +163,6 @@ public class LoginViewController {
             Stage stage = (Stage) loginButton.getScene().getWindow();
             stage.setScene(scene);
         } catch (Exception e) {
-            // Fallback to main dashboard
             MainApp.switchScene("/views/root.fxml");
         }
     }

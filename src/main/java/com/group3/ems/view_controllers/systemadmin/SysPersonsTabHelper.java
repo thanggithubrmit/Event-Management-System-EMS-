@@ -84,7 +84,6 @@ public class SysPersonsTabHelper {
         setupTable();
         setupFilters();
         setupButtons();
-        // Don't refresh here - will be called async when tab is selected
     }
 
     public boolean isLoaded() {
@@ -179,7 +178,6 @@ public class SysPersonsTabHelper {
     }
 
     public void refresh() {
-        // Keep synchronous version but delegate to async
         refreshAsync();
     }
 
@@ -306,7 +304,7 @@ public class SysPersonsTabHelper {
             if (btn != ButtonType.OK) return null;
             try {
                 String passwordHash = passwordField.getText().trim().isBlank()
-                        ? "default" // In real app, generate secure hash
+                        ? "default" 
                         : passwordField.getText().trim();
                 SystemAdminController.PersonForm form = new SystemAdminController.PersonForm(
                         0, fullNameField.getText().trim(), dobPicker.getValue(),

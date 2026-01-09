@@ -1,13 +1,9 @@
-/* src/main/resources/css/root.css */
+/**
+ * @author group3
+ */
 
 @import url("colors.css");
 
-/* =========================================================
-   Root Layout Theme (Dark Zinc + Indigo)
-   Ref: logic/UI_UX.txt
-   ========================================================= */
-
-/* ===== Base Dark Theme ===== */
 .root-dark {
     -fx-background-color: -fx-bg-dark;
     -fx-font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
@@ -15,9 +11,9 @@
     -fx-text-fill: -fx-text-dark-body;
 }
 
-/* ===== Navbar ===== */
+
 .navbar {
-    /* Background (requested) */
+
     -fx-background-color: linear-gradient(to bottom, #020617, #020617);
     -fx-padding: 12 18;
     -fx-alignment: center-left;
@@ -45,7 +41,7 @@
 
 .navbar-link {
     -fx-background-color: transparent;
-    -fx-text-fill: #94A3B8; /* muted */
+    -fx-text-fill: #94A3B8; 
     -fx-font-weight: 800;
     -fx-font-size: 12px;
     -fx-background-radius: 18;
@@ -86,12 +82,11 @@
     -fx-background-color: transparent;
 }
 .navbar-user-menu .arrow-button .arrow {
-    -fx-background-color: #CBD5E1; /* secondary */
+    -fx-background-color: #CBD5E1; 
 }
 
-/* ===== Navbar User Menu Dropdown (ContextMenu) ===== */
 .navbar-user-menu .context-menu {
-    -fx-background-color: #1E293B; /* slate-800 dark background */
+    -fx-background-color: #1E293B;
     -fx-border-color: rgba(148,163,184,0.25);
     -fx-border-width: 1;
     -fx-border-radius: 8;
@@ -106,20 +101,19 @@
 }
 
 .navbar-user-menu .context-menu .menu-item .label {
-    -fx-text-fill: #F8FAFC; /* clear white text */
+    -fx-text-fill: #F8FAFC;
     -fx-font-size: 13px;
     -fx-font-weight: 600;
 }
 
 .navbar-user-menu .context-menu .menu-item:hover {
-    -fx-background-color: rgba(99,102,241,0.20); /* indigo hover */
+    -fx-background-color: rgba(99,102,241,0.20);
 }
 
 .navbar-user-menu .context-menu .menu-item:hover .label {
-    -fx-text-fill: #FFFFFF; /* brighter on hover */
+    -fx-text-fill: #FFFFFF;
 }
 
-/* ===== Navbar Notification Bell + Unread Badge ===== */
 .navbar-icon-button {
     -fx-background-color: transparent;
     -fx-text-fill: #F8FAFC;
@@ -133,7 +127,7 @@
 }
 
 .navbar-unread-badge {
-    -fx-background-color: #ef4444; /* red */
+    -fx-background-color: #ef4444;
     -fx-text-fill: white;
     -fx-font-weight: 900;
     -fx-font-size: 10px;
@@ -167,7 +161,6 @@
     -fx-background-color: -fx-primary-hover;
 }
 
-/* ===== Footer ===== */
 .footer {
     -fx-background-color: -fx-bg-dark;
     -fx-padding: 10 16;
@@ -179,11 +172,10 @@
     -fx-text-fill: -fx-text-dark-muted;
 }
 
-/* ===== Shared Buttons in Layout ===== */
 .btn-primary {
     -fx-background-color: -fx-primary;
     -fx-text-fill: -fx-text-dark-heading;
-    -fx-background-radius: 999; /* Pill shape for navbar buttons */
+    -fx-background-radius: 999;
     -fx-padding: 8 14;
     -fx-cursor: hand;
 }
@@ -209,10 +201,6 @@
     -fx-text-fill: -fx-link-dark;
     -fx-cursor: hand;
 }
-
-/* =========================================================
-   Dark Theme Shared Components (used by Landing + Event Detail + Cards)
-   ========================================================= */
 
 .section-dark {
     -fx-background-color: -fx-bg-dark;
@@ -270,7 +258,6 @@
     -fx-padding: 12 18;
 }
 
-/* Dark TabPane readability (Event detail) */
 .section-dark .tab-pane .tab-header-area .tab-header-background {
     -fx-background-color: transparent;
 }

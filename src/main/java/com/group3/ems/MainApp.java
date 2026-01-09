@@ -7,6 +7,7 @@ package com.group3.ems;
 import com.group3.ems.config.AppConfig;
 import com.group3.ems.config.DatabaseConnection;
 import com.group3.ems.utils.LocalStorageUtil;
+
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -22,7 +23,6 @@ public class MainApp extends Application {
     public void init() {
         LocalStorageUtil.clearCurrentUser();
         DatabaseConnection.open();
-            // DatabaseConnection.executeSQLFromFile("/sql/setup.sql");
     }
 
     @Override

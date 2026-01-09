@@ -4,6 +4,13 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Objects;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.EventControllerAPI;
 import com.group3.ems.controllers.NotificationControllerAPI;
@@ -11,6 +18,7 @@ import com.group3.ems.models.Notification;
 import com.group3.ems.models.enums.NotificationType;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.view_models.EventViewModel;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -23,12 +31,6 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Objects;
 
 public class NotificationViewController {
 
@@ -168,7 +170,6 @@ public class NotificationViewController {
     }
 
     private void onNotificationActivated(Notification n) {
-        // Mark as read (best-effort, async)
         if (!n.isRead()) {
             runAsync(() -> {
                 notificationControllerAPI.markAsRead(n.getId());
@@ -192,7 +193,6 @@ public class NotificationViewController {
                 return;
             }
             if ("SESSION".equalsIgnoreCase(type)) {
-                // Navigate to the parent event detail (best available "session details" in current UI)
                 eventControllerAPI.getSessionById(id).ifPresent(s -> {
                     eventControllerAPI.getEventById(s.getEventId()).ifPresent(ev -> {
                         if (root != null) {
@@ -205,7 +205,6 @@ public class NotificationViewController {
                 return;
             }
             if ("TICKET".equalsIgnoreCase(type)) {
-                // Ticket list lives in attendee dashboard
                 if (LocalStorageUtil.getCurrentRoleOrAnonymous().name().equals("ATTENDEE")) {
                     MainApp.switchScene("/views/attendee-dashboard.fxml");
                 }

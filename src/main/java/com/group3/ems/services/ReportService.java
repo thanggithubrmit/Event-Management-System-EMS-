@@ -4,6 +4,12 @@ package com.group3.ems.services;
  * @author group3
  */
 
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
 import com.group3.ems.models.Event;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.enums.TicketStatus;
@@ -18,12 +24,6 @@ import com.group3.ems.view_models.reports.RegistrationTrendPoint;
 import com.group3.ems.view_models.reports.TicketStatusRow;
 import com.group3.ems.view_models.reports.TicketTypeRow;
 import com.group3.ems.view_models.reports.TicketUsageReport;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 public class ReportService {
 
@@ -40,7 +40,7 @@ public class ReportService {
     }
 
     public List<ReportViewModel> generateReports() {
-        // Minimal summary reports (extend later for UI)
+        
         int totalEvents = eventRepository.findAllEvents().size();
         int totalSessions = sessionRepository.findAll().size();
         int totalTickets = ticketRepository.findAll().size();
@@ -83,7 +83,7 @@ public class ReportService {
             typeRows.add(new TicketTypeRow(type, r.count()));
         }
 
-        // Ensure consistent ordering (use enum order) for nicer charts
+        
         statusRows = orderTicketStatusRows(statusRows);
         typeRows = orderTicketTypeRows(typeRows);
 
@@ -91,7 +91,7 @@ public class ReportService {
     }
 
     public List<RegistrationTrendPoint> buildRegistrationTrends(LocalDate from, LocalDate to, Long optionalEventId) {
-        // Default to last 30 days if no range provided
+        
         LocalDate end = to != null ? to : LocalDate.now();
         LocalDate start = from != null ? from : end.minusDays(29);
         if (start.isAfter(end)) {
@@ -115,7 +115,7 @@ public class ReportService {
     }
 
     public EventAdminMvpReportData buildEventAdminMvp(LocalDate from, LocalDate to, Long optionalEventId) {
-        // Normalize range (also applied to trend fill)
+        
         LocalDate end = to != null ? to : LocalDate.now();
         LocalDate start = from != null ? from : end.minusDays(29);
         if (start.isAfter(end)) {
@@ -240,7 +240,7 @@ public class ReportService {
         List<EventRepository.EventTypeSummaryRow> summaries = eventRepository.findEventTypeSummary(from, to);
         List<ReportRow> rows = new ArrayList<>();
         for (EventRepository.EventTypeSummaryRow summary : summaries) {
-            // Calculate average occupancy percent for this event type
+            
             double avgOccupancy = calculateAvgOccupancyForEventType(summary.eventType(), from, to);
             rows.add(new ReportRow(
                     summary.eventType().name(),
@@ -309,7 +309,7 @@ public class ReportService {
         for (String s : order) {
             if (map.containsKey(s)) out.add(new TicketStatusRow(s, map.get(s)));
         }
-        // Include any unknown statuses at end
+        
         for (TicketStatusRow r : rows) {
             if (!order.contains(r.status())) out.add(r);
         }

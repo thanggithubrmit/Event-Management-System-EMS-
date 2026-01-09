@@ -4,6 +4,8 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import org.mindrot.jbcrypt.BCrypt;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.PersonControllerAPI;
 import com.group3.ems.controllers.PresenterControllerAPI;
@@ -13,6 +15,7 @@ import com.group3.ems.models.enums.PresenterRole;
 import com.group3.ems.models.enums.Role;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.utils.ValidationUtil;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -22,11 +25,9 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-// import javafx.scene.control.TitledPane; // Removed
-import javafx.scene.layout.VBox; // Added
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import org.mindrot.jbcrypt.BCrypt;
+import javafx.scene.layout.VBox;
 
 public class PersonProfileViewController {
 
@@ -60,7 +61,6 @@ public class PersonProfileViewController {
     @FXML
     private PasswordField confirmNewPasswordField;
 
-    // CHANGED: From TitledPane to VBox to match the new FXML
     @FXML
     private VBox roleSpecificPane;
     
@@ -124,7 +124,6 @@ public class PersonProfileViewController {
         }
         this.loadedPerson = result.person();
 
-        // Optional presenter role fields
         this.loadedPresenter = null;
         if (role == Role.PRESENTER) {
             presenterControllerAPI.findById(personId).ifPresent(p -> this.loadedPresenter = p);
@@ -162,7 +161,6 @@ public class PersonProfileViewController {
         loadedPerson.setPhone(phone);
         loadedPerson.setUsername(safe(usernameField != null ? usernameField.getText() : loadedPerson.getUsername()).trim());
 
-        // Password change logic
         String currentPw = safe(currentPasswordField != null ? currentPasswordField.getText() : null);
         String newPw = safe(newPasswordField != null ? newPasswordField.getText() : null);
         String confirmPw = safe(confirmNewPasswordField != null ? confirmNewPasswordField.getText() : null);
@@ -199,14 +197,12 @@ public class PersonProfileViewController {
         }
         loadedPerson = updated.person();
 
-        // Presenter-specific save
         if (role == Role.PRESENTER) {
             PresenterRole pr = parsePresenterRole(safe(expertiseField != null ? expertiseField.getText() : null));
             String bio = safe(bioArea != null ? bioArea.getText() : null);
             presenterControllerAPI.updatePresenterProfile(personId, bio, pr);
         }
 
-        // Update local storage display name
         LocalStorageUtil.saveCurrentUser(personId, loadedPerson.getFullName(), loadedPerson.getUsername(), role, loadedPerson.getEmail());
         if (root != null) {
             root.refreshNavbar();
@@ -257,9 +253,8 @@ public class PersonProfileViewController {
         boolean isAttendee = role == Role.ATTENDEE;
         boolean isAdmin = role == Role.EVENT_ADMIN || role == Role.SYSTEM_ADMIN;
 
-        // Manage visibility of VBox content (Since roleSpecificPane is just a container now)
         if (roleSpecificPane != null) {
-             roleSpecificPane.setVisible(true); // Always visible, content changes
+             roleSpecificPane.setVisible(true);
         }
 
         if (expertiseField != null) {
@@ -334,7 +329,6 @@ public class PersonProfileViewController {
     private void loadPersonImage() {
         if (avatarImageView == null) return;
         
-        // Try person.jpeg first, then fallback to default-user.png
         String[] imagePaths = {
             "/images/person.jpeg",
             "images/person.jpeg",
@@ -352,11 +346,11 @@ public class PersonProfileViewController {
                     }
                 }
             } catch (Exception e) {
-                // Try next path
+
             }
         }
         
-        // Final fallback using ClassLoader
+
         try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/person.jpeg")) {
             if (is != null) {
                 Image img = new Image(is);
@@ -366,16 +360,15 @@ public class PersonProfileViewController {
                 }
             }
         } catch (Exception e) {
-            // Ignore
+
         }
         
-        // Last resort: default-user.png via ClassLoader
+
         try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-user.png")) {
             if (is != null) {
                 avatarImageView.setImage(new Image(is));
             }
         } catch (Exception e) {
-            // Ignore
         }
     }
 }

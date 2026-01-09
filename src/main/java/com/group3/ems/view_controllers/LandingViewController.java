@@ -4,6 +4,15 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.EventControllerAPI;
 import com.group3.ems.controllers.PresenterControllerAPI;
@@ -11,6 +20,7 @@ import com.group3.ems.models.enums.EventType;
 import com.group3.ems.models.filters.EventFilter;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.PresenterViewModel;
+
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
@@ -18,23 +28,15 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
-import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.FlowPane;
 import javafx.util.Duration;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.Comparator;
-import java.util.List;
-import java.util.stream.Collectors;
 
 public class LandingViewController {
 
@@ -53,7 +55,6 @@ public class LandingViewController {
     @FXML
     private ComboBox<String> availabilityComboBox;
     
-    // Changed from ListView to FlowPane for Grid Layout
     @FXML
     private FlowPane eventsFlowPane; 
     
@@ -76,10 +77,8 @@ public class LandingViewController {
     private final EventControllerAPI eventControllerAPI;
     private final PresenterControllerAPI presenterControllerAPI;
     
-    // Debounce timer for filter changes
     private PauseTransition debounceTimer;
 
-    // Paging (avoid UI freeze by loading only a small page)
     private int currentPage = 0;
     private static final int PAGE_SIZE = 9;
     private boolean lastPageHadNext = false;
@@ -95,7 +94,6 @@ public class LandingViewController {
         initFilters();
         setupAutoFilterListeners();
         initDebounceTimer();
-        // initListView(); // Removed as we are using FlowPane directly
         loadInitial();
     }
     
@@ -108,7 +106,6 @@ public class LandingViewController {
         eventTypeComboBox.getItems().setAll(EventType.values());
         eventTypeComboBox.getSelectionModel().clearSelection();
 
-        // Date pickers - no default selection
         startDatePicker.setValue(null);
         endDatePicker.setValue(null);
 
@@ -123,15 +120,12 @@ public class LandingViewController {
     }
 
     private void setupAutoFilterListeners() {
-        // Auto-filter when event type changes (debounced)
         eventTypeComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             currentPage = 0;
             applyFiltersDebounced();
         });
 
-        // Auto-filter when date pickers change (debounced)
         startDatePicker.valueProperty().addListener((obs, oldVal, newVal) -> {
-            // Validate: end date should not be before start date
             if (newVal != null && endDatePicker.getValue() != null && newVal.isAfter(endDatePicker.getValue())) {
                 endDatePicker.setValue(newVal);
             }
@@ -140,7 +134,6 @@ public class LandingViewController {
         });
 
         endDatePicker.valueProperty().addListener((obs, oldVal, newVal) -> {
-            // Validate: start date should not be after end date
             if (newVal != null && startDatePicker.getValue() != null && newVal.isBefore(startDatePicker.getValue())) {
                 startDatePicker.setValue(newVal);
             }
@@ -148,25 +141,21 @@ public class LandingViewController {
             applyFiltersDebounced();
         });
 
-        // Auto-filter when location changes (debounced)
         locationComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             currentPage = 0;
             applyFiltersDebounced();
         });
 
-        // Auto-filter when availability changes (debounced)
         availabilityComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             currentPage = 0;
             applyFiltersDebounced();
         });
 
-        // Auto-sort when sort selection changes (debounced)
         sortComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             currentPage = 0;
             applyFiltersDebounced();
         });
 
-        // Auto-filter on Enter key in search field (immediate, no debounce)
         searchTextField.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER) {
                 currentPage = 0;
@@ -184,7 +173,6 @@ public class LandingViewController {
     private void loadInitial() {
         setLoading(true);
         
-        // Load events asynchronously
         Task<List<EventViewModel>> loadEventsTask = new Task<List<EventViewModel>>() {
             @Override
             protected List<EventViewModel> call() {
@@ -204,11 +192,9 @@ public class LandingViewController {
         loadEventsTask.setOnSucceeded(e -> {
             try {
                 List<EventViewModel> events = loadEventsTask.getValue();
-                // Apply sorting on UI thread
                 events = applySorting(events);
                 displayEventsInGrid(events);
                 updatePaginationState(events.size());
-                // Load presenters after events are displayed
                 loadFeaturedPresenters();
             } catch (Exception ex) {
                 LOGGER.error("Error processing events", ex);
@@ -229,7 +215,6 @@ public class LandingViewController {
     private void loadFeaturedPresenters() {
         if (spotlightPresenterPane == null) return;
         
-        // Load presenters asynchronously
         Task<List<PresenterViewModel>> loadPresentersTask = new Task<List<PresenterViewModel>>() {
             @Override
             protected List<PresenterViewModel> call() {
@@ -251,7 +236,6 @@ public class LandingViewController {
                 
                 List<PresenterViewModel> presenters = loadPresentersTask.getValue();
                 
-                // Load cards asynchronously
                 for (PresenterViewModel p : presenters) {
                     try {
                         FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
@@ -260,7 +244,6 @@ public class LandingViewController {
                         c.setPresenter(p);
                         c.setOnViewProfile(root::showPresenterProfile);
                         
-                        // Add to pane on UI thread
                         Platform.runLater(() -> spotlightPresenterPane.getChildren().add(card));
                     } catch (Exception ex) {
                         LOGGER.error("Failed to load presenter card", ex);
@@ -293,7 +276,6 @@ public class LandingViewController {
         EventFilter filter = buildFilter();
         int offset = Math.max(0, currentPage) * PAGE_SIZE;
         
-        // Search events asynchronously
         Task<List<EventViewModel>> searchTask = new Task<List<EventViewModel>>() {
             @Override
             protected List<EventViewModel> call() {
@@ -312,7 +294,6 @@ public class LandingViewController {
         searchTask.setOnSucceeded(e -> {
             try {
                 List<EventViewModel> events = searchTask.getValue();
-                // Apply sorting on UI thread
                 events = applySorting(events);
                 displayEventsInGrid(events);
                 updatePaginationState(events.size());
@@ -344,7 +325,6 @@ public class LandingViewController {
         loadInitial();
     }
 
-    // New helper method to populate the grid
     private void displayEventsInGrid(List<EventViewModel> events) {
         if (eventsFlowPane == null) return;
         
@@ -355,12 +335,10 @@ public class LandingViewController {
                 FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/event_card.fxml"));
                 Node card = loader.load();
                 
-                // Configure the controller
                 EventCardController c = loader.getController();
                 c.setEvent(event);
                 c.setOnViewDetails(this::handleEventViewDetails);
                 
-                // Add to FlowPane
                 eventsFlowPane.getChildren().add(card);
             } catch (Exception e) {
                 LOGGER.error("Failed to load event card for grid", e);
@@ -441,7 +419,6 @@ public class LandingViewController {
                 loadingIndicator.setManaged(loading);
             }
             
-            // Disable filter controls during loading
             boolean disable = loading;
             if (eventTypeComboBox != null) eventTypeComboBox.setDisable(disable);
             if (startDatePicker != null) startDatePicker.setDisable(disable);
@@ -451,7 +428,6 @@ public class LandingViewController {
             if (sortComboBox != null) sortComboBox.setDisable(disable);
             if (searchTextField != null) searchTextField.setDisable(disable);
             
-            // Update results label
             if (loading && resultsCountLabel != null) {
                 resultsCountLabel.setText("Loading...");
             }
@@ -478,7 +454,6 @@ public class LandingViewController {
                 : "Date";
 
         if ("Name".equalsIgnoreCase(sortBy)) {
-            // Sort by name (A-Z)
             return events.stream()
                     .sorted(Comparator.comparing(event -> {
                         String name = event.getName();
@@ -486,18 +461,17 @@ public class LandingViewController {
                     }))
                     .collect(Collectors.toList());
         } else {
-            // Sort by date (earliest first)
             return events.stream()
                     .sorted(Comparator.comparing(event -> {
                         try {
                             String dateStr = event.getStartDateText();
                             if (dateStr == null || dateStr.isEmpty()) {
-                                return LocalDate.MAX; // Put events without dates at the end
+                                return LocalDate.MAX; 
                             }
                             return LocalDate.parse(dateStr);
                         } catch (DateTimeParseException e) {
                             LOGGER.debug("Failed to parse date for sorting: {}", event.getStartDateText());
-                            return LocalDate.MAX; // Put invalid dates at the end
+                            return LocalDate.MAX; 
                         }
                     }))
                     .collect(Collectors.toList());

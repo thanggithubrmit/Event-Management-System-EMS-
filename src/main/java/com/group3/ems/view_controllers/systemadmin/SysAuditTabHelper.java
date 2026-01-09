@@ -4,11 +4,29 @@ package com.group3.ems.view_controllers.systemadmin;
  * @author group3
  */
 
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.controllers.SystemAdminController;
 import com.group3.ems.models.AuditLog;
 import com.group3.ems.repositories.AuditLogRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.LocalStorageUtil;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
@@ -27,22 +45,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 public class SysAuditTabHelper {
 
@@ -70,13 +72,13 @@ public class SysAuditTabHelper {
     private final TableColumn<AuditLog, String> auditLogDetailsCol;
     private final TableColumn<AuditLog, Void> auditLogViewCol;
 
-    // Cache resolved names for performance
+
     private final Map<Long, String> actorNameCache = new HashMap<>();
     private final Map<Long, String> personNameCache = new HashMap<>();
     private final Map<Long, String> eventNameCache = new HashMap<>();
     private final Map<Long, String> sessionTitleCache = new HashMap<>();
 
-    // Store last query to support Refresh button
+
     private AuditLogRepository.AuditLogFilter lastFilter = new AuditLogRepository.AuditLogFilter(null, null, null, null, null, null);
     private String lastActorQuery = "";
     private int lastLimit = 200;
@@ -206,7 +208,7 @@ public class SysAuditTabHelper {
             });
         }
 
-        // View button per row
+
         if (auditLogViewCol != null) {
             auditLogViewCol.setCellFactory(col -> new TableCell<>() {
                 private final javafx.scene.control.Button btn = new javafx.scene.control.Button("View");
@@ -226,7 +228,7 @@ public class SysAuditTabHelper {
             });
         }
 
-        // Double click to view details too
+
         if (auditLogsTableView != null) {
             auditLogsTableView.setRowFactory(tv -> {
                 TableRow<AuditLog> row = new TableRow<>();
@@ -246,7 +248,6 @@ public class SysAuditTabHelper {
     }
 
     public void refreshAsync() {
-        // Default load: latest 200 logs
         loadLatestAsync();
     }
 
@@ -284,7 +285,7 @@ public class SysAuditTabHelper {
         }
 
         AuditLogRepository.AuditLogFilter filter = new AuditLogRepository.AuditLogFilter(
-                null, // actor handled separately (supports keyword)
+                null, 
                 normalizeComboValue(entityType),
                 normalizeComboValue(actionType),
                 entityId,

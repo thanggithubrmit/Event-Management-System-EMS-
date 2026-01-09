@@ -4,10 +4,15 @@ package com.group3.ems.view_controllers.dialogs;
  * @author group3
  */
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+
 import com.group3.ems.models.Event;
 import com.group3.ems.models.enums.EventStatus;
 import com.group3.ems.models.enums.EventType;
 import com.group3.ems.view_models.EventViewModel;
+
 import javafx.collections.FXCollections;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -27,10 +32,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-
 public class EventEditDialog extends Dialog<Event> {
     private final TextField name = new TextField();
     private final TextArea description = new TextArea();
@@ -41,7 +42,6 @@ public class EventEditDialog extends Dialog<Event> {
     private final TextField location = new TextField();
     private final TextField capacity = new TextField();
     
-    // Image upload fields
     private byte[] selectedImageData;
     private final TextField imageDescriptionField = new TextField();
     private final CheckBox setAsPrimaryCheckBox = new CheckBox("Set as primary image");
@@ -65,7 +65,6 @@ public class EventEditDialog extends Dialog<Event> {
         grid.addRow(6, new Label("Location"), location);
         grid.addRow(7, new Label("Capacity"), capacity);
         
-        // Image upload section
         VBox imageSection = new VBox(10);
         imageSection.getStyleClass().add("image-upload-section");
         
@@ -193,7 +192,6 @@ public class EventEditDialog extends Dialog<Event> {
         File selectedFile = fileChooser.showOpenDialog(window);
         if (selectedFile != null) {
             try {
-                // Read file and validate size (10MB max)
                 long fileSize = Files.size(selectedFile.toPath());
                 if (fileSize > 10 * 1024 * 1024) {
                     new Alert(Alert.AlertType.WARNING, "Image file too large (max 10MB)").showAndWait();
@@ -202,13 +200,11 @@ public class EventEditDialog extends Dialog<Event> {
                 
                 selectedImageData = Files.readAllBytes(selectedFile.toPath());
                 
-                // Show preview
                 Image image = new Image(selectedFile.toURI().toString());
                 imagePreview.setImage(image);
                 imagePreview.setVisible(true);
                 clearImageButton.setDisable(false);
                 
-                // Auto-fill description if empty
                 if (imageDescriptionField.getText().isBlank()) {
                     imageDescriptionField.setText(selectedFile.getName());
                 }

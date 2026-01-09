@@ -4,12 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.config.DatabaseConnection;
-import com.group3.ems.models.Person;
-import com.group3.ems.models.enums.Role;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -21,6 +15,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.config.DatabaseConnection;
+import com.group3.ems.models.Person;
+import com.group3.ems.models.enums.Role;
 
 public class PersonRepository {
 
@@ -94,7 +95,7 @@ public class PersonRepository {
         if (ids == null || ids.isEmpty()) {
             return List.of();
         }
-        // Use ANY(?) for efficient batching in PostgreSQL
+
         String sql = """
                 SELECT id, full_name, date_of_birth, email, phone, username, password_hash, role
                 FROM persons
@@ -115,10 +116,7 @@ public class PersonRepository {
         return results;
     }
 
-    /**
-     * Search persons by keyword in full_name / username / email (case-insensitive).
-     * Used by audit log filters to resolve actor keyword -> person ids.
-     */
+
     public List<Long> searchPersonIdsByKeyword(String keyword, int limit) {
         String q = keyword != null ? keyword.trim() : "";
         if (q.isBlank()) {
@@ -207,10 +205,7 @@ public class PersonRepository {
     public record TopAttendeeRow(long personId, String fullName, String username, String email, long ticketCount) {
     }
 
-    /**
-     * Top attendees by number of tickets (ACTIVE/USED) created within optional date range.
-     * Uses ticket_qr_codes.created_at as the ticket creation timestamp.
-     */
+
     public List<TopAttendeeRow> findTopAttendeesByTicketCount(LocalDate from, LocalDate to, int limit) {
         String sql = """
                 SELECT p.id AS person_id,
@@ -271,10 +266,7 @@ public class PersonRepository {
         delete(personId);
     }
 
-    /**
-     * Link the person into role-specific table (attendees/presenters/event_admins/system_admins).
-     * Uses ON CONFLICT DO NOTHING to keep idempotent.
-     */
+
     public void linkRole(long personId, Role role) {
         if (role == null || role == Role.VISITOR) {
             throw new IllegalArgumentException("Cannot link VISITOR role to DB role tables");

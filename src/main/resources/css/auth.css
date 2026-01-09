@@ -1,8 +1,10 @@
-/* src/main/resources/css/auth.css */
+/**
+ * @author group3
+ */
 
 @import url("colors.css");
 
-/* ===== Base for Auth Pages ===== */
+
 .root {
     -fx-font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
     -fx-font-size: 13px;
@@ -10,7 +12,7 @@
     -fx-text-fill: -fx-text-light-body;
 }
 
-/* ===== Auth Container ===== */
+
 .outer-box {
     -fx-padding: 20;
     -fx-spacing: 16px;
@@ -20,14 +22,14 @@
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.15), 10, 0, 0, 0);
 }
 
-/* ===== Typography ===== */
+
 .title, .re-title {
     -fx-font-size: 32px;
     -fx-font-weight: bold;
     -fx-text-fill: -fx-primary;
 }
 
-/* ===== Inputs ===== */
+
 .input-box { -fx-alignment: center; }
 
 TextField, PasswordField, ComboBox {
@@ -51,7 +53,6 @@ TextField, PasswordField, ComboBox {
 
 .register-hyperlink { -fx-font-size: 13px; }
 
-/* ===== Buttons ===== */
 .login-btn, .register-btn, .back-btn {
     -fx-background-color: -fx-primary;
     -fx-text-fill: white;

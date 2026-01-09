@@ -4,12 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.models.SystemAdmin;
-import com.group3.ems.models.Person;
-import com.group3.ems.models.enums.Role;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -18,6 +12,13 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Person;
+import com.group3.ems.models.SystemAdmin;
+import com.group3.ems.models.enums.Role;
 
 public class SystemAdminRepository {
 
@@ -76,13 +77,7 @@ public class SystemAdminRepository {
         throw new UnsupportedOperationException("SystemAdmin delete should be done via PersonRepository (cascade)");
     }
 
-    /**
-     * System-admin-only person update.
-     * <p>
-     * Important: preserves {@code persons.password_hash} when the provided password hash is null/blank.
-     * This prevents NOT NULL violations when the UI edit form intentionally omits password changes.
-     * Also preserves role when {@code person.role} is null.
-     */
+
     public Person updatePersonAsSystemAdmin(Person person) {
         if (person == null) {
             throw new IllegalArgumentException("person is required");

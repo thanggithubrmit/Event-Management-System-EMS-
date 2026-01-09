@@ -4,11 +4,21 @@ package com.group3.ems.view_controllers.systemadmin;
  * @author group3
  */
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.controllers.SystemAdminController;
 import com.group3.ems.models.AuditLog;
 import com.group3.ems.models.enums.EventStatus;
 import com.group3.ems.models.enums.Role;
 import com.group3.ems.view_models.SystemOverviewMetrics;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
@@ -22,14 +32,6 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 public class SysOverviewTabHelper {
 
@@ -114,7 +116,6 @@ public class SysOverviewTabHelper {
     public void init() {
         setupRecentActivityTable();
         setupCharts();
-        // Don't refresh here - will be called async when tab is selected
     }
 
     public boolean isLoaded() {
@@ -159,13 +160,11 @@ public class SysOverviewTabHelper {
         Task<Void> task = new Task<Void>() {
             @Override
             protected Void call() throws Exception {
-                // DB work happens in background thread
                 SystemOverviewMetrics metrics = controller.getOverviewMetrics();
                 List<AuditLog> recentLogs = controller.getRecentAuditLogs(10);
                 Map<EventStatus, Long> eventsByStatus = controller.getEventCountByStatus();
                 Map<Role, Long> usersByRole = controller.getUserCountByRole();
 
-                // Update UI on JavaFX Application Thread
                 Platform.runLater(() -> {
                     updateUI(metrics, recentLogs, eventsByStatus, usersByRole);
                     isLoaded = true;
@@ -189,8 +188,6 @@ public class SysOverviewTabHelper {
     }
 
     public void refresh() {
-        // Synchronous version kept for backward compatibility if needed
-        // But should use refreshAsync() instead
         refreshAsync();
     }
 
@@ -237,7 +234,6 @@ public class SysOverviewTabHelper {
         eventsByStatusPieChart.getData().clear();
         if (map == null || map.isEmpty()) return;
 
-        // Fixed order for nicer UX
         List<EventStatus> order = List.of(EventStatus.SCHEDULED, EventStatus.ONGOING, EventStatus.COMPLETED, EventStatus.CANCELLED);
         for (EventStatus st : order) {
             long cnt = map.getOrDefault(st, 0L);
@@ -262,7 +258,6 @@ public class SysOverviewTabHelper {
         }
         usersByRoleBarChart.getData().add(series);
 
-        // Avoid \"stuck\" tick labels on first render (especially on initial tab open)
         Platform.runLater(() -> {
             if (usersByRoleBarChart.getXAxis() instanceof CategoryAxis axis) {
                 axis.setAutoRanging(false);

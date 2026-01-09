@@ -4,13 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.config.DatabaseConnection;
-import com.group3.ems.models.Person;
-import com.group3.ems.models.enums.Role;
-import org.mindrot.jbcrypt.BCrypt;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,6 +11,14 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.Optional;
+
+import org.mindrot.jbcrypt.BCrypt;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.config.DatabaseConnection;
+import com.group3.ems.models.Person;
+import com.group3.ems.models.enums.Role;
 
 public class AuthRepository {
 
@@ -156,7 +157,7 @@ public class AuthRepository {
         String normalized = role.trim().toUpperCase()
                 .replace(' ', '_')
                 .replace('-', '_');
-        // validate against enum to fail fast with a clear message
+        
         Role.valueOf(normalized);
         return normalized;
     }

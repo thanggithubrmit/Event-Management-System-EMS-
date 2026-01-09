@@ -4,13 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.models.Event;
-import com.group3.ems.models.enums.EventStatus;
-import com.group3.ems.models.enums.EventType;
-import com.group3.ems.models.enums.TicketStatus;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -18,10 +11,18 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.Map;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Event;
+import com.group3.ems.models.enums.EventStatus;
+import com.group3.ems.models.enums.EventType;
+import com.group3.ems.models.enums.TicketStatus;
 
 public class EventRepository {
 
@@ -63,12 +64,7 @@ public class EventRepository {
     ) {
     }
 
-    /**
-     * Lightweight stats for visitor-facing event cards/details.
-     *
-     * registeredCount: distinct attendees registered across any (non-cancelled) session of the event.
-     * capacity: total capacity across (non-cancelled) sessions; falls back to events.capacity if session total is 0.
-     */
+
     public record PublicEventStats(int registeredCount, int capacity) {
     }
 
@@ -301,10 +297,7 @@ public class EventRepository {
         return result;
     }
 
-    /**
-     * Attendance = count of ACTIVE tickets created per event, in optional date range and optional event filter.
-     * Date filters are applied on DATE(q.created_at) where q is the ticket_qr_codes row created when the ticket is created.
-     */
+
     public List<EventAttendanceAggRow> findEventAttendance(LocalDate from, LocalDate to, Long eventId) {
         String sql = """
                 SELECT e.id AS event_id,
@@ -624,10 +617,7 @@ public class EventRepository {
         return findPublicEventsPaged(eventType, startDate, endDate, location, onlyAvailable, searchText, 0, 0);
     }
 
-    /**
-     * Public events query with optional paging.
-     * If limit <= 0, returns all matching rows (legacy behavior).
-     */
+
     public List<Event> findPublicEventsPaged(String eventType,
                                             LocalDate startDate,
                                             LocalDate endDate,
@@ -679,7 +669,7 @@ public class EventRepository {
                 ORDER BY e.start_date ASC, e.id ASC
                 """ + (limit > 0 ? "\nLIMIT ? OFFSET ?\n" : "");
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            // onlyAvailable implies "open for registration" -> scheduled events only
+
             ps.setBoolean(1, onlyAvailable);
             // type
             ps.setString(2, eventType);

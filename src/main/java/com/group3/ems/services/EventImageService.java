@@ -4,18 +4,19 @@ package com.group3.ems.services;
  * @author group3
  */
 
-import com.group3.ems.models.EventImage;
-import com.group3.ems.repositories.EventImageRepository;
-import com.group3.ems.utils.AuditActions;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.EventImage;
+import com.group3.ems.repositories.EventImageRepository;
+import com.group3.ems.utils.AuditActions;
 
 public class EventImageService {
 
@@ -42,7 +43,7 @@ public class EventImageService {
         image.setDescription(description);
         image.setUploadedAt(LocalDateTime.now());
         
-        // Auto-set as primary if this is the first image for the event OR user explicitly wants it as primary
+        
         List<EventImage> existingImages = repository.findByEventId(eventId);
         boolean isFirstImage = existingImages.isEmpty();
         
@@ -54,7 +55,6 @@ public class EventImageService {
         
         EventImage saved = repository.save(image);
         
-        // If set as primary and there are other images, unmark them (transaction handles this)
         if (saved.isPrimary() && !isFirstImage && setAsPrimary) {
             repository.setAsPrimary(saved.getId(), eventId);
         }
@@ -89,7 +89,7 @@ public class EventImageService {
         if (primary.isPresent()) {
             return primary;
         }
-        // Fallback to latest image if no primary
+        
         return repository.findLatestImage(eventId);
     }
 
@@ -127,25 +127,20 @@ public class EventImageService {
         repository.deleteByEventId(eventId);
     }
 
-    /**
-     * Gets event image data with fallback to default image.
-     * Returns the primary image if available, otherwise returns default image bytes.
-     */
+   
     public byte[] getEventImageOrDefault(long eventId) {
         Optional<byte[]> imageData = getPrimaryImageData(eventId);
         if (imageData.isPresent() && imageData.get().length > 0) {
             return imageData.get();
         }
         
-        // Return default image
+
         return loadDefaultImage();
     }
 
-    /**
-     * Loads the default event image from resources.
-     */
+ 
     private byte[] loadDefaultImage() {
-        // Try multiple resource paths to ensure we can find the image
+
         String[] resourcePaths = {
             "/images/default-event.png",
             "images/default-event.png",
@@ -166,7 +161,7 @@ public class EventImageService {
             }
         }
         
-        // Try with ClassLoader as fallback
+
         try (InputStream is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-event.png")) {
             if (is != null) {
                 byte[] imageBytes = is.readAllBytes();

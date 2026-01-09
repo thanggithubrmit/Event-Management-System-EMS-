@@ -1,5 +1,13 @@
 package com.group3.ems.services;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
 import com.group3.ems.models.Session;
 import com.group3.ems.models.enums.EventStatus;
 import com.group3.ems.models.enums.NotificationType;
@@ -11,14 +19,6 @@ import com.group3.ems.repositories.TicketRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.AuditDetailsBuilder;
 import com.group3.ems.utils.ValidationUtil;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 
 /**
  * @author group3
@@ -73,7 +73,7 @@ public class SessionService {
 
     public Session saveOrUpdateSession(Session session) {
         validateSession(session);
-        // If creating a new session (id <= 0), check if the event is CANCELLED
+        
         if (session.getId() <= 0 && session.getEventId() > 0) {
             Optional<com.group3.ems.models.Event> event = eventRepository.findById(session.getEventId());
             if (event.isPresent() && event.get().getStatus() == EventStatus.CANCELLED) {
@@ -124,7 +124,7 @@ public class SessionService {
                 Map.of("sessionId", sessionId, "presenterId", presenterId)
         );
 
-        // Notification: presenter assigned (non-blocking)
+        
         try {
             Session s = session.get();
             String eventName = eventRepository.findById(s.getEventId()).map(ev -> ev.getName() != null ? ev.getName() : "").orElse("");
@@ -157,7 +157,7 @@ public class SessionService {
                 Map.of("sessionId", sessionId, "presenterId", presenterId)
         );
 
-        // Notification: presenter removed (non-blocking)
+        
         try {
             Session s = sessionOpt.orElse(null);
             String eventName = (s != null)
@@ -228,7 +228,7 @@ public class SessionService {
             );
         }
 
-        // Notification: session schedule updated for attendees + presenters (non-blocking)
+        
         try {
             Session after = sessionRepository.findById(sessionId).orElse(before);
             List<Long> attendeeIds = ticketRepository.findAttendeeIdsRegisteredForSession(sessionId);
@@ -309,10 +309,7 @@ public class SessionService {
         }
     }
 
-    /**
-     * Update session base price (NUMERIC(10,2) in DB). This does NOT update existing ticket prices.
-     * Logs SESSION_BASE_PRICE_UPDATED when the base price actually changes.
-     */
+
     public void updateSessionBasePrice(long sessionId, BigDecimal basePrice, long actorPersonId) {
         Optional<Session> sessionOpt = sessionRepository.findById(sessionId);
         if (sessionOpt.isEmpty()) {
@@ -326,10 +323,10 @@ public class SessionService {
         BigDecimal newPrice = normalizeMoney(basePrice);
         BigDecimal oldPrice = normalizeMoney(existing.getBasePrice());
 
-        // Persist
+        
         sessionRepository.updateSessionBasePrice(sessionId, newPrice);
 
-        // Audit only if changed
+        
         if (oldPrice.compareTo(newPrice) != 0) {
             auditLogService.logAction(
                     actorPersonId,
@@ -362,12 +359,11 @@ public class SessionService {
         }
         ValidationUtil.requireDateTimeRange(s.getStartTime(), s.getEndTime());
         ValidationUtil.requireLengthBetween("venue", s.getVenue(), 1, 200);
-        // IMPORTANT: must match DB CHECK constraint (Phase 1) => capacity > 0
+        
         ValidationUtil.requireMin("capacity", s.getCapacity(), 1);
         BigDecimal bp = s.getBasePrice() != null ? s.getBasePrice() : BigDecimal.ZERO;
         ValidationUtil.requireMin("basePrice", bp, BigDecimal.ZERO);
 
-        // Optional safety: discourage sessions scheduled outside reasonable event date boundaries (light check)
         Optional<com.group3.ems.models.Event> eventOpt = eventRepository.findById(s.getEventId());
         if (eventOpt.isPresent()) {
             com.group3.ems.models.Event ev = eventOpt.get();

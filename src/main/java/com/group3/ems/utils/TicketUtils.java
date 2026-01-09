@@ -6,31 +6,6 @@ package com.group3.ems.utils;
  */
 
 
-import com.group3.ems.models.Event;
-import com.group3.ems.models.Person;
-import com.group3.ems.models.Session;
-import com.group3.ems.models.Ticket;
-import com.group3.ems.models.enums.TicketStatus;
-
-import com.itextpdf.io.image.ImageData;
-import com.itextpdf.io.image.ImageDataFactory;
-import com.itextpdf.kernel.colors.DeviceRgb;
-import com.itextpdf.kernel.pdf.PdfDocument;
-import com.itextpdf.kernel.pdf.PdfWriter;
-import com.itextpdf.layout.Document;
-import com.itextpdf.layout.borders.SolidBorder;
-import com.itextpdf.layout.element.Cell;
-import javafx.scene.image.Image;
-import com.itextpdf.layout.element.Paragraph;
-import com.itextpdf.layout.element.Table;
-import com.itextpdf.layout.properties.TextAlignment;
-import com.itextpdf.layout.properties.UnitValue;
-import com.itextpdf.layout.properties.VerticalAlignment;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import javax.imageio.ImageIO;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -46,17 +21,42 @@ import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
 import java.util.stream.Stream;
 
+import javax.imageio.ImageIO;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Event;
+import com.group3.ems.models.Person;
+import com.group3.ems.models.Session;
+import com.group3.ems.models.Ticket;
+import com.group3.ems.models.enums.TicketStatus;
+import com.itextpdf.io.image.ImageData;
+import com.itextpdf.io.image.ImageDataFactory;
+import com.itextpdf.kernel.colors.DeviceRgb;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.layout.Document;
+import com.itextpdf.layout.borders.SolidBorder;
+import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Paragraph;
+import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.properties.TextAlignment;
+import com.itextpdf.layout.properties.UnitValue;
+import com.itextpdf.layout.properties.VerticalAlignment;
+
+import javafx.scene.image.Image;
+
 public class TicketUtils {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TicketUtils.class);
-    private static final String LOCAL_STORAGE_DIR = "localstorage"; // Folder name
+    private static final String LOCAL_STORAGE_DIR = "localstorage"; 
 
     public static Image generateJavaFXQRCode(Ticket ticket) {
         if (ticket.getQrCode() == null || ticket.getQrCode().getQrCodeData() == null) {
             return null;
         }
 
-        // If ticket is cancelled, generate a temporary "CANCELLED" image in memory
         if (ticket.getStatus() == TicketStatus.CANCELLED) {
             byte[] deadBytes = QRCodeGenerator.generateQRCodeImage("TICKET CANCELLED", 200, 200);
             return new Image(new ByteArrayInputStream(deadBytes));
@@ -71,7 +71,6 @@ public class TicketUtils {
             if (!Files.exists(dir))
                 return;
 
-            // 1. Delete old valid QR files for this ticket
             try (Stream<Path> stream = Files.list(dir)) {
                 stream.filter(p -> p.getFileName().toString().startsWith("ticket_" + ticketId + "_"))
                         .forEach(p -> {
@@ -84,7 +83,6 @@ public class TicketUtils {
                         });
             }
 
-            // 2. Generate "Dead" QR
             String message = "This ticket (ID: " + ticketId + ") has been CANCELLED.";
             byte[] deadQrBytes = QRCodeGenerator.generateQRCodeImage(message, 250, 250);
 
@@ -193,15 +191,14 @@ public class TicketUtils {
             PdfDocument pdf = new PdfDocument(writer);
             Document document = new Document(pdf);
 
-            // Outer Table (Border)
+            
             Table outerTable = new Table(UnitValue.createPercentArray(1)).useAllAvailableWidth();
             outerTable.setBorder(new SolidBorder(new DeviceRgb(33, 150, 243), 2));
 
-            // Inner Layout Table (2 Columns: Info & QR)
+           
             Table layout = new Table(UnitValue.createPercentArray(new float[] { 70, 30 })).useAllAvailableWidth();
             layout.setBorder(null);
 
-            // Left Cell: Text Info
             Cell infoCell = new Cell().setBorder(null).setPadding(10);
 
             infoCell.add(new Paragraph(event.getName()).setFontSize(20).setBold());
@@ -226,7 +223,6 @@ public class TicketUtils {
 
             layout.addCell(infoCell);
 
-            // Right Cell: QR Code
             Cell qrCell = new Cell().setBorder(null).setVerticalAlignment(VerticalAlignment.MIDDLE)
                     .setTextAlignment(TextAlignment.CENTER);
             if (ticket.getQrCode() != null && ticket.getQrCode().getQrCodeData() != null) {
@@ -238,13 +234,11 @@ public class TicketUtils {
             }
             layout.addCell(qrCell);
 
-            // Add inner layout to outer border table
             Cell contentCell = new Cell().add(layout).setBorder(null);
             outerTable.addCell(contentCell);
 
             document.add(outerTable);
 
-            // Footer
             document.add(new Paragraph("\nGenerated by EMS System").setFontSize(10).setItalic()
                     .setTextAlignment(TextAlignment.CENTER)
                     .setFontColor(com.itextpdf.kernel.colors.ColorConstants.GRAY));

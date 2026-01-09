@@ -4,10 +4,18 @@ package com.group3.ems.view_controllers.tabs;
  * @author group3
  */
 
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
 import com.group3.ems.controllers.EventAdminController;
 import com.group3.ems.utils.CsvExportUtil;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.ReportRowViewModel;
+
 import javafx.collections.FXCollections;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ComboBox;
@@ -18,13 +26,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
-
-import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 
 public class ReportsTabHelper {
 
@@ -101,7 +102,6 @@ public class ReportsTabHelper {
         if (reportCol2 != null) reportCol2.setCellValueFactory(c -> c.getValue().column2Property());
         if (reportCol3 != null) reportCol3.setCellValueFactory(c -> c.getValue().column3Property());
 
-        // Setup double-click drill-down
         if (reportTableView != null) {
             reportTableView.setRowFactory(tv -> {
                 javafx.scene.control.TableRow<ReportRowViewModel> row = new javafx.scene.control.TableRow<>();
@@ -114,7 +114,6 @@ public class ReportsTabHelper {
             });
         }
 
-        // Hide summary labels initially
         updateSummaryLabels("", "", "");
     }
 
@@ -135,7 +134,6 @@ public class ReportsTabHelper {
                 .toList();
         reportTableView.setItems(FXCollections.observableArrayList(viewModels));
 
-        // Update summary labels
         updateSummaryForReport(type, viewModels);
     }
 
@@ -177,7 +175,6 @@ public class ReportsTabHelper {
         if (reloadAllEventCombos != null) {
             reloadAllEventCombos.run();
         }
-        // keep current report filters; user can re-generate
     }
 
     public void onExportCsvClicked() {
@@ -204,7 +201,6 @@ public class ReportsTabHelper {
 
         try {
             List<String[]> data = new ArrayList<>();
-            // Add appropriate headers based on report type
             String[] headers = getCsvHeadersForReportType(currentReportType);
             data.add(headers);
             for (ReportRowViewModel r : reportTableView.getItems()) {
@@ -381,7 +377,6 @@ public class ReportsTabHelper {
         try {
             switch (currentReportType) {
                 case "Event Attendance":
-                    // Extract event name from column1, switch to Events tab
                     if (row.getColumn1() != null && !row.getColumn1().equals("No data")) {
                         if (switchToEventsTab != null) {
                             switchToEventsTab.run();
@@ -390,7 +385,6 @@ public class ReportsTabHelper {
                     break;
 
                 case "Session Occupancy":
-                    // Extract session title from column1, find session, switch to Sessions tab
                     if (row.getColumn1() != null && !row.getColumn1().equals("No data") && !row.getColumn1().equals("Select an event")) {
                         if (switchToSessionsTab != null) {
                             switchToSessionsTab.run();
@@ -399,7 +393,6 @@ public class ReportsTabHelper {
                     break;
 
                 case "Ticket Usage":
-                    // Switch to Tickets tab with status filter
                     if (row.getColumn1() != null && !row.getColumn1().equals("No data")) {
                         if (switchToTicketsTab != null) {
                             switchToTicketsTab.run();
@@ -408,11 +401,9 @@ public class ReportsTabHelper {
                     break;
 
                 default:
-                    // No drill-down for other report types
                     break;
             }
         } catch (Exception e) {
-            // Silently fail - drill-down is optional
         }
     }
 

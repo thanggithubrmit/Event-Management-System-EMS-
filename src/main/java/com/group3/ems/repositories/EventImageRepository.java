@@ -4,10 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.models.EventImage;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,6 +12,11 @@ import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.EventImage;
 
 public class EventImageRepository {
 
@@ -169,8 +170,6 @@ public class EventImageRepository {
             ps.setLong(1, eventId);
             ps.setLong(2, imageId);
             ps.setLong(3, imageId);
-            // Note: PostgreSQL doesn't support multiple statements in one PreparedStatement like this
-            // Need to use separate statements or use Connection.setAutoCommit(false)
             connection.setAutoCommit(false);
             try {
                 try (PreparedStatement unmarkPs = connection.prepareStatement(

@@ -1,5 +1,13 @@
 package com.group3.ems.controllers;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
 import com.group3.ems.models.Event;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.Ticket;
@@ -13,14 +21,6 @@ import com.group3.ems.services.TicketService;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.SessionViewModel;
 import com.group3.ems.view_models.TicketViewModel;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * @author group3
@@ -72,10 +72,7 @@ public class AttendeeController {
         return eventService.findById(eventId);
     }
 
-    /**
-     * Preview the final ticket price for a session and a ticket type.
-     * Pricing is centralized in TicketService.
-     */
+    
     public BigDecimal previewTicketPrice(long sessionId, TicketType ticketType) {
         Optional<Session> session = sessionService.findById(sessionId);
         if (session.isEmpty()) {
@@ -142,7 +139,7 @@ public class AttendeeController {
                 .collect(Collectors.toList());
     }
 
-    // --- Helpers for ViewModel Conversion ---
+ 
     private EventViewModel convertToEventViewModel(Event event) {
         String dateRange = event.getStartDate() + " to " + event.getEndDate();
         return new EventViewModel(

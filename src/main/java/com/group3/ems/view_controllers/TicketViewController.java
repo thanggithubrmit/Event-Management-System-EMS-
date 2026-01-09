@@ -5,6 +5,8 @@ package com.group3.ems.view_controllers;
  */
 
 
+import java.time.format.DateTimeFormatter;
+
 import com.group3.ems.models.Event;
 import com.group3.ems.models.Person;
 import com.group3.ems.models.Session;
@@ -12,14 +14,13 @@ import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.utils.PriceFormatter;
 import com.group3.ems.utils.TicketUtils;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-
-import java.time.format.DateTimeFormatter;
 
 public class TicketViewController {
 
@@ -70,7 +71,6 @@ public class TicketViewController {
 
         ticketIdLabel.setText("Ticket ID: #" + ticket.getId());
 
-        // Generate QR in memory and set to ImageView
         Image qrImage = TicketUtils.generateJavaFXQRCode(ticket);
         if (qrImage != null) {
             qrCodeImageView.setImage(qrImage);

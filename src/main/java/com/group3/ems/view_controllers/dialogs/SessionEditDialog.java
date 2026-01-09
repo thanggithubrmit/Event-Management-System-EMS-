@@ -4,11 +4,18 @@ package com.group3.ems.view_controllers.dialogs;
  * @author group3
  */
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+
 import com.group3.ems.controllers.EventAdminController;
 import com.group3.ems.models.Person;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.view_models.SessionViewModel;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
@@ -22,15 +29,9 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.scene.layout.GridPane;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 
 public class SessionEditDialog extends Dialog<Session> {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -198,7 +199,6 @@ public class SessionEditDialog extends Dialog<Session> {
                 return;
             }
 
-            // Base price validation (>= 0, empty => 0)
             String bpText = basePrice.getText() != null ? basePrice.getText().trim() : "";
             if (!bpText.isBlank()) {
                 try {
@@ -242,7 +242,6 @@ public class SessionEditDialog extends Dialog<Session> {
             assignedPresenters.clear();
             assignedPresenters.addAll(controller.findPresentersForSession(sessionId));
         } catch (Exception e) {
-            // Silently handle errors, presenter list will remain empty
         }
     }
 }

@@ -98,7 +98,6 @@ public class SysSessionsTabHelper {
         setupTable();
         setupFilters();
         setupButtons();
-        // Don't refresh here - will be called async when tab is selected
     }
 
     public boolean isLoaded() {
@@ -268,7 +267,7 @@ public class SysSessionsTabHelper {
             protected void succeeded() {
                 Platform.runLater(() -> {
                     sessionsTableView.setItems(FXCollections.observableArrayList(getValue()));
-                    refreshEvents(); // Refresh events dropdown too
+                    refreshEvents();
                     isLoaded = true;
                 });
             }
@@ -396,7 +395,6 @@ public class SysSessionsTabHelper {
                 return;
             }
 
-            // Base price validation: empty => 0, must be >= 0
             String bpText = basePriceField.getText() != null ? basePriceField.getText().trim() : "";
             if (!bpText.isBlank()) {
                 try {
@@ -505,7 +503,6 @@ public class SysSessionsTabHelper {
                 return;
             }
 
-            // Base price validation: empty => 0, must be >= 0
             String bpText = basePriceField.getText() != null ? basePriceField.getText().trim() : "";
             if (!bpText.isBlank()) {
                 try {

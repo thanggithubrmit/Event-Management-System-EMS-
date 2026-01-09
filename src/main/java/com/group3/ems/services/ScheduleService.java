@@ -1,11 +1,11 @@
 package com.group3.ems.services;
 
+import java.util.List;
+import java.util.Objects;
+
 import com.group3.ems.models.Schedule;
 import com.group3.ems.repositories.ScheduleRepository;
 import com.group3.ems.repositories.SessionRepository;
-
-import java.util.List;
-import java.util.Objects;
 
 /**
  * @author group3
@@ -21,7 +21,7 @@ public class ScheduleService {
     }
 
     public List<Schedule> findByPersonId(long personId) {
-        // In this schema, schedules are for attendee_id
+        
         return scheduleRepository.findScheduleForAttendee(personId);
     }
 

@@ -4,10 +4,14 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.NotificationControllerAPI;
 import com.group3.ems.models.enums.Role;
 import com.group3.ems.utils.LocalStorageUtil;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -15,8 +19,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public class NavbarController {
 
@@ -72,7 +74,6 @@ public class NavbarController {
                 roleBadgeLabel.setText(ctx.role() != null ? ctx.role().name() : "");
             }
         }
-        // Keep unread badge in sync with auth state
         refreshUnreadBadgeAsync();
     }
 

@@ -4,6 +4,12 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.io.ByteArrayInputStream;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.EventControllerAPI;
 import com.group3.ems.controllers.PresenterControllerAPI;
@@ -13,6 +19,9 @@ import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.PresenterViewModel;
 import com.group3.ems.view_models.SessionViewModel;
+
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -25,14 +34,7 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TabPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.application.Platform;
-import javafx.concurrent.Task;
 import javafx.scene.layout.FlowPane;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.ByteArrayInputStream;
-import java.util.List;
 
 public class EventDetailViewController {
 
@@ -87,7 +89,6 @@ public class EventDetailViewController {
 
     @FXML
     public void initialize() {
-        // Update button state based on login status
         updateRegisterButtonState();
         
         if (event != null) {
@@ -105,9 +106,7 @@ public class EventDetailViewController {
     private void refresh() {
         if (event == null) return;
         
-        // Ensure FXML fields are initialized before accessing them
         if (breadcrumbLabel == null) {
-            // FXML not yet loaded, will be called again from initialize()
             return;
         }
 
@@ -227,7 +226,6 @@ public class EventDetailViewController {
             try {
                 List<PresenterViewModel> presenters = loadPresentersTask.getValue();
                 
-                // Load cards asynchronously
                 for (PresenterViewModel p : presenters) {
                     try {
                         FXMLLoader loader = new FXMLLoader(MainApp.class.getResource("/views/components/presenter_card.fxml"));
@@ -236,7 +234,6 @@ public class EventDetailViewController {
                         c.setPresenter(p);
                         c.setOnViewProfile(root::showPresenterProfile);
                         
-                        // Add to pane on UI thread
                         Platform.runLater(() -> presentersPane.getChildren().add(card));
                     } catch (Exception ex) {
                         LOGGER.warn("Failed to load presenter card", ex);
@@ -301,13 +298,10 @@ public class EventDetailViewController {
         var userOpt = LocalStorageUtil.loadCurrentUser();
         
         if (userOpt.isEmpty() || userOpt.get().role() == Role.VISITOR) {
-            // Not logged in -> go to Login
             MainApp.switchScene("/views/login.fxml");
         } else if (userOpt.get().role() == Role.ATTENDEE) {
-            // Logged in as Attendee -> go to Attendee dashboard
             MainApp.switchScene("/views/attendee-dashboard.fxml");
         } else {
-            // Other roles (Presenter, Admin) -> show message or go to their dashboard
             MainApp.switchScene("/views/login.fxml");
         }
     }
@@ -333,13 +327,11 @@ public class EventDetailViewController {
             @Override
             protected Image call() {
                 try {
-                    // Try to load from DB
                     byte[] imageData = eventControllerAPI.getEventImageOrDefault(eventId);
                     
                     if (imageData != null && imageData.length > 0) {
                         try {
                             Image img = new Image(new ByteArrayInputStream(imageData));
-                            // Check if image loaded successfully
                             if (!img.isError()) {
                                 return img;
                             }
@@ -348,7 +340,6 @@ public class EventDetailViewController {
                         }
                     }
                     
-                    // Fallback to default - try multiple paths
                     return loadDefaultImageResource();
                 } catch (Exception e) {
                     LOGGER.warn("Failed to load hero image for event {}", eventId, e);
@@ -362,7 +353,6 @@ public class EventDetailViewController {
                     "images/default-event.png"
                 };
                 
-                // Try getClass().getResourceAsStream first
                 for (String path : paths) {
                     try (var is = getClass().getResourceAsStream(path)) {
                         if (is != null) {
@@ -376,7 +366,6 @@ public class EventDetailViewController {
                     }
                 }
                 
-                // Try ClassLoader as fallback
                 try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-event.png")) {
                     if (is != null) {
                         Image img = new Image(is);
@@ -398,7 +387,6 @@ public class EventDetailViewController {
                 if (img != null && !img.isError()) {
                     heroImageView.setImage(img);
                 } else {
-                    // Final fallback - try to load directly
                     loadDefaultImageDirectly();
                 }
             });

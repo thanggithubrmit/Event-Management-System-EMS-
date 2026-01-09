@@ -4,6 +4,15 @@ package com.group3.ems.view_controllers.eventadmin;
  * @author group3
  */
 
+import java.nio.file.Path;
+import java.text.DecimalFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+
 import com.group3.ems.controllers.EventAdminController;
 import com.group3.ems.utils.CsvExportUtil;
 import com.group3.ems.view_models.EventViewModel;
@@ -13,6 +22,7 @@ import com.group3.ems.view_models.reports.RegistrationTrendPoint;
 import com.group3.ems.view_models.reports.TicketStatusRow;
 import com.group3.ems.view_models.reports.TicketTypeRow;
 import com.group3.ems.view_models.reports.TicketUsageReport;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.concurrent.Task;
@@ -30,15 +40,6 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.Tooltip;
 import javafx.stage.FileChooser;
-
-import java.nio.file.Path;
-import java.text.DecimalFormat;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
 
 public class EventAdminReportsTabHelper {
 
@@ -118,7 +119,6 @@ public class EventAdminReportsTabHelper {
             loadingIndicator.setManaged(false);
         }
 
-        // Default range = last 30 days
         LocalDate end = LocalDate.now();
         LocalDate start = end.minusDays(29);
         if (fromDatePicker != null && fromDatePicker.getValue() == null) fromDatePicker.setValue(start);
@@ -129,7 +129,6 @@ public class EventAdminReportsTabHelper {
         if (refreshButton != null) refreshButton.setOnAction(e -> refreshAsync());
         if (exportCsvButton != null) exportCsvButton.setOnAction(e -> onExportCsv());
 
-        // Axis labels (nice defaults)
         if (attendanceBarChart != null && attendanceBarChart.getYAxis() instanceof javafx.scene.chart.NumberAxis y) {
             y.setLabel("Active Registrations");
         }
@@ -143,7 +142,6 @@ public class EventAdminReportsTabHelper {
     }
 
     public void refreshAsync() {
-        // Re-run last filter if exists, else use current controls
         LocalDate from = lastFrom != null ? lastFrom : (fromDatePicker != null ? fromDatePicker.getValue() : null);
         LocalDate to = lastTo != null ? lastTo : (toDatePicker != null ? toDatePicker.getValue() : null);
         Long eventId = lastEventId != null ? lastEventId : getSelectedEventIdOrNull();
@@ -179,7 +177,6 @@ public class EventAdminReportsTabHelper {
     }
 
     private void loadAsync(LocalDate from, LocalDate to, Long eventId) {
-        // Normalize range in helper to avoid obvious UX mistakes
         LocalDate end = to != null ? to : LocalDate.now();
         LocalDate start = from != null ? from : end.minusDays(29);
         if (start.isAfter(end)) {
@@ -267,7 +264,6 @@ public class EventAdminReportsTabHelper {
         }
         attendanceBarChart.getData().add(series);
 
-        // Tooltips (need nodes created after chart renders)
         Platform.runLater(() -> {
             configureCategoryAxis(attendanceBarChart, categories, 45);
             forceChartLayout(attendanceBarChart);
@@ -344,7 +340,6 @@ public class EventAdminReportsTabHelper {
         registrationsLineChart.getData().add(series);
 
         Platform.runLater(() -> {
-            // Trend charts often have many dates; slight rotation helps avoid label pile-up.
             configureCategoryAxis(registrationsLineChart, categories, 45);
             forceChartLayout(registrationsLineChart);
         });
@@ -359,10 +354,6 @@ public class EventAdminReportsTabHelper {
         axis.setTickLabelGap(4);
     }
 
-    /**
-     * JavaFX charts inside TabPane sometimes need an explicit CSS/layout pass after data changes,
-     * otherwise tick labels can appear \"stuck\" until the next UI interaction (e.g. Refresh / resize).
-     */
     private void forceChartLayout(javafx.scene.chart.Chart chart) {
         if (chart == null) return;
         // Only do this once the chart is attached to a Scene
@@ -399,7 +390,6 @@ public class EventAdminReportsTabHelper {
         try {
             List<String[]> rows = new ArrayList<>();
             if (tabIdx == 0) {
-                // Attendance
                 rows.add(new String[]{"eventId", "eventName", "activeRegistrations", "capacityTotal", "occupancyPercent"});
                 for (EventAttendanceRow r : currentData.attendance()) {
                     rows.add(new String[]{
@@ -411,20 +401,18 @@ public class EventAdminReportsTabHelper {
                     });
                 }
             } else if (tabIdx == 1) {
-                // Ticket usage (two sections)
                 rows.add(new String[]{"[Ticket Status]"});
                 rows.add(new String[]{"status", "count"});
                 for (TicketStatusRow r : currentData.ticketUsage().byStatus()) {
                     rows.add(new String[]{r.status(), String.valueOf(r.count())});
                 }
-                rows.add(new String[]{}); // blank row
+                rows.add(new String[]{});
                 rows.add(new String[]{"[Ticket Type]"});
                 rows.add(new String[]{"type", "count"});
                 for (TicketTypeRow r : currentData.ticketUsage().byType()) {
                     rows.add(new String[]{r.type(), String.valueOf(r.count())});
                 }
             } else {
-                // Trends
                 rows.add(new String[]{"day", "registrations"});
                 for (RegistrationTrendPoint p : currentData.trends()) {
                     rows.add(new String[]{

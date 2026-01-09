@@ -4,8 +4,15 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.io.ByteArrayInputStream;
+import java.util.function.Consumer;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.view_models.EventViewModel;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -14,11 +21,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.ByteArrayInputStream;
-import java.util.function.Consumer;
 
 public class EventCardController {
 
@@ -86,13 +88,11 @@ public class EventCardController {
             @Override
             protected Image call() {
                 try {
-                    // Try to load from DB
                     byte[] imageData = MainApp.getAppConfig().getEventControllerAPI().getEventImageOrDefault(eventId);
                     
                     if (imageData != null && imageData.length > 0) {
                         try {
                             Image img = new Image(new ByteArrayInputStream(imageData));
-                            // Check if image loaded successfully
                             if (!img.isError()) {
                                 return img;
                             }
@@ -101,7 +101,6 @@ public class EventCardController {
                         }
                     }
                     
-                    // Fallback to default - try multiple paths
                     return loadDefaultImageResource();
                 } catch (Exception e) {
                     LOGGER.warn("Failed to load event image for event {}", eventId, e);
@@ -115,7 +114,6 @@ public class EventCardController {
                     "images/default-event.png"
                 };
                 
-                // Try getClass().getResourceAsStream first
                 for (String path : paths) {
                     try (var is = getClass().getResourceAsStream(path)) {
                         if (is != null) {
@@ -129,7 +127,6 @@ public class EventCardController {
                     }
                 }
                 
-                // Try ClassLoader as fallback
                 try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-event.png")) {
                     if (is != null) {
                         Image img = new Image(is);
@@ -151,7 +148,6 @@ public class EventCardController {
                 if (img != null && !img.isError()) {
                     eventImageView.setImage(img);
                 } else {
-                    // Final fallback - try to load directly
                     loadDefaultImageDirectly();
                 }
             });

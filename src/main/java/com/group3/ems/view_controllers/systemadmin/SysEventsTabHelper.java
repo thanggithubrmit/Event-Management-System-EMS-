@@ -85,7 +85,6 @@ public class SysEventsTabHelper {
         setupTable();
         setupFilters();
         setupButtons();
-        // Don't refresh here - will be called async when tab is selected
     }
 
     public boolean isLoaded() {
@@ -128,7 +127,6 @@ public class SysEventsTabHelper {
         }
         if (eventsTableView != null) {
             eventsTableView.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
-            // Default sort by start date descending
             eventStartCol.getSortType();
             eventsTableView.getSortOrder().add(eventStartCol);
             eventStartCol.setSortType(TableColumn.SortType.DESCENDING);

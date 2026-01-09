@@ -1,44 +1,42 @@
-/* =========================================================
-   Shared Color Tokens (JavaFX looked-up colors)
-   Brand Primary: Indigo 600 (#4F46E5)
-   ========================================================= */
-
+/**
+ * @author group3
+ */
 .root {
-    /* Brand */
-    -fx-primary: #4F46E5;         /* indigo-600 */
-    -fx-primary-hover: #4338CA;   /* indigo-700 */
-    -fx-primary-soft: #EEF2FF;    /* indigo-50 */
-    -fx-primary-soft-2: #C7D2FE;  /* indigo-200 */
 
-    /* Semantics */
-    -fx-danger: #DC2626;          /* red-600 */
-    -fx-danger-hover: #B91C1C;    /* red-700 */
+    -fx-primary: #4F46E5;         
+    -fx-primary-hover: #4338CA;   
+    -fx-primary-soft: #EEF2FF;    
+    -fx-primary-soft-2: #C7D2FE; 
 
-    /* Theme backgrounds */
-    -fx-bg-dark: #020617;         /* zinc-950 */
-    -fx-bg-light: #F8FAFC;        /* slate-50 */
 
-    /* Theme surfaces */
-    -fx-surface-dark: #1E293B;    /* slate-800 */
-    -fx-surface-light: #FFFFFF;   /* white */
+    -fx-danger: #DC2626;          
+    -fx-danger-hover: #B91C1C;    
 
-    /* Borders */
-    -fx-border-dark: #334155;     /* slate-700 */
-    -fx-border-light: #E2E8F0;    /* slate-200 */
 
-    /* Dark text palette (readability rules) */
+    -fx-bg-dark: #020617;         
+    -fx-bg-light: #F8FAFC;        
+
+
+    -fx-surface-dark: #1E293B;    
+    -fx-surface-light: #FFFFFF;   
+
+
+    -fx-border-dark: #334155;     
+    -fx-border-light: #E2E8F0;    
+
+
     -fx-text-dark-heading: #FFFFFF;
-    -fx-text-dark-body: #E5E7EB;  /* gray-200 */
-    -fx-text-dark-muted: #9CA3AF; /* gray-400 */
-    -fx-link-dark: #818CF8;       /* indigo-400 */
+    -fx-text-dark-body: #E5E7EB;  
+    -fx-text-dark-muted: #9CA3AF; 
+    -fx-link-dark: #818CF8;       
 
-    /* Light text palette (readability rules) */
-    -fx-text-light-heading: #111827; /* gray-900 */
-    -fx-text-light-body: #1F2937;    /* gray-800 */
-    -fx-text-light-muted: #6B7280;   /* gray-500 */
-    -fx-link-light: #4F46E5;         /* indigo-600 */
 
-    /* JavaFX focus ring */
+    -fx-text-light-heading: #111827; 
+    -fx-text-light-body: #1F2937;    
+    -fx-text-light-muted: #6B7280;   
+    -fx-link-light: #4F46E5;        
+
+
     -fx-focus-color: -fx-primary;
     -fx-faint-focus-color: rgba(79, 70, 229, 0.18);
 }

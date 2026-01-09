@@ -11,17 +11,18 @@ package com.group3.ems.services;
  * @author group3
  */
 
-import com.group3.ems.models.AuditLog;
-import com.group3.ems.repositories.AuditLogRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.AuditLog;
+import com.group3.ems.repositories.AuditLogRepository;
 
 public class AuditLogService {
 
@@ -48,7 +49,7 @@ public class AuditLogService {
             log.setCreatedAt(LocalDateTime.now());
             auditLogRepository.save(log);
         } catch (Exception e) {
-            // Must not break primary workflows
+            
             LOGGER.warn("Audit logging failed for actionType={} entityType={} entityId={}",
                     actionType, entityType, entityId, e);
         }
@@ -74,10 +75,7 @@ public class AuditLogService {
         return auditLogRepository.findTopActors(from, to, limit);
     }
 
-    /**
-     * Minimal JSON serializer for audit JSONB (no extra dependencies).
-     * Supports: Map, List/Collection, String, Number, Boolean, null.
-     */
+    
     public String toJson(Object value) {
         StringBuilder sb = new StringBuilder();
         writeJson(sb, value);
@@ -127,7 +125,7 @@ public class AuditLogService {
             return;
         }
 
-        // Fallback: toString as JSON string
+        
         sb.append("\"").append(escape(String.valueOf(value))).append("\"");
     }
 
@@ -153,9 +151,7 @@ public class AuditLogService {
         return out.toString();
     }
 
-    /**
-     * Lightweight JSON pretty printer for displaying details.
-     */
+
     private static final class JsonPrettyPrinter {
         private JsonPrettyPrinter() {
         }
@@ -216,7 +212,6 @@ public class AuditLogService {
         }
     }
 
-    // Convenience helpers for details maps (optional)
     public Map<String, Object> mapOf(String k1, Object v1) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put(k1, v1);

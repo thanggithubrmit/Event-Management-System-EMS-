@@ -1,7 +1,15 @@
 package com.group3.ems.services;
 
-import com.group3.ems.models.Ticket;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
 import com.group3.ems.models.Session;
+import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.EventStatus;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
@@ -11,14 +19,6 @@ import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.TicketRepository;
 import com.group3.ems.utils.AuditActions;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 
 /**
  * @author group3
@@ -44,22 +44,7 @@ public class TicketService {
         this.auditLogService = Objects.requireNonNull(auditLogService);
     }
 
-    /**
-     * Calculate the final ticket price based on session base price and ticket type.
-     *
-     * Mandatory business rules:
-     * - FREE -> 0
-     * - STANDARD -> basePrice
-     * - VIP -> basePrice * 1.5
-     * - STUDENT -> basePrice * 0.7
-     * - OTHER -> basePrice
-     *
-     * Additional constraints:
-     * - basePrice is never negative (treat negative as 0 defensively)
-     * - if basePrice == 0 -> always 0
-     * - BigDecimal only; round to 2dp HALF_UP
-     * - never returns null
-     */
+
     public BigDecimal calculateTicketPrice(Session session, TicketType type) {
         BigDecimal base = BigDecimal.ZERO;
         if (session != null && session.getBasePrice() != null) {
@@ -69,7 +54,6 @@ public class TicketService {
             base = BigDecimal.ZERO;
         }
 
-        // If base price is 0, all ticket prices are 0 by rule.
         if (base.compareTo(BigDecimal.ZERO) == 0) {
             return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         }
@@ -83,7 +67,7 @@ public class TicketService {
             case VIP -> VIP_MULTIPLIER;
             case STUDENT -> STUDENT_MULTIPLIER;
             case STANDARD, OTHER -> ONE;
-            case FREE -> BigDecimal.ZERO; // already handled
+            case FREE -> BigDecimal.ZERO;
         };
 
         BigDecimal result = base.multiply(multiplier);
@@ -110,7 +94,6 @@ public class TicketService {
     }
 
     public void updateTicketStatus(long ticketId, TicketStatus status) {
-        // Prevent changing CANCELLED tickets back to ACTIVE
         Optional<Ticket> ticket = ticketRepository.findById(ticketId);
         if (ticket.isPresent() && ticket.get().getStatus() == TicketStatus.CANCELLED && status == TicketStatus.ACTIVE) {
             throw new IllegalStateException("Cannot change a CANCELLED ticket back to ACTIVE");
@@ -180,7 +163,6 @@ public class TicketService {
         if (session.get().getStatus() == SessionStatus.CANCELLED) {
             throw new IllegalStateException("Cannot generate tickets for a CANCELLED session");
         }
-        // Also check if the event is CANCELLED
         Optional<com.group3.ems.models.Event> event = eventRepository.findById(session.get().getEventId());
         if (event.isPresent() && event.get().getStatus() == EventStatus.CANCELLED) {
             throw new IllegalStateException("Cannot generate tickets for a session in a CANCELLED event");

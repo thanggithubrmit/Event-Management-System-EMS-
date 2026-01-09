@@ -4,18 +4,19 @@ package com.group3.ems.services;
  * @author group3
  */
 
-import com.group3.ems.models.Event;
-import com.group3.ems.models.enums.EventStatus;
-import com.group3.ems.models.enums.EventType;
-import com.group3.ems.repositories.EventRepository;
-import com.group3.ems.models.filters.EventFilter;
-import com.group3.ems.utils.ValidationUtil;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Event;
+import com.group3.ems.models.enums.EventStatus;
+import com.group3.ems.models.enums.EventType;
+import com.group3.ems.models.filters.EventFilter;
+import com.group3.ems.repositories.EventRepository;
+import com.group3.ems.utils.ValidationUtil;
 
 public class EventService {
 
@@ -93,9 +94,6 @@ public class EventService {
                                         String location,
                                         boolean onlyAvailable) {
         try {
-            // Definition (service-level rule):
-            // "Available Only" means: scheduled events that have at least one session open for registration
-            // (remaining capacity, or capacity=0 treated as unlimited). Repository enforces this via SQL aggregation.
             return eventRepository.findPublicEvents(eventType, startDate, endDate, location, onlyAvailable);
         } catch (Exception ex) {
             LOGGER.error("Failed to filter events", ex);

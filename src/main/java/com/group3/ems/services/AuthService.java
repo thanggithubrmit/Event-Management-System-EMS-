@@ -4,16 +4,16 @@ package com.group3.ems.services;
  * @author group3
  */
 
+import java.time.LocalDate;
+import java.util.Objects;
+import java.util.Optional;
+
 import com.group3.ems.models.Person;
 import com.group3.ems.repositories.AuthRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.AuditDetailsBuilder;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.utils.ValidationUtil;
-
-import java.time.LocalDate;
-import java.util.Objects;
-import java.util.Optional;
 
 public class AuthService {
 
@@ -117,7 +117,7 @@ public class AuthService {
                 throw new IllegalArgumentException("Validation failed: dateOfBirth - must be on or after " + MIN_DOB);
             }
         }
-        // Normalize/validate role early to avoid DB enum errors
+        
         try {
             com.group3.ems.models.enums.Role.valueOf(
                     role.trim().toUpperCase().replace(' ', '_').replace('-', '_'));

@@ -5,8 +5,6 @@ package com.group3.ems.utils;
  */
 
 
-import com.group3.ems.models.enums.Role;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +14,8 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+import com.group3.ems.models.enums.Role;
 
 public final class LocalStorageUtil {
 
@@ -28,7 +28,6 @@ public final class LocalStorageUtil {
     public static void saveCurrentUser(long personId, String fullName, String username, Role role, String email) {
         try {
             Files.createDirectories(STORAGE_PATH.getParent());
-            // Preserve last_login_at if present (Option B)
             String lastLoginLine = null;
             try {
                 if (Files.exists(STORAGE_PATH)) {
@@ -54,7 +53,6 @@ public final class LocalStorageUtil {
             }
             Files.write(STORAGE_PATH, lines);
         } catch (IOException e) {
-            // In skeleton mode, ignore or log if desired.
         }
     }
 
@@ -68,7 +66,6 @@ public final class LocalStorageUtil {
                 Files.delete(STORAGE_PATH);
             }
         } catch (IOException e) {
-            // In skeleton mode, ignore or log if desired.
         }
     }
 
@@ -106,7 +103,6 @@ public final class LocalStorageUtil {
                 return Optional.of(new CurrentUserContext(personId, fullName, username, role, email ));
             }
         } catch (Exception e) {
-            // In skeleton mode, ignore or log if desired.
         }
         return Optional.empty();
     }

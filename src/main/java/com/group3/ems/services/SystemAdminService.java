@@ -4,6 +4,18 @@ package com.group3.ems.services;
  * @author group3
  */
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
 import com.group3.ems.models.AuditLog;
 import com.group3.ems.models.Event;
 import com.group3.ems.models.Person;
@@ -17,31 +29,19 @@ import com.group3.ems.models.enums.Role;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.models.enums.TicketType;
-import com.group3.ems.view_models.SystemOverviewMetrics;
-import com.group3.ems.view_models.reports.GlobalReportResult;
-import com.group3.ems.view_models.reports.GlobalReportType;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.PersonRepository;
 import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.ScheduleRepository;
 import com.group3.ems.repositories.SessionRepository;
-import com.group3.ems.repositories.TicketRepository;
 import com.group3.ems.repositories.SystemAdminRepository;
+import com.group3.ems.repositories.TicketRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.AuditDetailsBuilder;
 import com.group3.ems.utils.ValidationUtil;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import com.group3.ems.view_models.SystemOverviewMetrics;
+import com.group3.ems.view_models.reports.GlobalReportResult;
+import com.group3.ems.view_models.reports.GlobalReportType;
 
 public class SystemAdminService {
 
@@ -107,7 +107,7 @@ public class SystemAdminService {
         }
         Person before = personRepository.findById(person.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Person not found: " + person.getId()));
-        // System admin update: preserve password_hash unless explicitly provided
+        
         systemAdminRepository.updatePersonAsSystemAdmin(person);
         if (person.getRole() != null) {
             personRepository.linkRole(person.getId(), person.getRole());
@@ -283,7 +283,7 @@ public class SystemAdminService {
                     )
             );
 
-            // Notifications: event status changed (CANCELLED / POSTPONED / COMPLETED) to all affected attendees/presenters (non-blocking)
+            
             try {
                 if (after.getStatus() == EventStatus.CANCELLED
                         || after.getStatus() == EventStatus.COMPLETED) {
@@ -302,7 +302,6 @@ public class SystemAdminService {
     }
 
     public void deleteEvent(long eventId, long adminPersonId) {
-        // Soft delete: set status to CANCELLED, and cancel related sessions
         Event before = eventRepository.findById(eventId).orElse(null);
         eventRepository.deleteEvent(eventId);
         sessionRepository.cancelSessionsByEventId(eventId);
@@ -314,7 +313,6 @@ public class SystemAdminService {
                 java.util.Map.of("eventId", eventId)
         );
 
-        // Notification: event cancelled -> affected attendees/presenters (non-blocking)
         try {
             List<Long> attendeeIds = ticketRepository.findAttendeeIdsRegisteredForEvent(eventId);
             List<Long> presenterIds = presenterSessionRepository.findPresenterIdsByEventId(eventId);
@@ -342,7 +340,6 @@ public class SystemAdminService {
                 java.util.Map.of("sessionId", sessionId, "presenterId", presenterId)
         );
 
-        // Notification: presenter assigned (non-blocking)
         try {
             String eventName = eventRepository.findById(session.getEventId()).map(ev -> safe(ev.getName())).orElse("");
             notificationService.createNotification(
@@ -371,7 +368,6 @@ public class SystemAdminService {
                 java.util.Map.of("sessionId", sessionId, "presenterId", presenterId)
         );
 
-        // Notification: presenter removed (non-blocking)
         try {
             String eventName = eventRepository.findById(session.getEventId()).map(ev -> safe(ev.getName())).orElse("");
             notificationService.createNotification(
@@ -406,7 +402,6 @@ public class SystemAdminService {
     }
 
     public void updateSession(Session session, long adminPersonId) {
-        // Audit base price updates if changed
         BigDecimal oldBase = BigDecimal.ZERO;
         if (session != null && session.getId() > 0) {
             Optional<Session> existing = sessionRepository.findById(session.getId());
@@ -447,7 +442,6 @@ public class SystemAdminService {
     }
 
     public void deleteSession(long sessionId, long adminPersonId) {
-        // Soft delete: set status to CANCELLED
         sessionRepository.deleteSession(sessionId);
         auditLogService.logAction(
                 adminPersonId,
@@ -460,7 +454,6 @@ public class SystemAdminService {
 
     // ===== Ticket CRUD =====
     public Ticket createTicket(Ticket ticket, long adminPersonId) {
-        // If ticket price is not explicitly provided, auto-calculate from session.basePrice + ticket type.
         if (ticket.getPrice() == null) {
             long sessionId = ticket.getSessionId();
             Optional<Session> sessionOpt = sessionRepository.findById(sessionId);
@@ -511,7 +504,6 @@ public class SystemAdminService {
     }
 
     public void deleteTicket(long ticketId, long adminPersonId) {
-        // Hard delete for tickets (they can be cancelled via status update)
         ticketRepository.delete(ticketId);
         auditLogService.logAction(
                 adminPersonId,
@@ -593,7 +585,6 @@ public class SystemAdminService {
     }
 
     public List<Event> filterEvents(String searchText, EventStatus status, EventType type) {
-        // Use repository filtering if available, otherwise fall back to in-memory
         List<Event> all = eventRepository.findAllEventsIncludingCancelled();
         return all.stream()
                 .filter(e -> {
@@ -690,7 +681,6 @@ public class SystemAdminService {
             Path out = outputDir.resolve("system_stats.csv");
             Files.writeString(out, sb.toString(), StandardCharsets.UTF_8);
 
-            // Export is a meaningful action; log it
             auditLogService.logAction(
                     null,
                     AuditActions.EXPORT_REPORT,
@@ -792,7 +782,6 @@ public class SystemAdminService {
     }
 
     public SystemOverviewMetrics getOverviewMetrics() {
-        // Count persons by role - single query with GROUP BY
         Map<Role, Long> personsByRole = personRepository.countByRoleExcludingVisitor();
         long totalUsers = personsByRole.values().stream().mapToLong(Long::longValue).sum();
         long attendeesCount = personsByRole.getOrDefault(Role.ATTENDEE, 0L);
@@ -801,7 +790,6 @@ public class SystemAdminService {
         long systemAdminsCount = personsByRole.getOrDefault(Role.SYSTEM_ADMIN, 0L);
         long totalSessions = sessionRepository.countAll();
         
-        // Count events by status - single query with GROUP BY
         Map<EventStatus, Long> eventsByStatus = eventRepository.countByStatus();
         long totalEvents = eventsByStatus.values().stream().mapToLong(Long::longValue).sum();
         long scheduledEvents = eventsByStatus.getOrDefault(EventStatus.SCHEDULED, 0L);
@@ -809,7 +797,6 @@ public class SystemAdminService {
         long completedEvents = eventsByStatus.getOrDefault(EventStatus.COMPLETED, 0L);
         long cancelledEvents = eventsByStatus.getOrDefault(EventStatus.CANCELLED, 0L);
         
-        // Count tickets by status - already optimized with single query
         Map<TicketStatus, Integer> ticketsByStatus = ticketRepository.countAllTicketsByStatus();
         long totalTickets = ticketsByStatus.values().stream().mapToLong(Integer::longValue).sum();
         long activeTickets = ticketsByStatus.getOrDefault(TicketStatus.ACTIVE, 0).longValue();
@@ -829,7 +816,6 @@ public class SystemAdminService {
     }
 
     public Map<Role, Long> getUserCountByRole() {
-        // Reuse existing optimized group-by query (excludes VISITOR)
         return personRepository.countByRoleExcludingVisitor();
     }
 
@@ -1128,7 +1114,6 @@ public class SystemAdminService {
 
         long totalActions = byAction.stream().mapToLong(com.group3.ems.repositories.AuditLogRepository.CountByStringRow::count).sum();
 
-        // Resolve actor names (bounded to top 10)
         List<Long> actorIds = topActors.stream()
                 .map(com.group3.ems.repositories.AuditLogRepository.TopActorRow::actorPersonId)
                 .filter(java.util.Objects::nonNull)
@@ -1191,7 +1176,6 @@ public class SystemAdminService {
 
     private DateRange normalizeRange(LocalDate from, LocalDate to) {
         if (from == null || to == null) {
-            // allow open-ended ranges; keep as-is
             return new DateRange(from, to);
         }
         if (from.isAfter(to)) {
@@ -1200,7 +1184,6 @@ public class SystemAdminService {
         return new DateRange(from, to);
     }
 
-    // ===== Batch name resolution for Audit UI (no heavy joins inside audit queries) =====
     public Map<Long, String> resolvePersonDisplayNamesByIds(List<Long> personIds) {
         List<Person> people = personRepository.findByIds(personIds);
         Map<Long, String> out = new java.util.HashMap<>();
@@ -1245,7 +1228,6 @@ public class SystemAdminService {
         
         Role oldRole = person.getRole();
         
-        // Business rule: prevent system admin from demoting themselves
         if (personId == adminPersonId && oldRole == Role.SYSTEM_ADMIN && newRole != Role.SYSTEM_ADMIN) {
             throw new IllegalStateException("System Admin cannot demote themselves");
         }

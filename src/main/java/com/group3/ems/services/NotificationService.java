@@ -1,17 +1,18 @@
 package com.group3.ems.services;
 
-import com.group3.ems.models.Notification;
-import com.group3.ems.models.enums.NotificationType;
-import com.group3.ems.repositories.NotificationRepository;
-import com.group3.ems.utils.AuditActions;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.time.LocalDateTime;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Notification;
+import com.group3.ems.models.enums.NotificationType;
+import com.group3.ems.repositories.NotificationRepository;
+import com.group3.ems.utils.AuditActions;
 
 /**
  * @author group3
@@ -44,10 +45,6 @@ public class NotificationService {
     // Phase 1 helpers
     // =========================================================
 
-    /**
-     * Create a single notification. Must never throw to the caller (non-blocking).
-     * Every successful creation is audit-logged.
-     */
     public Notification createNotification(long recipientId,
                                           String title,
                                           String message,
@@ -81,20 +78,17 @@ public class NotificationService {
                         )
                 );
             } catch (Exception auditEx) {
-                // Non-blocking: audit logging should not break the workflow
+                
                 LOGGER.warn("Failed to audit log notification creation for notification {}", created.getId(), auditEx);
             }
             return created;
         } catch (Exception e) {
-            // Must not rollback caller's workflow
+            
             LOGGER.warn("Failed to create notification for recipient {}", recipientId, e);
             return null;
         }
     }
 
-    /**
-     * Create multiple notifications. Must never throw to the caller (non-blocking).
-     */
     public void createNotifications(List<Long> recipientIds,
                                     String title,
                                     String message,

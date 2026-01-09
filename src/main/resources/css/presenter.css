@@ -1,3 +1,7 @@
+/**
+ * @author group3
+ */
+
 @import url("colors.css");
 
 .root {
@@ -7,7 +11,7 @@
     -fx-text-fill: -fx-text-light-body;
 }
 
-/* ===== Navbar Notification Bell + Unread Badge (presenter dashboard loads presenter.css, not root.css) ===== */
+
 .navbar-icon-button {
     -fx-background-color: transparent;
     -fx-text-fill: #F8FAFC;
@@ -21,7 +25,7 @@
 }
 
 .navbar-unread-badge {
-    -fx-background-color: #ef4444; /* red */
+    -fx-background-color: #ef4444; 
     -fx-text-fill: white;
     -fx-font-weight: 900;
     -fx-font-size: 10px;
@@ -268,7 +272,6 @@
     -fx-border-color: -fx-text-light-muted;
 }
 
-/* --- Footer (match Landing / Root dark style) --- */
 .footer {
     -fx-background-color: -fx-bg-dark;
     -fx-padding: 10 16;
@@ -282,7 +285,6 @@
     -fx-font-size: 12px;
 }
 
-/* --- Navbar (shared component) --- */
 .navbar-brand {
     -fx-font-size: 21px;
     -fx-font-weight: 900;
@@ -338,9 +340,8 @@
 .navbar-user-menu .arrow-button { -fx-background-color: transparent; }
 .navbar-user-menu .arrow-button .arrow { -fx-background-color: #CBD5E1; }
 
-/* ===== Navbar User Menu Dropdown (ContextMenu) ===== */
 .navbar-user-menu .context-menu {
-    -fx-background-color: #1E293B; /* slate-800 dark background */
+    -fx-background-color: #1E293B; 
     -fx-border-color: rgba(148,163,184,0.25);
     -fx-border-width: 1;
     -fx-border-radius: 8;
@@ -355,17 +356,17 @@
 }
 
 .navbar-user-menu .context-menu .menu-item .label {
-    -fx-text-fill: #F8FAFC; /* clear white text */
+    -fx-text-fill: #F8FAFC; 
     -fx-font-size: 13px;
     -fx-font-weight: 600;
 }
 
 .navbar-user-menu .context-menu .menu-item:hover {
-    -fx-background-color: rgba(99,102,241,0.20); /* indigo hover */
+    -fx-background-color: rgba(99,102,241,0.20); 
 }
 
 .navbar-user-menu .context-menu .menu-item:hover .label {
-    -fx-text-fill: #FFFFFF; /* brighter on hover */
+    -fx-text-fill: #FFFFFF; 
 }
 
 .navbar-user-menu .context-menu .separator-menu-item {

@@ -4,8 +4,14 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.util.function.Consumer;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.view_models.PresenterViewModel;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -13,10 +19,6 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.function.Consumer;
 
 public class PresenterCardController {
 
@@ -38,8 +40,6 @@ public class PresenterCardController {
 
     @FXML
     public void initialize() {
-        // Image will be loaded when setPresenter is called
-        // This method ensures FXML injection is complete
     }
 
     public void setPresenter(PresenterViewModel presenter) {
@@ -60,7 +60,6 @@ public class PresenterCardController {
             bioLabel.setText(defaultString(presenter.getBio()));
         }
         
-        // Load image after all FXML fields are set
         loadPresenterImage();
     }
 
@@ -85,20 +84,16 @@ public class PresenterCardController {
             return;
         }
         
-        // Use async Task to load image (like EventCardController)
-        // JavaFX does NOT support WebP format - only BMP, GIF, JPEG, PNG
+
         Task<Image> imageTask = new Task<Image>() {
             @Override
             protected Image call() {
-                // JavaFX does NOT support WebP format - only BMP, GIF, JPEG, PNG
-                // Use person.jpeg as primary (valid JPEG format)
                 String[] imagePaths = {
                     "/images/person.jpeg",
                     "/images/default-event.png",
                     "/images/default-user.png"
                 };
                 
-                // Try MainApp class resource lookup
                 for (String path : imagePaths) {
                     try (var is = MainApp.class.getResourceAsStream(path)) {
                         if (is != null) {
@@ -113,7 +108,6 @@ public class PresenterCardController {
                     }
                 }
                 
-                // Fallback using ClassLoader
                 String[] classLoaderPaths = {
                     "images/person.jpeg",
                     "images/default-event.png",
@@ -149,7 +143,6 @@ public class PresenterCardController {
                         LOGGER.debug("Presenter image successfully set in ImageView");
                     } else {
                         LOGGER.warn("Presenter image failed to load - img is null or has error");
-                        // Try one more synchronous load as fallback
                         loadFallbackImageSync();
                     }
                 } else {
@@ -161,7 +154,6 @@ public class PresenterCardController {
         imageTask.setOnFailed(e -> {
             LOGGER.error("Image loading task failed", imageTask.getException());
             Platform.runLater(() -> {
-                // Try one more direct load attempt as last resort
                 try (var is = MainApp.class.getResourceAsStream("/images/default-user.png")) {
                     if (is != null && photoImageView != null) {
                         Image img = new Image(is);
@@ -175,7 +167,6 @@ public class PresenterCardController {
             });
         });
         
-        // Start the task on a background thread
         new Thread(imageTask).start();
     }
     

@@ -4,6 +4,14 @@ package com.group3.ems.controllers;
  * @author group3
  */
 
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
 import com.group3.ems.models.AuditLog;
 import com.group3.ems.models.Event;
 import com.group3.ems.models.Person;
@@ -16,21 +24,13 @@ import com.group3.ems.models.enums.Role;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.models.enums.TicketType;
+import com.group3.ems.repositories.AuditLogRepository;
 import com.group3.ems.services.SystemAdminService;
 import com.group3.ems.view_models.ReportViewModel;
 import com.group3.ems.view_models.SystemOverviewMetrics;
 import com.group3.ems.view_models.UserProfileViewModel;
-import com.group3.ems.repositories.AuditLogRepository;
 import com.group3.ems.view_models.reports.GlobalReportResult;
 import com.group3.ems.view_models.reports.GlobalReportType;
-
-import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 
 public class SystemAdminController {
 
@@ -159,10 +159,7 @@ public class SystemAdminController {
         return systemAdminService.exportReportToCsv(rows, outputFile, actorPersonId, reportType, filters);
     }
 
-    /**
-     * Single entry point for System Admin Global Reports.
-     * Controller does not run SQL or heavy calculations.
-     */
+
     public GlobalReportResult generateReport(GlobalReportType reportType,
                                             LocalDate fromDate,
                                             LocalDate toDate,

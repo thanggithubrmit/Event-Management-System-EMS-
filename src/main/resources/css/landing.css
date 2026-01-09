@@ -1,11 +1,9 @@
-/* src/main/resources/css/landing.css */
+/**
+ * @author group3
+ */
 
 @import url("colors.css");
 
-/* =========================================================
-   Visitor UI Theme (Dark Zinc + Indigo)
-   Ref: logic/UI_UX.txt
-   ========================================================= */
 
 .root,
 .root-dark {
@@ -14,7 +12,6 @@
     -fx-text-fill: -fx-text-dark-body;
 }
 
-/* ===== HERO SECTION ===== */
 .hero {
     -fx-background-color: linear-gradient(to bottom, -fx-bg-dark 0%, #0f172a 100%);
     -fx-alignment: center;
@@ -38,10 +35,10 @@
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.5), 1, 0, 0, 1);
 }
 
-/* Large Search Bar - "Softy" Style */
+
 .search-container {
     -fx-background-color: rgba(255, 255, 255, 0.1);
-    -fx-background-radius: 50px; /* Pill shape */
+    -fx-background-radius: 50px; 
     -fx-border-radius: 50px;
     -fx-border-color: rgba(229, 231, 235, 0.55);
     -fx-padding: 6;
@@ -60,7 +57,6 @@
     -fx-background-color: transparent;
 }
 
-/* ===== FILTER BAR ===== */
 .filter-bar {
     -fx-background-color: -fx-surface-dark;
     -fx-background-radius: 12px;
@@ -69,7 +65,6 @@
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 15, 0, 0, 4);
 }
 
-/* Dropdown Buttons */
 .combo-box {
     -fx-background-color: #0f172a;
     -fx-text-fill: -fx-text-dark-body;
@@ -88,7 +83,7 @@
     -fx-background-color: -fx-text-dark-body;
 }
 
-/* Dropdown Popup List (High Contrast: Black Text on White) */
+
 .combo-box-popup .list-view {
     -fx-background-color: -fx-surface-light;
     -fx-border-color: -fx-border-light;
@@ -105,7 +100,6 @@
     -fx-text-fill: -fx-text-light-body;
 }
 
-/* Labels */
 .subtitle-label {
     -fx-text-fill: -fx-text-dark-body;
     -fx-font-size: 14px;
@@ -119,9 +113,8 @@
     -fx-padding: 0 0 10 0;
 }
 
-/* ===== EVENT CARD & GRID ===== */
 .events-grid {
-    -fx-alignment: center; /* Ensures the grid itself is centered */
+    -fx-alignment: center;
 }
 
 .event-card {
@@ -131,7 +124,6 @@
     -fx-border-radius: 12px;
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.3), 8, 0, 0, 2);
     
-    /* Fixed Dimensions for 3-Column Layout */
     -fx-pref-width: 300;
     -fx-min-width: 300;
     -fx-max-width: 300;
@@ -148,12 +140,10 @@
     -fx-effect: dropshadow(three-pass-box, rgba(99, 102, 241, 0.25), 12, 0, 0, 4);
 }
 
-/* Event Card Image */
 .event-card ImageView {
     -fx-background-radius: 12 12 0 0;
 }
 
-/* Event Card Badge (overlay on image) */
 .event-card-badge {
     -fx-background-color: rgba(79, 70, 229, 0.85);
     -fx-text-fill: white;
@@ -164,12 +154,10 @@
     -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.4), 4, 0, 0, 1);
 }
 
-/* Event Card Content Section */
 .event-card-content {
     -fx-spacing: 12;
 }
 
-/* Event Card Title */
 .event-card-title {
     -fx-font-size: 17px;
     -fx-font-weight: 900;
@@ -178,7 +166,6 @@
     -fx-line-spacing: 2px;
 }
 
-/* Event Card Subtitle */
 .event-card-subtitle {
     -fx-font-size: 13px;
     -fx-text-fill: -fx-text-dark-muted;
@@ -186,7 +173,6 @@
     -fx-line-spacing: 1px;
 }
 
-/* Event Card Icon (emoji) */
 .event-card-icon {
     -fx-font-size: 14px;
     -fx-text-fill: -fx-text-dark-body;
@@ -194,7 +180,6 @@
     -fx-pref-width: 20;
 }
 
-/* Event Card Date */
 .event-card-date {
     -fx-text-fill: -fx-link-dark;
     -fx-font-size: 12px;
@@ -202,7 +187,6 @@
     -fx-wrap-text: true;
 }
 
-/* Event Card Location */
 .event-card-location {
     -fx-text-fill: -fx-text-dark-body;
     -fx-font-size: 12px;
@@ -210,14 +194,12 @@
     -fx-wrap-text: true;
 }
 
-/* Event Card Capacity */
 .event-card-capacity {
     -fx-text-fill: -fx-text-dark-muted;
     -fx-font-size: 11px;
     -fx-font-weight: 600;
 }
 
-/* Event Card Progress Bar */
 .event-card-progress {
     -fx-pref-height: 6;
     -fx-background-color: rgba(148,163,184,0.2);
@@ -230,7 +212,6 @@
     -fx-background-radius: 999;
 }
 
-/* Event Card Button */
 .event-card-button {
     -fx-background-color: -fx-primary;
     -fx-text-fill: white;
@@ -247,8 +228,6 @@
     -fx-effect: dropshadow(three-pass-box, rgba(99, 102, 241, 0.3), 6, 0, 0, 2);
 }
 
-/* ===== BUTTONS ===== */
-/* Softy Round Primary Button */
 .btn-primary {
     -fx-background-color: -fx-primary;
     -fx-text-fill: -fx-text-dark-heading;
@@ -278,7 +257,6 @@
     -fx-border-color: rgba(229, 231, 235, 0.95);
 }
 
-/* ===== SCROLLPANE RESET ===== */
 .scroll-pane, 
 .scroll-pane > .viewport {
     -fx-background-color: transparent;

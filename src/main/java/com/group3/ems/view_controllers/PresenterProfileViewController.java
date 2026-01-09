@@ -4,6 +4,8 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.util.List;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.PresenterControllerAPI;
 import com.group3.ems.models.Event;
@@ -11,6 +13,7 @@ import com.group3.ems.models.Session;
 import com.group3.ems.view_models.EventViewModel;
 import com.group3.ems.view_models.PresenterViewModel;
 import com.group3.ems.view_models.SessionViewModel;
+
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -19,8 +22,6 @@ import javafx.scene.control.ListView;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
-
-import java.util.List;
 
 public class PresenterProfileViewController {
 
@@ -104,8 +105,6 @@ public class PresenterProfileViewController {
     private void loadPresenterImage() {
         if (photoImageView == null) return;
         
-        // JavaFX does NOT support WebP format - only BMP, GIF, JPEG, PNG
-        // Use person.jpeg as primary (valid JPEG format), same as PersonProfileViewController
         String[] imagePaths = {
             "/images/person.jpeg",
             "images/person.jpeg",
@@ -123,11 +122,10 @@ public class PresenterProfileViewController {
                     }
                 }
             } catch (Exception e) {
-                // Try next path
+
             }
         }
         
-        // Final fallback using ClassLoader
         try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/person.jpeg")) {
             if (is != null) {
                 Image img = new Image(is);
@@ -137,16 +135,13 @@ public class PresenterProfileViewController {
                 }
             }
         } catch (Exception e) {
-            // Ignore
         }
         
-        // Last resort: default-user.png via ClassLoader
         try (var is = Thread.currentThread().getContextClassLoader().getResourceAsStream("images/default-user.png")) {
             if (is != null) {
                 photoImageView.setImage(new Image(is));
             }
         } catch (Exception e) {
-            // Ignore
         }
     }
 }

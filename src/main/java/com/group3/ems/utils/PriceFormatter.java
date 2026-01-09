@@ -7,13 +7,6 @@ package com.group3.ems.utils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/**
- * Formats prices for display (single currency).
- *
- * Rules:
- * - "FREE" if price == 0
- * - Otherwise, "$" + amount with 2 decimals (HALF_UP)
- */
 public final class PriceFormatter {
 
     private static final String CURRENCY_SYMBOL = "$";

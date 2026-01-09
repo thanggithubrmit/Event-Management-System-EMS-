@@ -4,9 +4,15 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
+import java.time.LocalDate;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.AuthControllerAPI;
 import com.group3.ems.utils.ValidationUtil;
+
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -16,10 +22,6 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.time.LocalDate;
 
 public class RegisterViewController {
 
@@ -106,13 +108,11 @@ public class RegisterViewController {
             return;
         }
 
-        // Disable register button during registration
         if (registerButton != null) {
             registerButton.setDisable(true);
             registerButton.setText("Registering...");
         }
 
-        // Run registration in background thread
         Task<AuthControllerAPI.LoginResult> registerTask = new Task<AuthControllerAPI.LoginResult>() {
             @Override
             protected AuthControllerAPI.LoginResult call() throws Exception {
@@ -128,7 +128,6 @@ public class RegisterViewController {
                 } else {
                     showAlert(Alert.AlertType.ERROR, result.message());
                 }
-                // Re-enable register button
                 if (registerButton != null) {
                     registerButton.setDisable(false);
                     registerButton.setText("Register");
@@ -142,7 +141,6 @@ public class RegisterViewController {
                 showAlert(Alert.AlertType.ERROR, 
                     "Registration failed: " + 
                     (registerTask.getException() != null ? registerTask.getException().getMessage() : "Unknown error"));
-                // Re-enable register button
                 if (registerButton != null) {
                     registerButton.setDisable(false);
                     registerButton.setText("Register");

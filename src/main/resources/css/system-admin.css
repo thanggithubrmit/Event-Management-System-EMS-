@@ -1,11 +1,10 @@
+/**
+ * @author group3
+ */
+
 @import url("colors.css");
 
-/* =========================================================
-   System Admin Dashboard (Light Theme)
-   Brand: Indigo 600 (#4F46E5)
-   ========================================================= */
 
-/* Reuse the same light admin rules as Event Admin for consistency */
 .root,
 .root-light,
 .section-light {
@@ -55,7 +54,7 @@
     -fx-padding: 14;
 }
 
-/* Buttons */
+
 .btn-primary {
     -fx-background-color: -fx-primary;
     -fx-text-fill: white;
@@ -95,7 +94,7 @@
     -fx-text-fill: -fx-link-light;
 }
 
-/* Tabs */
+
 .tab-pane .tab-header-area .tab-header-background {
     -fx-background-color: transparent;
 }
@@ -117,7 +116,7 @@
     -fx-text-fill: -fx-primary;
 }
 
-/* Tables */
+
 .table-view {
     -fx-background-color: -fx-surface-light;
     -fx-border-color: -fx-border-light;
@@ -134,7 +133,7 @@
 .table-view .table-row-cell:selected { -fx-background-color: -fx-primary-soft-2; }
 .table-view .table-cell { -fx-text-fill: -fx-text-light-body; }
 
-/* Inputs */
+
 .text-field,
 .combo-box-base,
 .date-picker {
@@ -149,7 +148,7 @@
     -fx-border-color: -fx-primary;
 }
 
-/* Charts */
+
 .chart {
     -fx-background-color: transparent;
 }

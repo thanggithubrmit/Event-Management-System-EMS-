@@ -7,13 +7,13 @@ package com.group3.ems.controllers;
  * @author group3
  */
 
-import com.group3.ems.models.Notification;
-import com.group3.ems.models.enums.Role;
-import com.group3.ems.utils.LocalStorageUtil;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+
+import com.group3.ems.models.Notification;
+import com.group3.ems.models.enums.Role;
+import com.group3.ems.utils.LocalStorageUtil;
 
 public class NotificationControllerAPI {
 
@@ -96,7 +96,7 @@ public class NotificationControllerAPI {
         if (n.getRecipientId() != personId) {
             throw new IllegalStateException("Access denied");
         }
-        // Business rule: delete allowed for READ only
+        
         if (!n.isRead()) {
             throw new IllegalStateException("Only read notifications can be deleted");
         }

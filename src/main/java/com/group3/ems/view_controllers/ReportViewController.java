@@ -6,6 +6,5 @@ package com.group3.ems.view_controllers;
 
 
 public class ReportViewController {
-    // TODO: Bind reports data to charts/tables.
 }
 

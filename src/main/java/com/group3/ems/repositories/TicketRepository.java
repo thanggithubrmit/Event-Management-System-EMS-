@@ -4,15 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.models.Ticket;
-import com.group3.ems.models.TicketQrCode;
-import com.group3.ems.models.enums.TicketStatus;
-import com.group3.ems.models.enums.TicketType;
-import com.group3.ems.models.filters.TicketFilter;
-import com.group3.ems.utils.QRCodeGenerator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -26,6 +17,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Ticket;
+import com.group3.ems.models.TicketQrCode;
+import com.group3.ems.models.enums.TicketStatus;
+import com.group3.ems.models.enums.TicketType;
+import com.group3.ems.models.filters.TicketFilter;
+import com.group3.ems.utils.QRCodeGenerator;
 
 public class TicketRepository {
 
@@ -75,16 +76,16 @@ public class TicketRepository {
                 }
             }
 
-            // Generate Real QR Data
+           
             String codeString = "TICKET-" + UUID.randomUUID().toString(); 
 
-            // GENERATE QR IMAGE USING LIBRARY
+            
             byte[] qrBytes = QRCodeGenerator.generateQRCodeImage(codeString, 200, 200);
             if (qrBytes == null) {
                 LOGGER.warn("QR Generation failed, using placeholder");
                 qrBytes = "QR_ERROR".getBytes();
             }
-            // Default expiry: 30 days
+            
             LocalDateTime expiresAt = LocalDateTime.now().plusDays(30);
 
             try (PreparedStatement ps = connection.prepareStatement(insertQr)) {
@@ -497,9 +498,7 @@ public class TicketRepository {
         }
     }
 
-    /**
-     * Registrations trend = count of tickets created per day (bucket on DATE(t.created_at)).
-     */
+
     public List<RegistrationsPerDayRow> countRegistrationsPerDay(LocalDate from, LocalDate to, Long eventId) {
         String sql = """
                 SELECT DATE(q.created_at) AS day, COUNT(*) AS cnt
@@ -762,7 +761,7 @@ public class TicketRepository {
                 inserted = ps.executeUpdate();
             }
 
-            // Create QR rows for any tickets missing them
+            
             try (PreparedStatement psSel = connection.prepareStatement(selectMissingQr)) {
                 psSel.setLong(1, eventId);
                 try (ResultSet rs = psSel.executeQuery()) {
@@ -816,7 +815,7 @@ public class TicketRepository {
             return Map.of();
         }
     }
-    // Backward-compat skeleton
+    
     public List<Ticket> findAll() {
         String sql = """
                 SELECT t.*,
@@ -885,7 +884,7 @@ public class TicketRepository {
         LocalDateTime cancelledAt = rs.getTimestamp("cancelled_at") != null ? rs.getTimestamp("cancelled_at").toLocalDateTime() : null;
         Ticket ticket = new Ticket(id, type, price, status, attendeeId, sessionId, null, null, cancelledAt);
 
-        // Optional QR (joined columns)
+        
         try {
             long qrId = rs.getLong("qr_id");
             if (!rs.wasNull()) {
@@ -900,7 +899,7 @@ public class TicketRepository {
                 ticket.setQrCode(qr);
             }
         } catch (SQLException ignored) {
-            // No QR columns in this query
+            
         }
         return ticket;
     }

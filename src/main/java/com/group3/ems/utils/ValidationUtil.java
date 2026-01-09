@@ -22,7 +22,6 @@ public final class ValidationUtil {
         if (u.isEmpty()) {
             return false;
         }
-        // 3–50, alphanumeric + underscore
         return u.length() >= 3 && u.length() <= 50 && u.matches("^[A-Za-z0-9_]+$");
     }
 
@@ -42,8 +41,6 @@ public final class ValidationUtil {
         if (p.isEmpty()) {
             return false;
         }
-        // Basic but stronger than length-only:
-        // allow digits, spaces, +, (), - ; must contain 8–15 digits total.
         if (!p.matches("^[0-9+()\\-\\s]{8,20}$")) {
             return false;
         }
@@ -105,10 +102,6 @@ public final class ValidationUtil {
         return number;
     }
 
-    /**
-     * Validate date range: if both dates are present, end must be >= start.
-     * (Allows end to be null, depending on feature rules.)
-     */
     public static void requireDateRange(String fieldNameStart, LocalDate start,
                                         String fieldNameEnd, LocalDate end) {
         if (start != null && end != null && end.isBefore(start)) {
@@ -116,9 +109,6 @@ public final class ValidationUtil {
         }
     }
 
-    /**
-     * Validate date-time range: start and end must be present and end must be strictly after start.
-     */
     public static void requireDateTimeRange(LocalDateTime start, LocalDateTime end) {
         if (start == null) {
             throw validationFailed("startDateTime", "is required");

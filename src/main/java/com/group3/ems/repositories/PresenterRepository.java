@@ -4,12 +4,6 @@ package com.group3.ems.repositories;
  * @author group3
  */
 
-import com.group3.ems.models.Presenter;
-import com.group3.ems.models.enums.PresenterRole;
-import com.group3.ems.models.enums.Role;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -19,8 +13,15 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Optional;
 import java.util.Map;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.group3.ems.models.Presenter;
+import com.group3.ems.models.enums.PresenterRole;
+import com.group3.ems.models.enums.Role;
 
 public class PresenterRepository {
 
@@ -301,7 +302,6 @@ public class PresenterRepository {
         PresenterRole presenterRole = presenterRoleStr != null
                 ? PresenterRole.valueOf(presenterRoleStr.toUpperCase())
                 : PresenterRole.OTHER;
-        // Restricted info: do not expose phone/email/username/password
         return new Presenter(id, fullName, dob, null, null,
                 null, null, Role.PRESENTER, null, null, bio, presenterRole);
     }

@@ -5,9 +5,18 @@ package com.group3.ems.view_controllers;
  */
 
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.group3.ems.controllers.PresenterController;
 import com.group3.ems.utils.LocalStorageUtil;
 import com.group3.ems.view_models.SessionViewModel;
+
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -18,16 +27,15 @@ import javafx.fxml.FXML;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.FileChooser;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 public class PresenterDashboardController {
 
@@ -40,7 +48,7 @@ public class PresenterDashboardController {
     @FXML
     private TabPane dashboardTabPane;
 
-    // --- SESSIONS TAB ---
+
     @FXML
     private TextField searchSessionField;
     @FXML
@@ -56,11 +64,9 @@ public class PresenterDashboardController {
     @FXML
     private TableColumn<SessionViewModel, Number> colAudienceSize;
 
-    // Data lists for filtering
     private final ObservableList<SessionViewModel> masterSessionData = FXCollections.observableArrayList();
     private FilteredList<SessionViewModel> filteredSessionData;
 
-    // --- STATISTICS TAB ---
     @FXML
     private Label totalSessionsLabel;
     @FXML
@@ -119,10 +125,8 @@ public class PresenterDashboardController {
         sortedData.comparatorProperty().bind(sessionsTable.comparatorProperty());
         sessionsTable.setItems(sortedData);
 
-        // Setup tab selection listeners for lazy loading
         setupTabSelectionListeners();
 
-        // Load "My Sessions" tab immediately (it's the default tab)
         if (dashboardTabPane != null && dashboardTabPane.getTabs().size() > 0) {
             Tab selectedTab = dashboardTabPane.getSelectionModel().getSelectedItem();
             if (selectedTab != null && "My Sessions".equals(selectedTab.getText())) {
@@ -145,7 +149,6 @@ public class PresenterDashboardController {
         if (dashboardTabPane == null)
             return;
 
-        // My Sessions tab - load immediately if selected
         Tab sessionsTab = findTabByText("My Sessions");
         if (sessionsTab != null) {
             sessionsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {
@@ -155,7 +158,7 @@ public class PresenterDashboardController {
             });
         }
 
-        // Statistics & Analytics tab - lazy load
+
         Tab statisticsTab = findTabByText("Statistics & Analytics");
         if (statisticsTab != null) {
             statisticsTab.selectedProperty().addListener((obs, wasSelected, isNowSelected) -> {

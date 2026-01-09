@@ -5,11 +5,11 @@ package com.group3.ems.models;
  */
 
 
-import com.group3.ems.models.enums.PresenterRole;
-import com.group3.ems.models.enums.Role;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+
+import com.group3.ems.models.enums.PresenterRole;
+import com.group3.ems.models.enums.Role;
 
 public class Presenter extends Person {
     private String bio;
@@ -27,10 +27,7 @@ public class Presenter extends Person {
         this.presenterRole = presenterRole;
     }
 
-    /**
-     * Convenience constructor matching legacy calls that provided an expertise area string.
-     * The expertise area is mapped to presenterRole when possible; otherwise defaults to OTHER.
-     */
+
     public Presenter(long id, String fullName, LocalDate dob, String email, String phone, String username,
                      String passwordHash, Role role, String expertiseArea, String bio) {
         this(id, fullName, dob, email, phone, username, passwordHash, role, null, null,
@@ -53,9 +50,7 @@ public class Presenter extends Person {
         this.presenterRole = role;
     }
 
-    /**
-     * Legacy accessor retained for UI code that expects an expertise string.
-     */
+
     public String getExpertiseArea() {
         return presenterRole != null ? presenterRole.name() : null;
     }
