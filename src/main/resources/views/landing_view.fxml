@@ -64,6 +64,13 @@
                             </padding>
                             </FlowPane>
 
+                        <!-- Pagination -->
+                        <HBox spacing="10" alignment="CENTER">
+                            <Button fx:id="prevPageButton" text="← Prev" onAction="#onPrevPageClicked" styleClass="btn-ghost"/>
+                            <Label fx:id="pageInfoLabel" text="Page 1" styleClass="subtitle-label"/>
+                            <Button fx:id="nextPageButton" text="Next →" onAction="#onNextPageClicked" styleClass="btn-ghost"/>
+                        </HBox>
+
                         <VBox spacing="20">
                             <padding>
                                 <Insets top="40"/>

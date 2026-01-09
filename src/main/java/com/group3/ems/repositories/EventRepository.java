@@ -621,6 +621,21 @@ public class EventRepository {
                                         String location,
                                         boolean onlyAvailable,
                                         String searchText) {
+        return findPublicEventsPaged(eventType, startDate, endDate, location, onlyAvailable, searchText, 0, 0);
+    }
+
+    /**
+     * Public events query with optional paging.
+     * If limit <= 0, returns all matching rows (legacy behavior).
+     */
+    public List<Event> findPublicEventsPaged(String eventType,
+                                            LocalDate startDate,
+                                            LocalDate endDate,
+                                            String location,
+                                            boolean onlyAvailable,
+                                            String searchText,
+                                            int limit,
+                                            int offset) {
         String sql = """
                 SELECT e.*
                 FROM events e
@@ -662,7 +677,7 @@ public class EventRepository {
                         )
                   )
                 ORDER BY e.start_date ASC, e.id ASC
-                """;
+                """ + (limit > 0 ? "\nLIMIT ? OFFSET ?\n" : "");
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             // onlyAvailable implies "open for registration" -> scheduled events only
             ps.setBoolean(1, onlyAvailable);
@@ -692,6 +707,10 @@ public class EventRepository {
             ps.setString(17, searchPattern);
             // onlyAvailable flag (capacity check)
             ps.setBoolean(18, onlyAvailable);
+            if (limit > 0) {
+                ps.setInt(19, limit);
+                ps.setInt(20, Math.max(0, offset));
+            }
 
             try (ResultSet rs = ps.executeQuery()) {
                 java.util.ArrayList<Event> results = new java.util.ArrayList<>();

@@ -26,8 +26,16 @@ public class EventControllerAPI {
         return eventController.loadAllPublicEvents();
     }
 
+    public List<Event> loadAllPublicEventsPaged(int limit, int offset) {
+        return eventController.loadAllPublicEventsPaged(limit, offset);
+    }
+
     public List<Event> searchPublicEvents(EventFilter filter) {
         return eventController.searchPublicEvents(filter);
+    }
+
+    public List<Event> searchPublicEventsPaged(EventFilter filter, int limit, int offset) {
+        return eventController.searchPublicEventsPaged(filter, limit, offset);
     }
 
     public Optional<Event> getEventById(long eventId) {

@@ -78,6 +78,15 @@ public class EventService {
         return findPublicEvents(null, null, null, null, false);
     }
 
+    public List<Event> getAllPublicEventsPaged(int limit, int offset) {
+        try {
+            return eventRepository.findPublicEventsPaged(null, null, null, null, false, null, limit, offset);
+        } catch (Exception ex) {
+            LOGGER.error("Failed to load public events page", ex);
+            return List.of();
+        }
+    }
+
     public List<Event> findPublicEvents(String eventType,
                                         LocalDate startDate,
                                         LocalDate endDate,
@@ -109,6 +118,27 @@ public class EventService {
             );
         } catch (Exception ex) {
             LOGGER.error("Failed to search public events", ex);
+            return List.of();
+        }
+    }
+
+    public List<Event> searchPublicEventsPaged(EventFilter filter, int limit, int offset) {
+        try {
+            if (filter == null) {
+                return eventRepository.findPublicEventsPaged(null, null, null, null, false, null, limit, offset);
+            }
+            return eventRepository.findPublicEventsPaged(
+                    filter.eventType(),
+                    filter.startDate(),
+                    filter.endDate(),
+                    filter.location(),
+                    filter.onlyAvailable(),
+                    filter.searchText(),
+                    limit,
+                    offset
+            );
+        } catch (Exception ex) {
+            LOGGER.error("Failed to search public events page", ex);
             return List.of();
         }
     }

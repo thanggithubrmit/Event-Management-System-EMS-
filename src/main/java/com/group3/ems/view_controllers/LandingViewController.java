@@ -23,6 +23,7 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.FlowPane;
 import javafx.util.Duration;
@@ -64,6 +65,12 @@ public class LandingViewController {
     private ComboBox<String> sortComboBox;
     @FXML
     private ProgressIndicator loadingIndicator;
+    @FXML
+    private Button prevPageButton;
+    @FXML
+    private Button nextPageButton;
+    @FXML
+    private Label pageInfoLabel;
 
     private final RootViewController root;
     private final EventControllerAPI eventControllerAPI;
@@ -71,6 +78,11 @@ public class LandingViewController {
     
     // Debounce timer for filter changes
     private PauseTransition debounceTimer;
+
+    // Paging (avoid UI freeze by loading only a small page)
+    private int currentPage = 0;
+    private static final int PAGE_SIZE = 9;
+    private boolean lastPageHadNext = false;
 
     public LandingViewController(RootViewController root) {
         this.root = root;
@@ -113,6 +125,7 @@ public class LandingViewController {
     private void setupAutoFilterListeners() {
         // Auto-filter when event type changes (debounced)
         eventTypeComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            currentPage = 0;
             applyFiltersDebounced();
         });
 
@@ -122,6 +135,7 @@ public class LandingViewController {
             if (newVal != null && endDatePicker.getValue() != null && newVal.isAfter(endDatePicker.getValue())) {
                 endDatePicker.setValue(newVal);
             }
+            currentPage = 0;
             applyFiltersDebounced();
         });
 
@@ -130,27 +144,32 @@ public class LandingViewController {
             if (newVal != null && startDatePicker.getValue() != null && newVal.isBefore(startDatePicker.getValue())) {
                 startDatePicker.setValue(newVal);
             }
+            currentPage = 0;
             applyFiltersDebounced();
         });
 
         // Auto-filter when location changes (debounced)
         locationComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            currentPage = 0;
             applyFiltersDebounced();
         });
 
         // Auto-filter when availability changes (debounced)
         availabilityComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            currentPage = 0;
             applyFiltersDebounced();
         });
 
         // Auto-sort when sort selection changes (debounced)
         sortComboBox.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
+            currentPage = 0;
             applyFiltersDebounced();
         });
 
         // Auto-filter on Enter key in search field (immediate, no debounce)
         searchTextField.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ENTER) {
+                currentPage = 0;
                 applyFiltersAsync();
             }
         });
@@ -171,7 +190,8 @@ public class LandingViewController {
             protected List<EventViewModel> call() {
                 try {
                     LOGGER.debug("Loading all public events...");
-                    return eventControllerAPI.loadAllPublicEvents().stream()
+                    currentPage = 0;
+                    return eventControllerAPI.loadAllPublicEventsPaged(PAGE_SIZE, 0).stream()
                             .map(EventViewModel::fromEvent)
                             .collect(Collectors.toList());
                 } catch (Exception e) {
@@ -187,6 +207,7 @@ public class LandingViewController {
                 // Apply sorting on UI thread
                 events = applySorting(events);
                 displayEventsInGrid(events);
+                updatePaginationState(events.size());
                 // Load presenters after events are displayed
                 loadFeaturedPresenters();
             } catch (Exception ex) {
@@ -270,6 +291,7 @@ public class LandingViewController {
         setLoading(true);
         
         EventFilter filter = buildFilter();
+        int offset = Math.max(0, currentPage) * PAGE_SIZE;
         
         // Search events asynchronously
         Task<List<EventViewModel>> searchTask = new Task<List<EventViewModel>>() {
@@ -277,7 +299,7 @@ public class LandingViewController {
             protected List<EventViewModel> call() {
                 try {
                     LOGGER.debug("Searching public events with filter: {}", filter);
-                    return eventControllerAPI.searchPublicEvents(filter).stream()
+                    return eventControllerAPI.searchPublicEventsPaged(filter, PAGE_SIZE, offset).stream()
                             .map(EventViewModel::fromEvent)
                             .collect(Collectors.toList());
                 } catch (Exception e) {
@@ -293,6 +315,7 @@ public class LandingViewController {
                 // Apply sorting on UI thread
                 events = applySorting(events);
                 displayEventsInGrid(events);
+                updatePaginationState(events.size());
                 setLoading(false);
             } catch (Exception ex) {
                 LOGGER.error("Error processing search results", ex);
@@ -380,6 +403,35 @@ public class LandingViewController {
                 resultsCountLabel.setText("Showing " + count + " events");
             });
         }
+    }
+
+    private void updatePaginationState(int fetchedCount) {
+        lastPageHadNext = fetchedCount >= PAGE_SIZE;
+        Platform.runLater(() -> {
+            if (pageInfoLabel != null) {
+                pageInfoLabel.setText("Page " + (currentPage + 1));
+            }
+            if (prevPageButton != null) {
+                prevPageButton.setDisable(currentPage <= 0);
+            }
+            if (nextPageButton != null) {
+                nextPageButton.setDisable(!lastPageHadNext);
+            }
+        });
+    }
+
+    @FXML
+    private void onPrevPageClicked() {
+        if (currentPage <= 0) return;
+        currentPage--;
+        applyFiltersAsync();
+    }
+
+    @FXML
+    private void onNextPageClicked() {
+        if (!lastPageHadNext) return;
+        currentPage++;
+        applyFiltersAsync();
     }
     
     private void setLoading(boolean loading) {
