@@ -98,6 +98,19 @@ https://github.com/RMIT-Vietnam-Teaching/assignment-2-build-a-backend-sgs-tut02-
 
 ---
 
+## Admin Account Details
+
+The following admin accounts are available for testing and evaluation:
+
+| Role | Username | Password |
+|------|----------|----------|
+| **System Admin** | `sysadmin` | `Sysadmin123.` |
+| **Event Admin** | `eventadmin` | `Eventadmin123.` |
+
+> **Note:** These accounts have full administrative privileges. System Admin can manage all entities (persons, events, sessions, tickets, schedules) and view audit logs. Event Admin can manage events and sessions within their assigned events.
+
+---
+
 ## Contribution Breakdown (4 Members)
 
 ### Ha — Contribution Score: 3
@@ -148,5 +161,3 @@ https://github.com/RMIT-Vietnam-Teaching/assignment-2-build-a-backend-sgs-tut02-
 | Thang   | Backend & Database Developer | 3 |
 
 > All members contributed equally to planning, development, testing, and final delivery.
-
----
