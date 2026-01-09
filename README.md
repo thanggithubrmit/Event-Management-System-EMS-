@@ -1,231 +1,152 @@
-# Event Management System (EMS)
+# Event Management System (EMS) — JavaFX + PostgreSQL (JDBC)
 
-**COSC2440 – Further Programming | Assignment 2 (Group Project)**
+This is a university assignment project built with **Java 17**, **JavaFX**, **Maven**, and **PostgreSQL (Supabase) via JDBC**.
 
----
+## Project overview
 
-## 📌 Project Overview
+### What it does
 
-This project is a desktop-based Event Management System (EMS) developed as part of COSC2440 – Further Programming.
+- **Visitor**: browse/search/filter events, view event details, view presenter profiles
+- **Attendee**: register/login, browse events, register for sessions, view tickets, export tickets/schedule
+- **Presenter**: view assigned sessions, upload session materials, export own data
+- **Event Admin**: manage events/sessions, upload event images, view reports with charts, export reports
+- **System Admin**: manage persons/events/sessions/tickets/schedules, view audit logs + global reports, export datasets
 
-The system extends the Individual Project (Assignment 1) by introducing:
-- Multiple user roles
-- PostgreSQL database integration
-- JavaFX graphical user interface
-- Role-based access control
-- Reporting and audit logging
+### Architecture (layered)
 
-The application is designed for administrative and participant use only and is not a public-facing system.
+- `repositories` → JDBC SQL access (PreparedStatements)
+- `services` → business rules + audit logging
+- `controllers` → “backend” API used by UI
+- `view_controllers` → JavaFX controllers/helpers (UI only; no DB logic)
+- `view_models` → DTOs for UI (and report DTOs)
+- `src/main/resources` → FXML, CSS, images, SQL (`setup.sql`)
 
----
+## Build & Run (MARKING SAFE)
 
-## 🛠️ Technology Stack
-- **Language**: Java 17
-- **Build Tool**: Maven
-- **GUI**: JavaFX 21
-- **Database**: PostgreSQL (Supabase) via JDBC
-- **Testing**: JUnit 5
-- **Packaging**: Single runnable JAR (Maven Shade)
+### Requirements
+- **Java 17** (only requirement to run the JAR)
+- Maven is only needed to build the JAR
 
-### Libraries Used
-- PostgreSQL JDBC Driver
-- BCrypt (password hashing)
-- ZXing (QR code generation)
-- iText 7 (PDF generation)
-- SLF4J (logging)
+### Build one runnable JAR
 
----
-
-## 🏗️ Architecture Overview
-
-The system follows a strict layered architecture:
-1. **Models** – Domain entities and enums
-2. **Repositories** – JDBC-based data access (PreparedStatements only)
-3. **Services** – Business logic and validation
-4. **Controllers** – Application/use-case controllers
-5. **View Controllers** – JavaFX FXML controllers (UI logic only)
-6. **View Models** – UI-friendly data models
-7. **Utils & Config** – Utilities, DB connection, and manual dependency wiring
-
-This structure enforces:
-- Separation of concerns
-- High cohesion and low coupling
-- Clear responsibility per layer
-
----
-
-## 👥 User Roles & Capabilities
-
-### 1. Anonymous Visitor
-- View all available events
-- Filter events by type, date, location, and availability
-- View limited presenter profiles
-- ❌ Cannot register or access admin features
-
-### 2. Attendee (Authenticated)
-- Update personal profile
-- Register for events and sessions
-- Automatically receive tickets (no payment handling)
-- Cancel registrations
-- View and export tickets and personal schedules
-
-### 3. Presenter (Authenticated)
-- Update presenter profile
-- View assigned sessions
-- Upload session materials
-- View presenter statistics
-- Export presenter activity summaries
-
-### 4. Event Administrator
-- Create, update, and delete events and sessions
-- Assign presenters to sessions
-- Manage event/session tickets
-- Generate and export event-level reports
-- ❌ Cannot manage user accounts
-
-### 5. System Administrator
-- Full CRUD access to all entities
-- User and role management
-- Access to all reports
-- View complete audit logs
-- Includes all Event Administrator permissions
-
----
-
-## 🗄️ Database
-- **Database**: PostgreSQL (Supabase)
-- **Schema file**: `src/main/resources/sql/setup.sql`
-- The application:
-  - Connects to the database on startup
-  - Creates tables if required
-  - Loads initial sample data
-  - Supports real-time updates
-
-### Audit Logging
-
-All important operations (create/update/delete/login/status changes) are recorded in an `audit_logs` table using structured JSONB data.
-
----
-
-## ▶️ Build & Run (MARKING SAFE)
-
-### Requirements to Run
-- **Java 17 only**
-- **No JavaFX installation required**
-
-### Build the Runnable JAR
-
-```bash
+```
 mvn clean package
 ```
 
-**Output:**
+Output:
 - `target/ems.jar`
 
-### Run the Application (Marker Command)
+### Run (what markers should do)
 
-```bash
+```
 java -jar target/ems.jar
 ```
-### Developer
-```bash
+
+Notes:
+- **No JavaFX SDK install needed**
+- **No** `--module-path` / `--add-modules` flags needed
+- The JAR includes JavaFX runtimes for **Windows + Linux + macOS (Intel + Apple Silicon)**
+
+## Development run (optional)
+
+If you want to run during development:
+
+```
 mvn clean javafx:run
 ```
-✅ **No `--module-path`**  
-✅ **No `--add-modules`**  
-✅ **JavaFX runtime is bundled inside the JAR**
 
----
+## Database configuration
 
-## 🧪 Testing
-- Unit tests are implemented using JUnit 5
-- Tests focus on:
-  - Service-layer business logic
-  - Utility validation methods
-- Tests can be run with:
+Edit:
+- `src/main/java/com/group3/ems/config/DatabaseConnection.java`
 
-```bash
+Set your JDBC values (URL, username, password) for your PostgreSQL/Supabase instance.
+
+### Schema
+
+- SQL schema file: `src/main/resources/sql/setup.sql`
+- The app opens the DB connection on startup (see `com.group3.ems.MainApp`).
+
+## Useful commands
+
+- Run tests:
+
+```
 mvn test
 ```
 
----
-
-## 📁 Project Structure (Simplified)
+- Rebuild JAR:
 
 ```
-src/main/java/com/group3/ems
-├── config
-├── controllers
-├── models
-├── repositories
-├── services
-├── utils
-├── view_controllers
-├── view_models
-
-src/main/resources
-├── css
-├── images
-├── sql
-└── views
-
-src/test/java
+mvn clean package
 ```
 
----
+## Troubleshooting
 
-## 🔐 Security Considerations
-- Passwords are hashed using BCrypt
-- All SQL uses PreparedStatements
-- Role-based access enforced at service/controller level
-- Audit logs track all critical operations
-
-**Note**: Database credentials are stored locally for assignment purposes only.
+- **App can’t connect to DB**: check JDBC URL/credentials in `DatabaseConnection.java` and network access to Supabase.
+- **JAR runs but UI doesn’t show**: ensure you run with Java 17 (not older), and that your OS allows GUI apps to launch.
 
 ---
 
-## 📦 Deliverables
+## Demo & Source Code
 
-This submission includes:
-- ✅ Java source code
-- ✅ Single runnable JAR file
-- ✅ Technical report (PDF)
-- ✅ README with contribution details and video link
+🎥 **Video Demonstration**  
 
----
 
-## 🎥 Demo Video
-
-(Insert public video link here)
+💻 **GitHub Repository**  
+https://github.com/RMIT-Vietnam-Teaching/assignment-2-build-a-backend-sgs-tut02-group3
 
 ---
 
-## 👥 Contribution Statement
+## Contribution Breakdown (4 Members)
 
-(Insert agreed contribution scores here)
+### Ha — Contribution Score: 3
+**Role:** Project Manager  
+**Responsibilities:**
+- Coordinate overall project progress and ensure timely delivery  
+- Plan system scope and feature prioritisation  
+- Manage user authentication and role-based access control  
+- Supervise team progress and resolve technical or organisational conflicts  
+- Review final integration before submission  
+
+### Nhan — Contribution Score: 3
+**Role:** Frontend Developer (JavaFX)  
+**Responsibilities:**
+- Design and implement JavaFX user interfaces using FXML and CSS  
+- Develop UI interaction and event handling  
+- Integrate frontend components with backend controllers  
+- Ensure consistent UI layout, navigation flow, and usability  
+- Debug and refine frontend behaviour across different user roles
+
+### Tien — Contribution Score: 3
+**Role:** Report & Documentation Lead  
+**Responsibilities:**
+- Write and format the project report and README  
+- Prepare demo structure  
+- Ensure report consistency with implementation  
+- Debug UI and functional issues during testing  
+- Improve user experience and usability flow  
+
+### Thang Contribution Score: 3
+**Role:** Backend & Database Developer  
+**Responsibilities:**
+- Design and implement PostgreSQL database schema  
+- Write SQL scripts (`setup.sql`) and manage JDBC connections  
+- Implement repository layer using PreparedStatements  
+- Develop ticket, schedule, and audit log functionalities  
+- Assist with testing and data validation  
 
 ---
 
-## 📝 Author
+## Contribution Summary
 
-All Java files include the required Javadoc header:
+| Member | Role | Contribution Score |
+|--------|------|-------------------:|
+| Ha    | Project Manager | 3 |
+| Nhan   | Frontend Developer (JavaFX) | 3 |
+| Tien   | Report & Documentation Lead | 3 |
+| Thang   | Backend & Database Developer | 3 |
 
-```java
-/**
- * @author Group 3
- */
-```
-
----
-
-## ✅ Final Notes for Markers
-- The application is packaged as one executable JAR
-- No external JavaFX installation is required
-- The system demonstrates:
-  - Object-Oriented Design
-  - Layered architecture
-  - Database integration
-  - GUI-based interaction
-  - Role-based access control
+> All members contributed equally to planning, development, testing, and final delivery.
 
 ---
