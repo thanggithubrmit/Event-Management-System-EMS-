@@ -49,6 +49,10 @@ public class EventController {
         return sessionService.findByEventId(eventId);
     }
 
+    public Optional<Session> getSessionById(long sessionId) {
+        return sessionService.findById(sessionId);
+    }
+
     public List<Presenter> getPresentersForEvent(long eventId) {
         return presenterService.findPublicPresentersByEventId(eventId);
     }

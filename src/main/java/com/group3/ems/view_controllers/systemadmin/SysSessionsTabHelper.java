@@ -49,6 +49,8 @@ public class SysSessionsTabHelper {
     private final Button createButton;
     private final Button editButton;
     private final Button deleteButton;
+    private final Button assignPresenterButton;
+    private final Button removePresenterButton;
 
     public SysSessionsTabHelper(SystemAdminController controller,
                                 TableView<Session> sessionsTableView,
@@ -67,7 +69,9 @@ public class SysSessionsTabHelper {
                                 Button refreshButton,
                                 Button createButton,
                                 Button editButton,
-                                Button deleteButton) {
+                                Button deleteButton,
+                                Button assignPresenterButton,
+                                Button removePresenterButton) {
         this.controller = Objects.requireNonNull(controller);
         this.sessionsTableView = sessionsTableView;
         this.sessionIdCol = sessionIdCol;
@@ -86,6 +90,8 @@ public class SysSessionsTabHelper {
         this.createButton = createButton;
         this.editButton = editButton;
         this.deleteButton = deleteButton;
+        this.assignPresenterButton = assignPresenterButton;
+        this.removePresenterButton = removePresenterButton;
     }
 
     public void init() {
@@ -199,6 +205,54 @@ public class SysSessionsTabHelper {
         if (deleteButton != null) {
             deleteButton.setOnAction(e -> onDeleteClicked());
         }
+        if (assignPresenterButton != null) {
+            assignPresenterButton.setOnAction(e -> onAssignPresenterClicked());
+        }
+        if (removePresenterButton != null) {
+            removePresenterButton.setOnAction(e -> onRemovePresenterClicked());
+        }
+    }
+
+    private void onAssignPresenterClicked() {
+        Session selected = sessionsTableView != null ? sessionsTableView.getSelectionModel().getSelectedItem() : null;
+        if (selected == null) {
+            new Alert(Alert.AlertType.WARNING, "Select a session first.").showAndWait();
+            return;
+        }
+        TextInputDialog d = new TextInputDialog();
+        d.setTitle("Assign Presenter");
+        d.setHeaderText("Assign Presenter to Session " + selected.getId());
+        d.setContentText("Presenter ID:");
+        d.showAndWait().ifPresent(raw -> {
+            try {
+                long presenterId = Long.parseLong(raw.trim());
+                controller.assignPresenterToSession(selected.getId(), presenterId, getCurrentAdminId());
+                new Alert(Alert.AlertType.INFORMATION, "Presenter assigned successfully.").showAndWait();
+            } catch (Exception ex) {
+                new Alert(Alert.AlertType.ERROR, "Failed to assign presenter: " + (ex.getMessage() != null ? ex.getMessage() : "error")).showAndWait();
+            }
+        });
+    }
+
+    private void onRemovePresenterClicked() {
+        Session selected = sessionsTableView != null ? sessionsTableView.getSelectionModel().getSelectedItem() : null;
+        if (selected == null) {
+            new Alert(Alert.AlertType.WARNING, "Select a session first.").showAndWait();
+            return;
+        }
+        TextInputDialog d = new TextInputDialog();
+        d.setTitle("Remove Presenter");
+        d.setHeaderText("Remove Presenter from Session " + selected.getId());
+        d.setContentText("Presenter ID:");
+        d.showAndWait().ifPresent(raw -> {
+            try {
+                long presenterId = Long.parseLong(raw.trim());
+                controller.removePresenterFromSession(selected.getId(), presenterId, getCurrentAdminId());
+                new Alert(Alert.AlertType.INFORMATION, "Presenter removed successfully.").showAndWait();
+            } catch (Exception ex) {
+                new Alert(Alert.AlertType.ERROR, "Failed to remove presenter: " + (ex.getMessage() != null ? ex.getMessage() : "error")).showAndWait();
+            }
+        });
     }
 
     public void refreshAsync() {

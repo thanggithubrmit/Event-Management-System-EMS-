@@ -96,6 +96,8 @@ public class SystemAdminDashboardController {
     @FXML private Button sessionCreateButton;
     @FXML private Button sessionEditButton;
     @FXML private Button sessionDeleteButton;
+    @FXML private Button sessionAssignPresenterButton;
+    @FXML private Button sessionRemovePresenterButton;
     @FXML private TableView<com.group3.ems.models.Session> sessionsTableView;
     @FXML private TableColumn<com.group3.ems.models.Session, Long> sessionIdCol;
     @FXML private TableColumn<com.group3.ems.models.Session, String> sessionTitleCol;
@@ -263,7 +265,8 @@ public class SystemAdminDashboardController {
                 sessionsTableView, sessionIdCol, sessionTitleCol, sessionEventIdCol, sessionStatusCol, sessionCapacityCol, sessionBasePriceCol, sessionVenueCol,
                 sessionSearchField, sessionEventFilterComboBox, sessionStatusFilterComboBox,
                 sessionSearchButton, sessionClearFiltersButton, sessionRefreshButton,
-                sessionCreateButton, sessionEditButton, sessionDeleteButton
+                sessionCreateButton, sessionEditButton, sessionDeleteButton,
+                sessionAssignPresenterButton, sessionRemovePresenterButton
         );
 
         ticketsHelper = new SysTicketsTabHelper(

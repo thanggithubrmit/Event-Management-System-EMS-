@@ -1,13 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.BorderPane?>
 
 <BorderPane xmlns="http://javafx.com/javafx"
             xmlns:fx="http://javafx.com/fxml"
-            fx:controller="com.group3.ems.view_controllers.NotificationViewController">
+            fx:controller="com.group3.ems.view_controllers.NotificationViewController"
+            styleClass="section-dark">
+    <top>
+        <VBox spacing="12">
+            <padding>
+                <Insets top="18" right="18" bottom="10" left="18"/>
+            </padding>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="Notifications" styleClass="hero-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="unreadCountLabel" text="" styleClass="badge" visible="false" managed="false"/>
+            </HBox>
+
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Label text="Filter:" styleClass="subtitle-label"/>
+                <ComboBox fx:id="filterComboBox" prefWidth="160"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="refreshButton" text="Refresh" styleClass="btn-ghost" onAction="#onRefreshClicked"/>
+            </HBox>
+        </VBox>
+    </top>
+
     <center>
-        <Label text="TODO: Replace with real UI"/>
+        <VBox spacing="12">
+            <padding>
+                <Insets top="0" right="18" bottom="18" left="18"/>
+            </padding>
+            <ListView fx:id="notificationsListView" VBox.vgrow="ALWAYS" styleClass="card">
+                <placeholder>
+                    <Label text="You're all caught up." styleClass="subtitle-label"/>
+                </placeholder>
+            </ListView>
+        </VBox>
     </center>
+
+    <bottom>
+        <HBox spacing="10" alignment="CENTER_RIGHT" styleClass="bottom-cta">
+            <Button text="Mark as Read" styleClass="btn-ghost" onAction="#onMarkAsReadClicked"/>
+            <Button text="Delete (read only)" styleClass="btn-ghost" onAction="#onDeleteClicked"/>
+            <Button text="Mark All as Read" styleClass="btn-primary" onAction="#onMarkAllAsReadClicked"/>
+            <Button text="Delete All Read" styleClass="btn-ghost" onAction="#onDeleteAllReadClicked"/>
+        </HBox>
+    </bottom>
 </BorderPane>
 

@@ -17,6 +17,7 @@ import javafx.scene.layout.StackPane;
 public class RootViewController {
 
     private static volatile boolean shouldShowProfileOnInit = false;
+    private static volatile boolean shouldShowNotificationsOnInit = false;
 
     @FXML
     private StackPane contentStack;
@@ -37,6 +38,13 @@ public class RootViewController {
             showPersonProfile();
             return;
         }
+
+        // Check if we should show notifications page (navigated from standalone dashboard)
+        if (shouldShowNotificationsOnInit) {
+            shouldShowNotificationsOnInit = false;
+            showNotifications();
+            return;
+        }
         
         Role role = LocalStorageUtil.getCurrentRoleOrAnonymous();
         if (role == Role.SYSTEM_ADMIN) {
@@ -52,8 +60,16 @@ public class RootViewController {
         shouldShowProfileOnInit = value;
     }
 
+    public static void setShowNotificationsOnInit(boolean value) {
+        shouldShowNotificationsOnInit = value;
+    }
+
     public void showLandingView() {
         setContent(loadWithController("/views/landing_view.fxml", () -> new LandingViewController(this)));
+    }
+
+    public void showNotifications() {
+        setContent(loadWithController("/views/notifications.fxml", () -> new NotificationViewController(this)));
     }
 
     public void showEventDetail(EventViewModel event) {
@@ -106,6 +122,11 @@ public class RootViewController {
     private void setContent(Node node) {
         if (contentStack != null) {
             contentStack.getChildren().setAll(node);
+        }
+        // keep navbar state/badge fresh on navigation
+        if (navbarController != null) {
+            navbarController.refreshUserState();
+            navbarController.refreshUnreadBadgeAsync();
         }
     }
 

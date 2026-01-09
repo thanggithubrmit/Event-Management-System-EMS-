@@ -182,6 +182,14 @@ public class SystemAdminController {
         return systemAdminService.getAllSessions();
     }
 
+    public void assignPresenterToSession(long sessionId, long presenterId, long adminPersonId) {
+        systemAdminService.assignPresenterToSession(sessionId, presenterId, adminPersonId);
+    }
+
+    public void removePresenterFromSession(long sessionId, long presenterId, long adminPersonId) {
+        systemAdminService.removePresenterFromSession(sessionId, presenterId, adminPersonId);
+    }
+
     public List<Session> filterSessions(String searchText, Long eventId, SessionStatus status) {
         return systemAdminService.filterSessions(searchText, eventId, status);
     }

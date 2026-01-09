@@ -12,6 +12,7 @@ import com.group3.ems.models.Session;
 import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.EventStatus;
 import com.group3.ems.models.enums.EventType;
+import com.group3.ems.models.enums.NotificationType;
 import com.group3.ems.models.enums.Role;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
@@ -21,6 +22,7 @@ import com.group3.ems.view_models.reports.GlobalReportResult;
 import com.group3.ems.view_models.reports.GlobalReportType;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.PersonRepository;
+import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.ScheduleRepository;
 import com.group3.ems.repositories.SessionRepository;
 import com.group3.ems.repositories.TicketRepository;
@@ -47,28 +49,34 @@ public class SystemAdminService {
     private final SystemAdminRepository systemAdminRepository;
     private final EventRepository eventRepository;
     private final SessionRepository sessionRepository;
+    private final PresenterSessionRepository presenterSessionRepository;
     private final TicketRepository ticketRepository;
     private final ScheduleRepository scheduleRepository;
     private final AuditLogService auditLogService;
     private final TicketService ticketService;
+    private final NotificationService notificationService;
     private static final LocalDate MIN_DOB = LocalDate.of(1900, 1, 1);
 
     public SystemAdminService(PersonRepository personRepository,
                               SystemAdminRepository systemAdminRepository,
                               EventRepository eventRepository,
                               SessionRepository sessionRepository,
+                              PresenterSessionRepository presenterSessionRepository,
                               TicketRepository ticketRepository,
                               ScheduleRepository scheduleRepository,
                               AuditLogService auditLogService,
-                              TicketService ticketService) {
+                              TicketService ticketService,
+                              NotificationService notificationService) {
         this.personRepository = Objects.requireNonNull(personRepository);
         this.systemAdminRepository = Objects.requireNonNull(systemAdminRepository);
         this.eventRepository = Objects.requireNonNull(eventRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
+        this.presenterSessionRepository = Objects.requireNonNull(presenterSessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
         this.scheduleRepository = Objects.requireNonNull(scheduleRepository);
         this.auditLogService = Objects.requireNonNull(auditLogService);
         this.ticketService = Objects.requireNonNull(ticketService);
+        this.notificationService = Objects.requireNonNull(notificationService);
     }
 
     public Person createPersonWithRole(Person person, Role role, long adminPersonId) {
@@ -274,11 +282,28 @@ public class SystemAdminService {
                             null
                     )
             );
+
+            // Notifications: event status changed (CANCELLED / POSTPONED / COMPLETED) to all affected attendees/presenters (non-blocking)
+            try {
+                if (after.getStatus() == EventStatus.CANCELLED
+                        || after.getStatus() == EventStatus.COMPLETED) {
+                    long eventId = after.getId();
+                    List<Long> attendeeIds = ticketRepository.findAttendeeIdsRegisteredForEvent(eventId);
+                    List<Long> presenterIds = presenterSessionRepository.findPresenterIdsByEventId(eventId);
+
+                    String msg = "Event \"" + safe(after.getName()) + "\" status changed to " + after.getStatus().name() + ".";
+                    NotificationType ntype = after.getStatus() == EventStatus.COMPLETED ? NotificationType.INFO : NotificationType.ALERT;
+                    notificationService.createNotifications(attendeeIds, "Event status changed", msg, ntype, "EVENT", eventId, adminPersonId);
+                    notificationService.createNotifications(presenterIds, "Event status changed", msg, ntype, "EVENT", eventId, adminPersonId);
+                }
+            } catch (Exception ignored) {
+            }
         }
     }
 
     public void deleteEvent(long eventId, long adminPersonId) {
         // Soft delete: set status to CANCELLED, and cancel related sessions
+        Event before = eventRepository.findById(eventId).orElse(null);
         eventRepository.deleteEvent(eventId);
         sessionRepository.cancelSessionsByEventId(eventId);
         auditLogService.logAction(
@@ -288,6 +313,79 @@ public class SystemAdminService {
                 eventId,
                 java.util.Map.of("eventId", eventId)
         );
+
+        // Notification: event cancelled -> affected attendees/presenters (non-blocking)
+        try {
+            List<Long> attendeeIds = ticketRepository.findAttendeeIdsRegisteredForEvent(eventId);
+            List<Long> presenterIds = presenterSessionRepository.findPresenterIdsByEventId(eventId);
+            String name = before != null ? safe(before.getName()) : "";
+            String msg = "Event" + (!name.isBlank() ? (" \"" + name + "\"") : "") + " has been cancelled.";
+            notificationService.createNotifications(attendeeIds, "Event cancelled", msg, NotificationType.ALERT, "EVENT", eventId, adminPersonId);
+            notificationService.createNotifications(presenterIds, "Event cancelled", msg, NotificationType.ALERT, "EVENT", eventId, adminPersonId);
+        } catch (Exception ignored) {
+        }
+    }
+
+    // ===== Presenter assignment (System Admin) =====
+    public void assignPresenterToSession(long sessionId, long presenterId, long adminPersonId) {
+        Session session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
+        if (session.getStatus() == SessionStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot assign presenter to a CANCELLED session");
+        }
+        presenterSessionRepository.addPresenterToSession(presenterId, sessionId);
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.PRESENTER_ASSIGNED_TO_SESSION,
+                "SESSION",
+                sessionId,
+                java.util.Map.of("sessionId", sessionId, "presenterId", presenterId)
+        );
+
+        // Notification: presenter assigned (non-blocking)
+        try {
+            String eventName = eventRepository.findById(session.getEventId()).map(ev -> safe(ev.getName())).orElse("");
+            notificationService.createNotification(
+                    presenterId,
+                    "Assigned to a session",
+                    "You have been assigned to session \"" + safe(session.getTitle()) + "\""
+                            + (!eventName.isBlank() ? (" in event \"" + eventName + "\".") : "."),
+                    NotificationType.INFO,
+                    "SESSION",
+                    sessionId,
+                    adminPersonId
+            );
+        } catch (Exception ignored) {
+        }
+    }
+
+    public void removePresenterFromSession(long sessionId, long presenterId, long adminPersonId) {
+        Session session = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new IllegalArgumentException("Session not found: " + sessionId));
+        presenterSessionRepository.removePresenterFromSession(presenterId, sessionId);
+        auditLogService.logAction(
+                adminPersonId,
+                AuditActions.PRESENTER_REMOVED_FROM_SESSION,
+                "SESSION",
+                sessionId,
+                java.util.Map.of("sessionId", sessionId, "presenterId", presenterId)
+        );
+
+        // Notification: presenter removed (non-blocking)
+        try {
+            String eventName = eventRepository.findById(session.getEventId()).map(ev -> safe(ev.getName())).orElse("");
+            notificationService.createNotification(
+                    presenterId,
+                    "Removed from session",
+                    "You have been removed from session \"" + safe(session.getTitle()) + "\""
+                            + (!eventName.isBlank() ? (" in event \"" + eventName + "\".") : "."),
+                    NotificationType.WARNING,
+                    "SESSION",
+                    sessionId,
+                    adminPersonId
+            );
+        } catch (Exception ignored) {
+        }
     }
 
     // ===== Session CRUD =====

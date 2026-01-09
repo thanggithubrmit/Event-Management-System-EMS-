@@ -2,10 +2,12 @@ package com.group3.ems.services;
 
 import com.group3.ems.models.Session;
 import com.group3.ems.models.enums.EventStatus;
+import com.group3.ems.models.enums.NotificationType;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.repositories.EventRepository;
 import com.group3.ems.repositories.PresenterSessionRepository;
 import com.group3.ems.repositories.SessionRepository;
+import com.group3.ems.repositories.TicketRepository;
 import com.group3.ems.utils.AuditActions;
 import com.group3.ems.utils.AuditDetailsBuilder;
 import com.group3.ems.utils.ValidationUtil;
@@ -27,15 +29,21 @@ public class SessionService {
     private final PresenterSessionRepository presenterSessionRepository;
     private final EventRepository eventRepository;
     private final AuditLogService auditLogService;
+    private final TicketRepository ticketRepository;
+    private final NotificationService notificationService;
 
     public SessionService(SessionRepository sessionRepository,
                           PresenterSessionRepository presenterSessionRepository,
                           EventRepository eventRepository,
-                          AuditLogService auditLogService) {
+                          AuditLogService auditLogService,
+                          TicketRepository ticketRepository,
+                          NotificationService notificationService) {
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.presenterSessionRepository = Objects.requireNonNull(presenterSessionRepository);
         this.eventRepository = Objects.requireNonNull(eventRepository);
         this.auditLogService = Objects.requireNonNull(auditLogService);
+        this.ticketRepository = Objects.requireNonNull(ticketRepository);
+        this.notificationService = Objects.requireNonNull(notificationService);
     }
 
     public Optional<Session> findById(long id) {
@@ -115,6 +123,23 @@ public class SessionService {
                 sessionId,
                 Map.of("sessionId", sessionId, "presenterId", presenterId)
         );
+
+        // Notification: presenter assigned (non-blocking)
+        try {
+            Session s = session.get();
+            String eventName = eventRepository.findById(s.getEventId()).map(ev -> ev.getName() != null ? ev.getName() : "").orElse("");
+            notificationService.createNotification(
+                    presenterId,
+                    "Assigned to a session",
+                    "You have been assigned to session \"" + safe(s.getTitle()) + "\""
+                            + (!eventName.isBlank() ? (" in event \"" + eventName + "\".") : "."),
+                    NotificationType.INFO,
+                    "SESSION",
+                    sessionId,
+                    actorPersonId != null ? actorPersonId : presenterId
+            );
+        } catch (Exception ignored) {
+        }
     }
 
     public void removePresenterFromSession(long sessionId, long presenterId) {
@@ -122,6 +147,7 @@ public class SessionService {
     }
 
     public void removePresenterFromSession(long sessionId, long presenterId, Long actorPersonId) {
+        Optional<Session> sessionOpt = sessionRepository.findById(sessionId);
         presenterSessionRepository.removePresenterFromSession(presenterId, sessionId);
         auditLogService.logAction(
                 actorPersonId,
@@ -130,6 +156,28 @@ public class SessionService {
                 sessionId,
                 Map.of("sessionId", sessionId, "presenterId", presenterId)
         );
+
+        // Notification: presenter removed (non-blocking)
+        try {
+            Session s = sessionOpt.orElse(null);
+            String eventName = (s != null)
+                    ? eventRepository.findById(s.getEventId()).map(ev -> ev.getName() != null ? ev.getName() : "").orElse("")
+                    : "";
+            String msg = "You have been removed from session \""
+                    + (s != null ? safe(s.getTitle()) : "")
+                    + "\""
+                    + (!eventName.isBlank() ? (" in event \"" + eventName + "\".") : ".");
+            notificationService.createNotification(
+                    presenterId,
+                    "Removed from session",
+                    msg,
+                    NotificationType.WARNING,
+                    "SESSION",
+                    sessionId,
+                    actorPersonId != null ? actorPersonId : 0L
+            );
+        } catch (Exception ignored) {
+        }
     }
 
     public List<Long> findPresenterIdsBySessionId(long sessionId) {
@@ -179,6 +227,36 @@ public class SessionService {
                     )
             );
         }
+
+        // Notification: session schedule updated for attendees + presenters (non-blocking)
+        try {
+            Session after = sessionRepository.findById(sessionId).orElse(before);
+            List<Long> attendeeIds = ticketRepository.findAttendeeIdsRegisteredForSession(sessionId);
+            List<Long> presenterIds = presenterSessionRepository.findBySessionId(sessionId).stream()
+                    .map(com.group3.ems.models.PresenterSession::getPresenterId)
+                    .toList();
+
+            String eventName = eventRepository.findById(after.getEventId())
+                    .map(ev -> ev.getName() != null ? ev.getName() : "")
+                    .orElse("");
+
+            String when = (after.getStartTime() != null ? after.getStartTime().toString() : "?")
+                    + " → "
+                    + (after.getEndTime() != null ? after.getEndTime().toString() : "?");
+            String msg = "Session \"" + safe(after.getTitle()) + "\" schedule updated."
+                    + (!eventName.isBlank() ? (" Event: \"" + eventName + "\".") : "")
+                    + " Time: " + when + "."
+                    + " Venue: " + safe(after.getVenue()) + ".";
+
+            long actor = actorPersonId != null ? actorPersonId : 0L;
+            notificationService.createNotifications(attendeeIds, "Session schedule updated", msg, NotificationType.WARNING, "SESSION", sessionId, actor);
+            notificationService.createNotifications(presenterIds, "Session schedule updated", msg, NotificationType.WARNING, "SESSION", sessionId, actor);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private String safe(String v) {
+        return v == null ? "" : v;
     }
 
     public void updateSessionDetails(long sessionId, String title, String description, com.group3.ems.models.enums.SessionStatus status) {

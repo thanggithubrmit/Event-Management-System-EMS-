@@ -366,6 +366,51 @@ public class TicketRepository {
         }
     }
 
+    public List<Long> findAttendeeIdsRegisteredForSession(long sessionId) {
+        String sql = """
+                SELECT DISTINCT t.attendee_id
+                FROM tickets t
+                WHERE t.session_id = ?
+                  AND t.status IN ('ACTIVE','USED')
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, sessionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<Long> ids = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    ids.add(rs.getLong("attendee_id"));
+                }
+                return ids;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find attendee ids registered for session {}", sessionId, e);
+            return List.of();
+        }
+    }
+
+    public List<Long> findAttendeeIdsRegisteredForEvent(long eventId) {
+        String sql = """
+                SELECT DISTINCT t.attendee_id
+                FROM tickets t
+                JOIN sessions s ON s.id = t.session_id
+                WHERE s.event_id = ?
+                  AND t.status IN ('ACTIVE','USED')
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<Long> ids = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    ids.add(rs.getLong("attendee_id"));
+                }
+                return ids;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find attendee ids registered for event {}", eventId, e);
+            return List.of();
+        }
+    }
+
     public record RegistrationTrendRow(LocalDate periodDate, long registrationsCount, long uniqueAttendeesCount, long eventsCount) {
     }
 

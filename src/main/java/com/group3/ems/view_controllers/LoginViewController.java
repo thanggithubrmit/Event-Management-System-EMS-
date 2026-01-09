@@ -6,7 +6,9 @@ package com.group3.ems.view_controllers;
 
 import com.group3.ems.MainApp;
 import com.group3.ems.controllers.AuthControllerAPI;
+import com.group3.ems.controllers.NotificationControllerAPI;
 import com.group3.ems.models.enums.Role;
+import com.group3.ems.utils.LocalStorageUtil;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
@@ -20,10 +22,14 @@ import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
+
 public class LoginViewController {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginViewController.class);
     private final AuthControllerAPI authControllerAPI;
+    private final NotificationControllerAPI notificationControllerAPI;
 
     @FXML
     private TextField usernameField;
@@ -34,6 +40,7 @@ public class LoginViewController {
 
     public LoginViewController(AuthControllerAPI authControllerAPI) {
         this.authControllerAPI = authControllerAPI;
+        this.notificationControllerAPI = MainApp.getAppConfig().getNotificationControllerAPI();
     }
 
     @FXML
@@ -68,7 +75,38 @@ public class LoginViewController {
             Platform.runLater(() -> {
                 AuthControllerAPI.LoginResult result = loginTask.getValue();
                 if (result.success() && result.person() != null) {
+                    // Option B: compute "new since last login" using local storage timestamp.
+                    Optional<LocalDateTime> prevLastLogin = LocalStorageUtil.readLastLoginAt();
+                    LocalStorageUtil.writeLastLoginAt(LocalDateTime.now());
+
                     switchToDashboard(result.role());
+
+                    // Do NOT block scene switch; query in background after navigation.
+                    if (prevLastLogin.isPresent()) {
+                        Task<Long> countTask = new Task<>() {
+                            @Override
+                            protected Long call() {
+                                try {
+                                    return notificationControllerAPI.getNewCountSince(prevLastLogin.get());
+                                } catch (Exception ex) {
+                                    return 0L;
+                                }
+                            }
+                        };
+                        countTask.setOnSucceeded(ev -> {
+                            Long count = countTask.getValue();
+                            if (count != null && count > 0) {
+                                Platform.runLater(() -> {
+                                    Alert a = new Alert(Alert.AlertType.INFORMATION);
+                                    a.setTitle("Notifications");
+                                    a.setHeaderText(null);
+                                    a.setContentText("You have " + count + " new notification(s) since your last login.");
+                                    a.show();
+                                });
+                            }
+                        });
+                        new Thread(countTask).start();
+                    }
                 } else {
                     showErrorAlert("Login failed", result.message());
                 }

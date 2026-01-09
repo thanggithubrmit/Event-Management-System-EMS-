@@ -5,12 +5,16 @@ package com.group3.ems.view_controllers;
  */
 
 import com.group3.ems.MainApp;
+import com.group3.ems.controllers.NotificationControllerAPI;
 import com.group3.ems.models.enums.Role;
 import com.group3.ems.utils.LocalStorageUtil;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,6 +31,12 @@ public class NavbarController {
     private MenuButton userMenuButton;
     @FXML
     private Label roleBadgeLabel;
+    @FXML
+    private Label unreadBadgeLabel;
+    @FXML
+    private StackPane notificationBell;
+
+    private final NotificationControllerAPI notificationControllerAPI = MainApp.getAppConfig().getNotificationControllerAPI();
 
     public void setRootViewController(RootViewController rootViewController) {
         this.rootViewController = rootViewController;
@@ -35,6 +45,7 @@ public class NavbarController {
     @FXML
     private void initialize() {
         refreshUserState();
+        refreshUnreadBadgeAsync();
     }
 
     public void refreshUserState() {
@@ -60,6 +71,58 @@ public class NavbarController {
             if (roleBadgeLabel != null) {
                 roleBadgeLabel.setText(ctx.role() != null ? ctx.role().name() : "");
             }
+        }
+        // Keep unread badge in sync with auth state
+        refreshUnreadBadgeAsync();
+    }
+
+    public void refreshUnreadBadgeAsync() {
+        var ctxOpt = LocalStorageUtil.loadCurrentUser();
+        boolean isLoggedIn = ctxOpt.isPresent() && ctxOpt.get().role() != null && ctxOpt.get().role() != Role.VISITOR;
+        if (!isLoggedIn) {
+            setUnreadBadge(0);
+            if (notificationBell != null) {
+                notificationBell.setVisible(false);
+                notificationBell.setManaged(false);
+            }
+            return;
+        }
+        if (notificationBell != null) {
+            notificationBell.setVisible(true);
+            notificationBell.setManaged(true);
+        }
+        Task<Integer> t = new Task<>() {
+            @Override
+            protected Integer call() {
+                try {
+                    return notificationControllerAPI.getUnreadCountForCurrentUser();
+                } catch (Exception e) {
+                    return 0;
+                }
+            }
+        };
+        t.setOnSucceeded(e -> Platform.runLater(() -> setUnreadBadge(t.getValue() != null ? t.getValue() : 0)));
+        t.setOnFailed(e -> Platform.runLater(() -> setUnreadBadge(0)));
+        new Thread(t).start();
+    }
+
+    private void setUnreadBadge(int unreadCount) {
+        if (unreadBadgeLabel == null) return;
+        boolean show = unreadCount > 0;
+        unreadBadgeLabel.setVisible(show);
+        unreadBadgeLabel.setManaged(show);
+        if (show) {
+            unreadBadgeLabel.setText(String.valueOf(unreadCount));
+        }
+    }
+
+    @FXML
+    private void onNotificationsClicked() {
+        if (rootViewController != null) {
+            rootViewController.showNotifications();
+        } else {
+            RootViewController.setShowNotificationsOnInit(true);
+            MainApp.switchScene("/views/root.fxml");
         }
     }
 

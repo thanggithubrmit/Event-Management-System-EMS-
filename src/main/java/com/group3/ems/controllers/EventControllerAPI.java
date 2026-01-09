@@ -38,6 +38,10 @@ public class EventControllerAPI {
         return eventController.getSessionsForEvent(eventId);
     }
 
+    public Optional<Session> getSessionById(long sessionId) {
+        return eventController.getSessionById(sessionId);
+    }
+
     public List<Presenter> getPresentersForEvent(long eventId) {
         return eventController.getPresentersForEvent(eventId);
     }

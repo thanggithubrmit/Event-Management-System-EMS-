@@ -119,6 +119,33 @@
     -fx-text-fill: #FFFFFF; /* brighter on hover */
 }
 
+/* ===== Navbar Notification Bell + Unread Badge ===== */
+.navbar-icon-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #F8FAFC;
+    -fx-font-size: 16px;
+    -fx-padding: 6 10;
+    -fx-cursor: hand;
+}
+.navbar-icon-button:hover {
+    -fx-background-color: rgba(99,102,241,0.15);
+    -fx-background-radius: 18;
+}
+
+.navbar-unread-badge {
+    -fx-background-color: #ef4444; /* red */
+    -fx-text-fill: white;
+    -fx-font-weight: 900;
+    -fx-font-size: 10px;
+    -fx-min-width: 18px;
+    -fx-min-height: 18px;
+    -fx-alignment: center;
+    -fx-background-radius: 999;
+    -fx-padding: 0 5;
+    -fx-translate-x: 10;
+    -fx-translate-y: -10;
+}
+
 .navbar-user-menu .context-menu .separator-menu-item {
     -fx-padding: 4 0;
 }

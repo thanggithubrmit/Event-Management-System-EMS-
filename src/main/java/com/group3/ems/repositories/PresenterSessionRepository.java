@@ -57,6 +57,28 @@ public class PresenterSessionRepository {
         return query(sql, ps -> ps.setLong(1, presenterId));
     }
 
+    public List<Long> findPresenterIdsByEventId(long eventId) {
+        String sql = """
+                SELECT DISTINCT sp.presenter_id
+                FROM session_presenters sp
+                JOIN sessions s ON s.id = sp.session_id
+                WHERE s.event_id = ?
+                """;
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, eventId);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.ArrayList<Long> ids = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    ids.add(rs.getLong("presenter_id"));
+                }
+                return ids;
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to find presenter ids for event {}", eventId, e);
+            return List.of();
+        }
+    }
+
     private List<PresenterSession> query(String sql, ThrowingPreparedStatementConsumer binder) {
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             binder.accept(ps);

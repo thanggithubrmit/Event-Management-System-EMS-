@@ -7,6 +7,7 @@
 <?import javafx.scene.control.SeparatorMenuItem?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 
 <HBox xmlns="http://javafx.com/javafx"
       xmlns:fx="http://javafx.com/fxml"
@@ -39,6 +40,10 @@
 
     <!-- RIGHT: Authenticated (after login) -->
     <HBox fx:id="userBox" spacing="10" alignment="CENTER_RIGHT" styleClass="navbar-right" visible="false" managed="false">
+        <StackPane fx:id="notificationBell" onMouseClicked="#onNotificationsClicked">
+            <Button text="🔔" onAction="#onNotificationsClicked" styleClass="navbar-icon-button"/>
+            <Label fx:id="unreadBadgeLabel" text="0" styleClass="navbar-unread-badge" visible="false" managed="false"/>
+        </StackPane>
         <Label fx:id="roleBadgeLabel" text="SYSTEM_ADMIN" styleClass="navbar-role-badge"/>
         <MenuButton fx:id="userMenuButton" text="User" styleClass="navbar-user-menu">
             <items>

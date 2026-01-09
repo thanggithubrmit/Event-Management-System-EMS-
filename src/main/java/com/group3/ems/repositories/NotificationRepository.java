@@ -14,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -52,6 +53,43 @@ public class NotificationRepository {
         return queryNotifications(sql, ps -> ps.setLong(1, personId));
     }
 
+    public long countUnread(long recipientId) {
+        String sql = "SELECT COUNT(*) AS cnt FROM notifications WHERE recipient_id = ? AND is_read = FALSE";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, recipientId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getLong("cnt");
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count unread notifications for recipient {}", recipientId, e);
+        }
+        return 0L;
+    }
+
+    public long countCreatedAfter(long recipientId, LocalDateTime ts) {
+        String sql = "SELECT COUNT(*) AS cnt FROM notifications WHERE recipient_id = ? AND created_at > ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, recipientId);
+            ps.setTimestamp(2, ts != null ? Timestamp.valueOf(ts) : null);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getLong("cnt");
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.error("Failed to count notifications after {} for recipient {}", ts, recipientId, e);
+        }
+        return 0L;
+    }
+
+    // Backward-compat (existing code paths)
+    public int getUnreadCount(long personId) {
+        long v = countUnread(personId);
+        return v > Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) v;
+    }
+
     public void markAsRead(long notificationId) {
         String sql = "UPDATE notifications SET is_read = TRUE WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -60,6 +98,17 @@ public class NotificationRepository {
         } catch (SQLException e) {
             LOGGER.error("Failed to mark notification {} as read", notificationId, e);
             throw new RuntimeException("Could not mark as read", e);
+        }
+    }
+
+    public int markAllAsRead(long personId) {
+        String sql = "UPDATE notifications SET is_read = TRUE WHERE recipient_id = ? AND is_read = FALSE";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, personId);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to mark all notifications as read for person {}", personId, e);
+            throw new RuntimeException("Could not mark all as read", e);
         }
     }
 
@@ -83,6 +132,17 @@ public class NotificationRepository {
         } catch (SQLException e) {
             LOGGER.error("Failed to insert notification for recipient {}", notification.getRecipientId(), e);
             throw new RuntimeException("Could not insert notification", e);
+        }
+    }
+
+    public int deleteAllReadForPerson(long personId) {
+        String sql = "DELETE FROM notifications WHERE recipient_id = ? AND is_read = TRUE";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, personId);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            LOGGER.error("Failed to delete read notifications for person {}", personId, e);
+            throw new RuntimeException("Could not delete read notifications", e);
         }
     }
 

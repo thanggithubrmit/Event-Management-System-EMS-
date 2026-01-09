@@ -8,9 +8,11 @@ import com.group3.ems.models.Event;
 import com.group3.ems.models.Session;
 import com.group3.ems.models.Ticket;
 import com.group3.ems.models.enums.EventStatus;
+import com.group3.ems.models.enums.NotificationType;
 import com.group3.ems.models.enums.SessionStatus;
 import com.group3.ems.models.enums.TicketStatus;
 import com.group3.ems.models.enums.TicketType;
+import com.group3.ems.models.enums.Role;
 import com.group3.ems.models.filters.TicketFilter;
 import com.group3.ems.repositories.AttendeeRepository;
 import com.group3.ems.repositories.EventRepository;
@@ -43,6 +45,7 @@ public class AttendeeService {
     private final EventRepository eventRepository;
     private final TicketService ticketService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     public AttendeeService(AttendeeRepository attendeeRepository,
             SessionRepository sessionRepository,
@@ -50,7 +53,8 @@ public class AttendeeService {
             EventRepository eventRepository,
             PersonRepository personRepository,
             TicketService ticketService,
-            AuditLogService auditLogService) {
+            AuditLogService auditLogService,
+            NotificationService notificationService) {
         this.attendeeRepository = Objects.requireNonNull(attendeeRepository);
         this.sessionRepository = Objects.requireNonNull(sessionRepository);
         this.ticketRepository = Objects.requireNonNull(ticketRepository);
@@ -58,6 +62,7 @@ public class AttendeeService {
         this.personRepository = Objects.requireNonNull(personRepository);
         this.ticketService = Objects.requireNonNull(ticketService);
         this.auditLogService = Objects.requireNonNull(auditLogService);
+        this.notificationService = Objects.requireNonNull(notificationService);
     }
 
     public void registerForSession(long attendeeId, long sessionId, TicketType ticketType) {
@@ -158,6 +163,47 @@ public class AttendeeService {
                 )
         );
 
+        // Notification: registration confirmed (non-blocking)
+        try {
+            String eventName = eventOpt.isPresent() ? safe(eventOpt.get().getName()) : "";
+            notificationService.createNotification(
+                    attendeeId,
+                    "Registration confirmed",
+                    "You are registered for session \"" + safe(session.getTitle()) + "\""
+                            + (!eventName.isBlank() ? (" in event \"" + eventName + "\".") : "."),
+                    NotificationType.INFO,
+                    "TICKET",
+                    createdTicket.getId(),
+                    attendeeId
+            );
+        } catch (Exception ignored) {
+            // must not block
+        }
+
+        // Notification: event admin alert when session just reached full capacity (non-blocking)
+        try {
+            if (session.getCapacity() > 0) {
+                int regNow = ticketRepository.countRegisteredBySessionIds(List.of(sessionId)).getOrDefault(sessionId, 0);
+                if (regNow == session.getCapacity()) {
+                    List<Long> adminIds = personRepository.findAllByRole(Role.EVENT_ADMIN).stream().map(com.group3.ems.models.Person::getId).toList();
+                    String eventName = eventOpt.isPresent() ? safe(eventOpt.get().getName()) : "";
+                    notificationService.createNotifications(
+                            adminIds,
+                            "Session reached full capacity",
+                            "Session \"" + safe(session.getTitle()) + "\""
+                                    + (!eventName.isBlank() ? (" in event \"" + eventName + "\"") : "")
+                                    + " is now FULL (" + regNow + "/" + session.getCapacity() + ").",
+                            NotificationType.INFO,
+                            "SESSION",
+                            sessionId,
+                            attendeeId
+                    );
+                }
+            }
+        } catch (Exception ignored) {
+            // must not block
+        }
+
         // 9. Generate Visual Ticket Image + PDF (no payment processing)
         try {
             Optional<com.group3.ems.models.Person> attendeeOpt = personRepository.findById(attendeeId);
@@ -183,6 +229,10 @@ public class AttendeeService {
         } catch (Exception e) {
             return "0.00";
         }
+    }
+
+    private String safe(String v) {
+        return v == null ? "" : v;
     }
 
     public void cancelRegistration(long ticketId) {
@@ -223,6 +273,24 @@ public class AttendeeService {
             LOGGER.error("Failed to remove schedule entry", e);
             // Non-blocking: Ticket is already cancelled, so the main goal is achieved.
         }
+
+        // Notification: registration cancelled (non-blocking)
+        try {
+            Session session = sessionRepository.findById(ticket.getSessionId()).orElse(null);
+            String sessionTitle = session != null ? safe(session.getTitle()) : "";
+            notificationService.createNotification(
+                    ticket.getAttendeeId(),
+                    "Registration cancelled",
+                    "Your registration"
+                            + (!sessionTitle.isBlank() ? (" for session \"" + sessionTitle + "\"") : "")
+                            + " has been cancelled.",
+                    NotificationType.ALERT,
+                    "TICKET",
+                    ticketId,
+                    ticket.getAttendeeId()
+            );
+        } catch (Exception ignored) {
+        }
     }
 
     public void cancelRegistration(long attendeeId, long sessionId) {
@@ -252,6 +320,24 @@ public class AttendeeService {
                                 "ticketId", ticketToCancel.get().getId()
                         )
                 );
+
+                // Notification: registration cancelled (non-blocking)
+                try {
+                    Session session = sessionRepository.findById(sessionId).orElse(null);
+                    String sessionTitle = session != null ? safe(session.getTitle()) : "";
+                    notificationService.createNotification(
+                            attendeeId,
+                            "Registration cancelled",
+                            "Your registration"
+                                    + (!sessionTitle.isBlank() ? (" for session \"" + sessionTitle + "\"") : "")
+                                    + " has been cancelled.",
+                            NotificationType.ALERT,
+                            "SESSION",
+                            sessionId,
+                            attendeeId
+                    );
+                } catch (Exception ignored) {
+                }
             } else {
                 LOGGER.warn("Schedule removed but no active ticket found for attendee {} session {}", attendeeId,
                         sessionId);

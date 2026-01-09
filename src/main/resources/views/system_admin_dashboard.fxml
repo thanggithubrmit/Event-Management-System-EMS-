@@ -229,6 +229,8 @@
                                 <Button fx:id="sessionCreateButton" text="Create" styleClass="btn-primary"/>
                                 <Button fx:id="sessionEditButton" text="Edit" styleClass="btn-ghost"/>
                                 <Button fx:id="sessionDeleteButton" text="Delete" styleClass="btn-ghost"/>
+                                <Button fx:id="sessionAssignPresenterButton" text="Assign Presenter" styleClass="btn-ghost"/>
+                                <Button fx:id="sessionRemovePresenterButton" text="Remove Presenter" styleClass="btn-ghost"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                             </HBox>
 
