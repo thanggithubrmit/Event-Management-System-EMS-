@@ -2,7 +2,7 @@
  * @author group3
  */
 
- @import url("colors.css");
+@import url("colors.css");
 
 .root {
     -fx-font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
@@ -19,13 +19,14 @@
     -fx-padding: 6 10;
     -fx-cursor: hand;
 }
+
 .navbar-icon-button:hover {
-    -fx-background-color: rgba(99,102,241,0.15);
+    -fx-background-color: rgba(99, 102, 241, 0.15);
     -fx-background-radius: 18;
 }
 
 .navbar-unread-badge {
-    -fx-background-color: #ef4444; 
+    -fx-background-color: #ef4444;
     -fx-text-fill: white;
     -fx-font-weight: 900;
     -fx-font-size: 10px;
@@ -252,7 +253,7 @@
     -fx-min-height: 60;
     -fx-pref-height: 60;
     -fx-max-height: 60;
-    -fx-border-color: transparent transparent rgba(148,163,184,0.18) transparent;
+    -fx-border-color: transparent transparent rgba(148, 163, 184, 0.18) transparent;
     -fx-border-width: 1;
 }
 
@@ -265,9 +266,10 @@
     -fx-padding: 6 10;
     -fx-cursor: hand;
 }
+
 .navbar-brand:hover {
     -fx-text-fill: #FFFFFF;
-    -fx-background-color: rgba(99,102,241,0.12);
+    -fx-background-color: rgba(99, 102, 241, 0.12);
     -fx-background-radius: 18;
 }
 
@@ -280,9 +282,10 @@
     -fx-padding: 8 14;
     -fx-cursor: hand;
 }
+
 .navbar-link:hover {
     -fx-text-fill: #F8FAFC;
-    -fx-background-color: rgba(99,102,241,0.15);
+    -fx-background-color: rgba(99, 102, 241, 0.15);
 }
 
 .navbar-role-badge {
@@ -303,18 +306,28 @@
     -fx-padding: 6 10;
     -fx-cursor: hand;
 }
+
 .navbar-user-menu:hover {
-    -fx-background-color: rgba(99,102,241,0.15);
+    -fx-background-color: rgba(99, 102, 241, 0.15);
     -fx-background-radius: 18;
 }
-.navbar-user-menu .label { -fx-text-fill: #F8FAFC; }
-.navbar-user-menu .arrow-button { -fx-background-color: transparent; }
-.navbar-user-menu .arrow-button .arrow { -fx-background-color: #CBD5E1; }
+
+.navbar-user-menu .label {
+    -fx-text-fill: #F8FAFC;
+}
+
+.navbar-user-menu .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.navbar-user-menu .arrow-button .arrow {
+    -fx-background-color: #CBD5E1;
+}
 
 
 .navbar-user-menu .context-menu {
     -fx-background-color: #1E293B;
-    -fx-border-color: rgba(148,163,184,0.25);
+    -fx-border-color: rgba(148, 163, 184, 0.25);
     -fx-border-width: 1;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
@@ -334,11 +347,11 @@
 }
 
 .navbar-user-menu .context-menu .menu-item:hover {
-    -fx-background-color: rgba(99,102,241,0.20); 
+    -fx-background-color: rgba(99, 102, 241, 0.20);
 }
 
 .navbar-user-menu .context-menu .menu-item:hover .label {
-    -fx-text-fill: #FFFFFF; 
+    -fx-text-fill: #FFFFFF;
 }
 
 .navbar-user-menu .context-menu .separator-menu-item {
@@ -346,7 +359,7 @@
 }
 
 .navbar-user-menu .context-menu .separator-menu-item .separator {
-    -fx-background-color: rgba(148,163,184,0.30);
+    -fx-background-color: rgba(148, 163, 184, 0.30);
     -fx-pref-height: 1;
 }
 
@@ -358,7 +371,10 @@
     -fx-padding: 8 14;
     -fx-cursor: hand;
 }
-.navbar-cta:hover { -fx-background-color: -fx-primary-hover; }
+
+.navbar-cta:hover {
+    -fx-background-color: -fx-primary-hover;
+}
 
 .btn-primary {
     -fx-background-color: -fx-primary;
@@ -367,20 +383,24 @@
     -fx-padding: 8 14;
     -fx-cursor: hand;
 }
-.btn-primary:hover { -fx-background-color: -fx-primary-hover; }
+
+.btn-primary:hover {
+    -fx-background-color: -fx-primary-hover;
+}
 
 .btn-ghost {
     -fx-background-color: transparent;
-    -fx-border-color: rgba(255,255,255,0.30);
+    -fx-border-color: rgba(255, 255, 255, 0.30);
     -fx-text-fill: -fx-text-dark-body;
     -fx-border-radius: 999;
     -fx-background-radius: 999;
     -fx-padding: 8 14;
     -fx-cursor: hand;
 }
+
 .btn-ghost:hover {
-    -fx-border-color: rgba(255,255,255,0.55);
-    -fx-background-color: rgba(255,255,255,0.06);
+    -fx-border-color: rgba(255, 255, 255, 0.55);
+    -fx-background-color: rgba(255, 255, 255, 0.06);
 }
 
 .link {
@@ -429,5 +449,13 @@
 }
 
 .ticket-status {
+    -fx-font-weight: bold;
+}
+
+.status-active {
     -fx-text-fill: #16A34A;
+}
+
+.status-cancelled {
+    -fx-text-fill: #EF4444;
 }

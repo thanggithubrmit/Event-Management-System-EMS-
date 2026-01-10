@@ -4,7 +4,6 @@ package com.group3.ems.view_controllers;
  * @author group3
  */
 
-
 import java.time.format.DateTimeFormatter;
 
 import com.group3.ems.models.Event;
@@ -63,10 +62,11 @@ public class TicketViewController {
         priceLabel.setText("Price: " + PriceFormatter.format(ticket.getPrice()));
 
         statusLabel.setText(ticket.getStatus().name());
+        statusLabel.getStyleClass().removeAll("status-active", "status-cancelled");
         if (ticket.getStatus() == TicketStatus.CANCELLED) {
-            statusLabel.setTextFill(Color.RED);
+            statusLabel.getStyleClass().add("status-cancelled");
         } else {
-            statusLabel.setTextFill(Color.GREEN);
+            statusLabel.getStyleClass().add("status-active");
         }
 
         ticketIdLabel.setText("Ticket ID: #" + ticket.getId());
